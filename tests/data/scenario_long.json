@@ -1,0 +1,31 @@
+{
+ "mode": "satellite_only",
+ "start": {
+  "month": 3,
+  "day": 21,
+  "local_solar_hour": 12.0
+ },
+ "orbit": {
+  "perigee_alt_km": 600,
+  "apogee_alt_km": 600,
+  "inclination_deg": 51.6,
+  "raan_deg": 0,
+  "argp_deg": 0,
+  "mean_anomaly_deg": 0
+ },
+ "satellite": {
+  "drag_bc_m2_per_kg": 0.022,
+  "srp_bc_m2_per_kg": 0.013
+ },
+ "environment": {
+  "f107_min": 70,
+  "f107_max": 180,
+  "solar_phase0": 0.0,
+  "ap": 15
+ },
+ "numerics": {
+  "gravity_degree": 36,
+  "rtol": 1e-13,
+  "max_days": 7305
+ }
+}

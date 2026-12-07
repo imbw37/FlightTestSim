@@ -6,7 +6,15 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <optional>
+#include <stdexcept>
 #include <string>
+
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 #include <nlohmann/json.hpp>
 
@@ -25,6 +33,9 @@ int usage() {
 }  // namespace
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+  SetConsoleOutputCP(CP_UTF8);
+#endif
   std::string scenario_path, out_dir, data_dir;
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
@@ -48,13 +59,33 @@ int main(int argc, char** argv) {
       data_dir = fs::exists(exe_data) ? exe_data.string() : std::string("data");
     }
 
+    // Fail fast: make sure the output files can be written before the long run.
+    try {
+      fs::create_directories(out_dir);
+    } catch (const fs::filesystem_error&) {
+      throw std::runtime_error("출력 폴더를 만들 수 없습니다: " + out_dir);
+    }
+    for (const char* name : {"daily.csv", "snapshots.csv", "summary.txt"}) {
+      std::ofstream probe(fs::path(out_dir) / name, std::ios::binary);
+      if (!probe) throw std::runtime_error("출력 파일을 쓸 수 없습니다: " + (fs::path(out_dir) / name).string());
+    }
+
     std::ifstream in(scenario_path);
     if (!in) throw std::runtime_error("시나리오 파일을 열 수 없습니다: " + scenario_path);
     nlohmann::json j = nlohmann::json::parse(in);
     fts::OrbitScenario sc = fts::scenario_from_json(j);
 
-    fts::GravityField gravity = fts::GravityField::load_gfc(
-        (fs::path(data_dir) / "gravity" / "EGM2008_120.gfc").string(), sc.gravity_degree);
+    const std::string gfc_path = (fs::path(data_dir) / "gravity" / "EGM2008_120.gfc").string();
+    std::optional<fts::GravityField> gravity_opt;
+    try {
+      gravity_opt.emplace(fts::GravityField::load_gfc(gfc_path, sc.gravity_degree));
+    } catch (const std::exception& e) {
+      std::cerr << "오류: 중력 계수 파일을 열 수 없습니다: " << gfc_path
+                << " (--data 옵션으로 데이터 폴더를 지정하세요)\n"
+                << "  상세: " << e.what() << '\n';
+      return 1;
+    }
+    const fts::GravityField& gravity = *gravity_opt;
 
     int last_pct = -1;
     auto progress = [&](double fraction, double) {
@@ -67,10 +98,15 @@ int main(int argc, char** argv) {
     };
 
     auto t0 = std::chrono::steady_clock::now();  // reporting only
-    fts::OrbitResult res = fts::run_orbit(sc, gravity, progress);
+    fts::OrbitResult res;
+    try {
+      res = fts::run_orbit(sc, gravity, progress);
+    } catch (const std::runtime_error& e) {
+      std::cerr << "오류: 수치 적분 실패: " << e.what() << '\n';
+      return 1;
+    }
     double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 
-    fs::create_directories(out_dir);
     {
       std::ofstream f(fs::path(out_dir) / "daily.csv", std::ios::binary);
       fts::write_daily_csv(res.daily, f);
@@ -93,6 +129,12 @@ int main(int argc, char** argv) {
       if (!f) throw std::runtime_error("summary.txt 를 쓸 수 없습니다");
     }
     return 0;
+  } catch (const nlohmann::json::parse_error& e) {
+    std::cerr << "오류: 시나리오 JSON 형식 오류: " << e.what() << '\n';
+    return 1;
+  } catch (const std::invalid_argument& e) {
+    std::cerr << "오류: 시나리오 값이 잘못되었습니다: " << e.what() << '\n';
+    return 1;
   } catch (const std::exception& e) {
     std::cerr << "오류: " << e.what() << '\n';
     return 1;
