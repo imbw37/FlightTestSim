@@ -162,9 +162,16 @@ TEST_CASE("GEO one year inclination grows") {
 }
 
 TEST_CASE("eclipse season does not stall integrator") {
-  const auto r = run_orbit(geo(3), egm());
-  std::printf("GEO eclipse: accepted %ld rejected %ld\n", r.stats.accepted, r.stats.rejected);
-  CHECK(r.stats.rejected < r.stats.accepted / 10);
+  const OrbitScenario with_srp = geo(3);
+  OrbitScenario no_srp = with_srp;
+  no_srp.sat.srp_bc = 0;
+  const auto r1 = run_orbit(with_srp, egm());
+  const auto r0 = run_orbit(no_srp, egm());
+  CHECK_FALSE(r1.reentered);
+  CHECK_FALSE(r0.reentered);
+  CHECK(r1.snapshots.back().t == 3 * 86400.0);  // end_time is only set on reentry
+  CHECK(r0.snapshots.back().t == 3 * 86400.0);
+  CHECK(r1.stats.evaluations < 1.5 * r0.stats.evaluations);
 }
 
 TEST_CASE("invalid scenario throws") {
