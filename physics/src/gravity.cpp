@@ -19,12 +19,11 @@ double parse_double(std::string s) {
   return std::strtod(s.c_str(), nullptr);
 }
 
-// Normalization factor N_nm = sqrt((2-delta_m0)(2n+1)(n-m)!/(n+m)!)
+// Normalization factor N_nm = sqrt((2-delta_m0)(2n+1)(n-m)!/(n+m)!), evaluated
+// as exp(0.5*log(...)) in plain double so (n-m)!/(n+m)! cannot underflow.
 double norm_factor(int n, int m) {
-  long double lg = std::lgamma(static_cast<long double>(n - m + 1)) -
-                   std::lgamma(static_cast<long double>(n + m + 1));
-  long double v = (m == 0 ? 1.0L : 2.0L) * (2 * n + 1) * std::exp(lg);
-  return static_cast<double>(std::sqrt(v));
+  return std::exp(0.5 * (std::log((m == 0 ? 1.0 : 2.0) * (2 * n + 1)) + std::lgamma(n - m + 1.0) -
+                         std::lgamma(n + m + 1.0)));
 }
 }  // namespace
 

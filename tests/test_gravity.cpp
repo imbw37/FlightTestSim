@@ -89,3 +89,18 @@ TEST_CASE("degree out of range throws") {
                   std::invalid_argument);
   CHECK_THROWS_AS(GravityField::load_gfc("/nonexistent/x.gfc", 36), std::runtime_error);
 }
+
+TEST_CASE("high sectoral terms are not dropped") {
+  std::istringstream in(
+      "gfc 0 0 1.0d0 0.0d0 0.0d0 0.0d0\n"
+      "gfc 120 120 1.0d-6 0.0 0.0 0.0\n");
+  GravityField g = GravityField::parse_gfc(in, 120);
+  Vec3 r{7.0e6, 0, 0};
+  Vec3 a = g.accel_ecef(r, 120);
+  double rn = norm(r);
+  Vec3 central = -c::GM_EARTH / (rn * rn * rn) * r;
+  CHECK(std::isfinite(a.x));
+  CHECK(std::isfinite(a.y));
+  CHECK(std::isfinite(a.z));
+  CHECK(norm(a - central) > 1e-9);
+}
