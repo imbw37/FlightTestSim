@@ -125,6 +125,7 @@ OrbitResult run_orbit(const OrbitScenario& sc, const GravityField& gravity,
     if (progress) progress(t / t_end, t);
   }
   if (res.stats.stopped && progress) progress(t / t_end, t);
+  if (!res.stats.stopped) res.end_time = t;
   if (acc.w > 0) res.daily.push_back(acc.mean(day));
   return res;
 }

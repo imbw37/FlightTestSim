@@ -54,6 +54,7 @@ TEST_CASE("snapshot and daily counts") {
   const auto r = run_orbit(leo(700e3, 51.6, 1), egm());
   CHECK(r.snapshots.size() == 145);
   CHECK(r.daily.size() == 1);
+  CHECK(r.end_time == 86400.0);
   CHECK(r.daily[0].day == 1);
   CHECK_FALSE(r.reentered);
   CHECK(r.daily[0].mean_alt_km > 600);
@@ -169,8 +170,8 @@ TEST_CASE("eclipse season does not stall integrator") {
   const auto r0 = run_orbit(no_srp, egm());
   CHECK_FALSE(r1.reentered);
   CHECK_FALSE(r0.reentered);
-  CHECK(r1.snapshots.back().t == 3 * 86400.0);  // end_time is only set on reentry
-  CHECK(r0.snapshots.back().t == 3 * 86400.0);
+  CHECK(r1.end_time == 3 * 86400.0);
+  CHECK(r0.end_time == 3 * 86400.0);
   CHECK(r1.stats.evaluations < 1.5 * r0.stats.evaluations);
 }
 

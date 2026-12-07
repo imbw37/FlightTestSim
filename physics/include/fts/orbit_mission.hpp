@@ -41,6 +41,8 @@ struct OrbitResult {
   std::vector<Snapshot> snapshots;
   std::vector<DailyMean> daily;
   bool reentered = false;
+  // Time of the last propagated state: the reentry time if reentered,
+  // max_days * 86400 if the satellite survives, 0 if it starts below the reentry altitude.
   double end_time = 0;
   Dop853Stats stats;
 };
