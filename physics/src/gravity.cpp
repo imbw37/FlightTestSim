@@ -50,6 +50,7 @@ GravityField GravityField::parse_gfc(std::istream& in, int nmax) {
     if (!(ls >> sn >> sm >> sc >> ss)) continue;
     int n = std::atoi(sn.c_str()), m = std::atoi(sm.c_str());
     if (n < 0 || m < 0 || m > n) continue;
+    ++g.parsed_lines_;
     if (n > file_max) file_max = n;
     if (n > nmax) continue;
     double nf = norm_factor(n, m);
@@ -125,7 +126,7 @@ double GravityField::potential(const Vec3& r, int degree) const {
   std::vector<double> V, W;
   fill_vw(r, degree, V, W);
   const size_t stride = static_cast<size_t>(degree) + 2;
-  // Central term directly; perturbation (n >= 1) terms with Neumaier summation.
+  // Central term uses the file's C00 (same as accel_ecef); n >= 1 terms use Neumaier summation.
   double sum = 0, comp = 0;
   auto add = [&](double x) {
     double t = sum + x;
@@ -138,7 +139,7 @@ double GravityField::potential(const Vec3& r, int degree) const {
       add(C_[idx(n, m)] * V[k] + S_[idx(n, m)] * W[k]);
     }
   const double rn = std::sqrt(r.x * r.x + r.y * r.y + r.z * r.z);
-  return c::GM_EARTH / rn + c::GM_EARTH / c::R_EGM * (sum + comp);
+  return c::GM_EARTH / rn * C_[idx(0, 0)] + c::GM_EARTH / c::R_EGM * (sum + comp);
 }
 
 }  // namespace fts

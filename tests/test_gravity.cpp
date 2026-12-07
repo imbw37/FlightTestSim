@@ -104,3 +104,9 @@ TEST_CASE("high sectoral terms are not dropped") {
   CHECK(std::isfinite(a.z));
   CHECK(norm(a - central) > 1e-9);
 }
+
+TEST_CASE("shipped coefficient file is complete") {
+  // n = 0 (1 line) + n = 2..120 (sum of n+1 = 7,378 lines) = 7,379 gfc lines.
+  CHECK(egm().parsed_lines() == 7379);
+  CHECK(egm().max_degree() == 120);
+}

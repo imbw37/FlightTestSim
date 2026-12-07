@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <iosfwd>
 #include <string>
 #include <vector>
@@ -16,6 +17,9 @@ class GravityField {
   static GravityField parse_gfc(std::istream& in, int nmax);
 
   int max_degree() const { return nmax_; }
+  // Number of valid `gfc` coefficient lines the parser read (including any above
+  // nmax); lets tests detect a truncated data file.
+  std::size_t parsed_lines() const { return parsed_lines_; }
   // Acceleration [m/s^2] at an ECEF position [m].
   Vec3 accel_ecef(const Vec3& r_ecef, int degree) const;
   // Gravitational potential U [m^2/s^2] (positive).
@@ -27,6 +31,7 @@ class GravityField {
   void fill_vw(const Vec3& r, int degree, std::vector<double>& V, std::vector<double>& W) const;
 
   int nmax_ = 0;
+  std::size_t parsed_lines_ = 0;
   std::vector<double> C_, S_;  // unnormalized, (nmax+1)^2 row-major by n
 };
 
