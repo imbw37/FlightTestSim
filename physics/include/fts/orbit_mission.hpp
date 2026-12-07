@@ -1,6 +1,8 @@
 #pragma once
 // Orbit mission runner: propagates a satellite with the full force model until
 // the maximum duration or reentry, recording snapshots and daily mean elements.
+// Thread safety: run_orbit calls NRLMSISE-00, which keeps static state and is
+// not thread-safe. Call it from one thread at a time.
 #include <functional>
 #include <vector>
 

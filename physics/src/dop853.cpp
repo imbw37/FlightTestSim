@@ -19,6 +19,9 @@ double norm3(const double* a) { return std::sqrt(a[0] * a[0] + a[1] * a[1] + a[2
 double dop853_integrate(const Deriv& f, double t, double* y, double t1, double rtol, double& h,
                         const StepCallback& cb, Dop853Stats& stats) {
   using namespace detail;
+  if (!(h > 0.0) || !std::isfinite(h)) throw std::runtime_error("dop853: step size must be positive and finite");
+  if (!std::isfinite(t) || !std::isfinite(t1) || t1 < t)
+    throw std::runtime_error("dop853: invalid integration interval");
   std::array<std::array<double, N>, 13> K{};
   std::array<double, N> yn{}, fy{}, tmp{};
 

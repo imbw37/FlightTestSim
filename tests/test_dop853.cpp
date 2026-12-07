@@ -110,3 +110,19 @@ TEST_CASE("NaN derivative throws instead of hanging") {
   CHECK_THROWS_AS(dop853_integrate(f, 0, y, 1000, 1e-10, h, {}, st), std::runtime_error);
   CHECK(calls < 10000);
 }
+
+TEST_CASE("invalid step size or interval is rejected") {
+  Deriv f = [](double, const double* y, double* dy) {
+    for (int i = 0; i < 3; ++i) dy[i] = y[i + 3];
+    for (int i = 3; i < 6; ++i) dy[i] = 0;
+  };
+  double y[6] = {7e6, 0, 0, 0, 7.5e3, 0};
+  Dop853Stats st;
+  double h = 0.0;
+  CHECK_THROWS_AS(dop853_integrate(f, 0, y, 1000, 1e-10, h, {}, st), std::runtime_error);
+  h = -30.0;
+  CHECK_THROWS_AS(dop853_integrate(f, 0, y, 1000, 1e-10, h, {}, st), std::runtime_error);
+  h = 30.0;
+  CHECK_THROWS_AS(dop853_integrate(f, 1000, y, 0, 1e-10, h, {}, st), std::runtime_error);
+  CHECK_THROWS_AS(dop853_integrate(f, 0, y, std::nan(""), 1e-10, h, {}, st), std::runtime_error);
+}
