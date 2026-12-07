@@ -3,6 +3,10 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   linux:
@@ -17,7 +21,22 @@ jobs:
       - name: Build
         run: cmake --build build -j
       - name: Test (fast + cli_smoke)
-        run: ctest --test-dir build -R "fast|cli_smoke" --output-on-failure
+        run: ctest --test-dir build -R "fast|cli_smoke|cli_bad_out" --output-on-failure
+
+  slow:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y doctest-dev nlohmann-json3-dev
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build -j
+      - name: Test (slow suite)
+        run: ctest --test-dir build -R slow --output-on-failure
 
   windows:
     runs-on: windows-2022
@@ -29,4 +48,4 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
       - name: Test (fast + cli_smoke)
-        run: ctest --test-dir build -C Release -R "fast|cli_smoke" --output-on-failure
+        run: ctest --test-dir build -C Release -R "fast|cli_smoke|cli_bad_out" --output-on-failure
