@@ -1,0 +1,1 @@
+N=36 1826d rtol=1e-12  dH=-1.061e+01 J/kg -> equiv da=-2.3737 m (per 5yr if linear: -2.37 m)  evals/day=10385  64.77s

@@ -1,0 +1,12 @@
+# 실험 코드를 컴파일한 실행 파일
+experiments/gravity/sh
+experiments/gravity/prop
+experiments/gravity/prop5
+experiments/gravity/long
+experiments/gravity/long_srp
+experiments/atmosphere/probe
+experiments/atmosphere/probe2
+experiments/atmosphere/dstep
+experiments/atmosphere/lifetime
+experiments/atmosphere/msistest
+*.o

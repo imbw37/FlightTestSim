@@ -1,0 +1,16 @@
+self-check |grad U (FD) - accel| max = 6.51e-08 m/s^2 (|a|=8.6308)
+self-check zonal path vs general path: max diff 0.00e+00 m/s^2
+
+== GEO i0 (7 days) : max |dr| vs EGM2008 120x120 truth
+  point mass       150697.256 m
+  J2 only           12874.497 m
+  J2-J4 zonal       12868.599 m
+  4x4                  70.886 m
+  8x8                   0.017 m
+  12x12                 0.000 m
+  20x20                 0.000 m
+  36x36                 0.000 m
+  50x50                 0.000 m
+  70x70                 0.000 m
+  [context] Sun+Moon gravity         40940.910 m
+  [context] SRP (A/m=0.01)            2622.963 m

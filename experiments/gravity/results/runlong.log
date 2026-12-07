@@ -1,0 +1,18 @@
+long_o0_N20_z0_t1.txt  wall=21.0s evals=15373429
+long_o0_N8_z0_t1.txt  wall=6.6s evals=15347365
+long_o0_N2_z1_t1.txt  wall=3.1s evals=15347197
+long_o0_N36_z0_t1.txt  wall=55.3s evals=15927733
+long_o0_N36_z0_t0.txt  wall=55.4s evals=15927445
+long_o1_N8_z0_t1.txt  wall=0.4s evals=1024513
+long_o1_N4_z0_t1.txt  wall=0.2s evals=1024513
+long_o1_N2_z1_t1.txt  wall=0.3s evals=1024381
+long_o1_N8_z0_t0.txt  wall=0.3s evals=1024513
+long_o1_N120_z0_t1.txt  wall=35.7s evals=1024513
+long_o2_N36_z0_t1.txt  wall=13.2s evals=3639793
+long_o2_N8_z0_t1.txt  wall=1.6s evals=3634345
+long_o2_N2_z1_t1.txt  wall=0.8s evals=3635905
+long_o2_N36_z0_t0.txt  wall=12.9s evals=3788209
+long_o2_N120_z0_t1.txt  wall=126.1s evals=3639373
+long_o0_N70_z0_t1.txt  wall=236.5s evals=19071361
+long_o0_N120_z0_t1.txt  wall=683.2s evals=19483153
+ALLDONE
