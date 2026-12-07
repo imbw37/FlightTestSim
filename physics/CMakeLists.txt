@@ -1,4 +1,4 @@
-add_library(fts_physics STATIC src/time_frames.cpp)
+add_library(fts_physics STATIC src/time_frames.cpp src/ephemeris.cpp)
 target_include_directories(fts_physics PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(fts_physics PUBLIC cxx_std_20)
 if(MSVC)
