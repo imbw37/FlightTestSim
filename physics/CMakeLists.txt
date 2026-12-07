@@ -6,4 +6,5 @@ if(MSVC)
 else()
   target_compile_options(fts_physics PRIVATE -Wall -Wextra)
 endif()
-target_link_libraries(fts_physics PUBLIC nrlmsise00 nlohmann_json::nlohmann_json)
+target_link_libraries(fts_physics PUBLIC nlohmann_json::nlohmann_json
+  PRIVATE nrlmsise00)
