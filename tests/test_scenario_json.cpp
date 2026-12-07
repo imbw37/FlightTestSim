@@ -73,3 +73,47 @@ TEST_CASE("optional sections default") {
   CHECK(sc.sat.srp_bc == 0.013);
   CHECK(sc.max_days == 7305);
 }
+
+TEST_CASE("environment and numerics bounds are enforced and named") {
+  struct Case {
+    const char* sec;
+    const char* key;
+    double bad;
+    const char* name;
+  };
+  const Case cases[] = {
+      {"environment", "f107_min", 49.0, "environment.f107_min"},
+      {"environment", "f107_min", 181.0, "environment.f107_min"},  // above f107_max
+      {"environment", "f107_max", 401.0, "environment.f107_max"},
+      {"environment", "f107_max", 60.0, "environment.f107_max"},  // below f107_min (message names both)
+      {"environment", "ap", -1.0, "environment.ap"},
+      {"environment", "ap", 401.0, "environment.ap"},
+      {"environment", "solar_phase0", -0.1, "environment.solar_phase0"},
+      {"environment", "solar_phase0", 1.0, "environment.solar_phase0"},
+      {"numerics", "gravity_degree", 1.0, "numerics.gravity_degree"},
+      {"numerics", "gravity_degree", 121.0, "numerics.gravity_degree"},
+      {"numerics", "rtol", 1e-16, "numerics.rtol"},
+      {"numerics", "rtol", 1e-5, "numerics.rtol"},
+      {"numerics", "max_days", 0.0, "numerics.max_days"},
+      {"numerics", "max_days", 7306.0, "numerics.max_days"},
+  };
+  for (const auto& c : cases) {
+    auto j = example_scenario_json();
+    if (std::string(c.key) == "gravity_degree")
+      j[c.sec][c.key] = static_cast<int>(c.bad);
+    else
+      j[c.sec][c.key] = c.bad;
+    INFO(c.name, " = ", c.bad);
+    expect_named([&] { scenario_from_json(j); }, c.name);
+  }
+  // Boundary values are accepted.
+  auto ok = example_scenario_json();
+  ok["environment"]["f107_min"] = 50;
+  ok["environment"]["f107_max"] = 400;
+  ok["environment"]["ap"] = 400;
+  ok["environment"]["solar_phase0"] = 0.999;
+  ok["numerics"]["gravity_degree"] = 120;
+  ok["numerics"]["rtol"] = 1e-6;
+  ok["numerics"]["max_days"] = 7305;
+  CHECK_NOTHROW(scenario_from_json(ok));
+}

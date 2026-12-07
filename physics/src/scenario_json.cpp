@@ -88,9 +88,21 @@ OrbitScenario scenario_from_json(const nlohmann::json& j) {
   sc.gravity_degree = integer(num, "numerics", "gravity_degree", &dgrav);
   sc.rtol = number(num, "numerics", "rtol", &drtol);
   sc.max_days = number(num, "numerics", "max_days", &dmax);
-  if (sc.gravity_degree < 2) fail("numerics.gravity_degree 는 2 이상이어야 합니다");
-  if (!(sc.rtol > 0.0)) fail("numerics.rtol 는 0보다 커야 합니다");
-  if (!(sc.max_days > 0.0)) fail("numerics.max_days 는 0보다 커야 합니다");
+  if (!std::isfinite(sc.solar.f_min) || !(sc.solar.f_min >= 50.0))
+    fail("environment.f107_min 는 50 이상이어야 합니다");
+  if (!std::isfinite(sc.solar.f_max) || !(sc.solar.f_max <= 400.0))
+    fail("environment.f107_max 는 400 이하여야 합니다");
+  if (!(sc.solar.f_min <= sc.solar.f_max))
+    fail("environment.f107_min 는 environment.f107_max 이하여야 합니다 (50 ≤ f107_min ≤ f107_max ≤ 400)");
+  if (!std::isfinite(sc.solar.ap) || !(sc.solar.ap >= 0.0 && sc.solar.ap <= 400.0))
+    fail("environment.ap 는 0~400 이어야 합니다");
+  if (!std::isfinite(sc.solar.phase0) || !(sc.solar.phase0 >= 0.0 && sc.solar.phase0 < 1.0))
+    fail("environment.solar_phase0 는 0 이상 1 미만이어야 합니다");
+  if (sc.gravity_degree < 2 || sc.gravity_degree > 120)
+    fail("numerics.gravity_degree 는 2~120 이어야 합니다");
+  if (!(sc.rtol >= 1e-15 && sc.rtol <= 1e-6)) fail("numerics.rtol 는 1e-15~1e-6 이어야 합니다");
+  if (!(sc.max_days > 0.0 && sc.max_days <= 7305.0))
+    fail("numerics.max_days 는 0 초과 7305 이하여야 합니다");
 
   sc.epoch = make_world_epoch(lt);  // throws naming month/day/hour
   sc.sat = SatelliteParams{drag, srp};
