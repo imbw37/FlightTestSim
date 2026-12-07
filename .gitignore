@@ -10,3 +10,6 @@ experiments/atmosphere/dstep
 experiments/atmosphere/lifetime
 experiments/atmosphere/msistest
 *.o
+
+# 작업 도구 공간 (subagent-driven-development)
+.superpowers/
