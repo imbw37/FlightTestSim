@@ -88,7 +88,7 @@ double dop853_integrate(const Deriv& f, double t, double* y, double t1, double r
       }
       hs *= std::max(kMinFactor, kSafety * std::pow(err, kExp));
       h = hs;
-      if (!(hs > 0) || hs < 1e-9 * std::max(1.0, std::fabs(t)))
+      if (!(hs > 0) || hs < 1e-12 * std::max(1.0, std::fabs(t)))
         throw std::runtime_error("dop853: step size underflow");
       clamped = false;
       rejected = true;
