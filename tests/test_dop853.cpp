@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <stdexcept>
 #include <string>
 
 #include "fts/constants.hpp"
@@ -95,4 +96,17 @@ TEST_CASE("callback stops integration") {
 
 TEST_SUITE("slow") {
   TEST_CASE("jacobi integral 20 years") { jacobi_test(7305); }
+}
+
+TEST_CASE("NaN derivative throws instead of hanging") {
+  long calls = 0;
+  Deriv f = [&](double, const double*, double* dy) {
+    ++calls;
+    for (int i = 0; i < 6; ++i) dy[i] = std::nan("");
+  };
+  double y[6] = {7e6, 0, 0, 0, 7.5e3, 0};
+  double h = 30;
+  Dop853Stats st;
+  CHECK_THROWS_AS(dop853_integrate(f, 0, y, 1000, 1e-10, h, {}, st), std::runtime_error);
+  CHECK(calls < 10000);
 }

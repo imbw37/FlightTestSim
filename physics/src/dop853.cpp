@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <stdexcept>
 
 #include "dop853_coefficients.hpp"
 
@@ -23,6 +24,8 @@ double dop853_integrate(const Deriv& f, double t, double* y, double t1, double r
 
   f(t, y, fy.data());
   ++stats.evaluations;
+  for (int i = 0; i < N; ++i)
+    if (!std::isfinite(fy[i])) throw std::runtime_error("dop853: non-finite derivative");
   while (t < t1) {
     // The carried h is kept; only the step actually taken is clamped.
     double hs = h;
@@ -64,12 +67,16 @@ double dop853_integrate(const Deriv& f, double t, double* y, double t1, double r
       }
       const double err = (e5 == 0 && e3 == 0) ? 0.0 : std::fabs(hs) * e5 / std::sqrt((e5 + 0.01 * e3) * 6);
 
+      if (!std::isfinite(err)) throw std::runtime_error("dop853: non-finite error norm");
+
       if (err < 1) {
         double fac = err == 0 ? kMaxFactor : std::min(kMaxFactor, kSafety * std::pow(err, kExp));
         if (rejected) fac = std::min(1.0, fac);
         t = clamped ? t1 : t + hs;
         std::copy(yn.begin(), yn.end(), y);
         fy = K[12];
+        for (int i = 0; i < N; ++i)
+          if (!std::isfinite(fy[i])) throw std::runtime_error("dop853: non-finite derivative");
         // Keep the controller's next step; a clamped final step must not shrink it.
         h = clamped ? std::max(h, hs * fac) : hs * fac;
         ++stats.accepted;
@@ -81,6 +88,8 @@ double dop853_integrate(const Deriv& f, double t, double* y, double t1, double r
       }
       hs *= std::max(kMinFactor, kSafety * std::pow(err, kExp));
       h = hs;
+      if (!(hs > 0) || hs < 1e-9 * std::max(1.0, std::fabs(t)))
+        throw std::runtime_error("dop853: step size underflow");
       clamped = false;
       rejected = true;
       ++stats.rejected;
