@@ -16,6 +16,10 @@
 | 0001 중력 모델 | EGM2008 36×36차 + 태양·달 인력, 지구 등속 자전 | [docs/decisions/0001-gravity-model.md](docs/decisions/0001-gravity-model.md) |
 | 0002 대기 모델 | NRLMSISE-00 (지상~전 고도), 11년 합성 태양주기 | [docs/decisions/0002-atmosphere-model.md](docs/decisions/0002-atmosphere-model.md) |
 
+명령줄 도구(위성만 계산): `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j` 로 빌드합니다.
+실행: `./build/tools/fts_orbit tests/data/scenario_1day.json --out out` (`--data <폴더>` 로 데이터 폴더 지정, 기본은 실행 파일 옆 `data/`).
+결과는 출력 폴더의 `daily.csv`, `snapshots.csv`, `summary.txt` 에 저장됩니다.
+
 ## 폴더
 
 | 폴더 | 내용 |
