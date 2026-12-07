@@ -1,0 +1,10 @@
+add_executable(fts_tests test_main.cpp test_vec3.cpp)
+target_link_libraries(fts_tests PRIVATE fts_physics doctest::doctest)
+if(MSVC)
+  target_compile_options(fts_tests PRIVATE /W4)
+else()
+  target_compile_options(fts_tests PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME fast COMMAND fts_tests -tse=slow)
+add_test(NAME slow COMMAND fts_tests -ts=slow)
