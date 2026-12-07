@@ -126,13 +126,20 @@ double GravityField::potential(const Vec3& r, int degree) const {
   std::vector<double> V, W;
   fill_vw(r, degree, V, W);
   const size_t stride = static_cast<size_t>(degree) + 2;
-  long double sum = 0;
-  for (int n = 0; n <= degree; ++n)
+  // Central term directly; perturbation (n >= 1) terms with Neumaier summation.
+  double sum = 0, comp = 0;
+  auto add = [&](double x) {
+    double t = sum + x;
+    comp += (std::abs(sum) >= std::abs(x)) ? (sum - t) + x : (x - t) + sum;
+    sum = t;
+  };
+  for (int n = 1; n <= degree; ++n)
     for (int m = 0; m <= n; ++m) {
       size_t k = static_cast<size_t>(n) * stride + m;
-      sum += static_cast<long double>(C_[idx(n, m)]) * V[k] + static_cast<long double>(S_[idx(n, m)]) * W[k];
+      add(C_[idx(n, m)] * V[k] + S_[idx(n, m)] * W[k]);
     }
-  return static_cast<double>(c::GM_EARTH / c::R_EGM * sum);
+  const double rn = std::sqrt(r.x * r.x + r.y * r.y + r.z * r.z);
+  return c::GM_EARTH / rn + c::GM_EARTH / c::R_EGM * (sum + comp);
 }
 
 }  // namespace fts
