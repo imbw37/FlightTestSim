@@ -1,0 +1,53 @@
+#pragma once
+// Orbit mission runner: propagates a satellite with the full force model until
+// the maximum duration or reentry, recording snapshots and daily mean elements.
+#include <functional>
+#include <vector>
+
+#include "fts/atmosphere.hpp"
+#include "fts/dop853.hpp"
+#include "fts/forces.hpp"
+#include "fts/gravity.hpp"
+#include "fts/time_frames.hpp"
+#include "fts/vec3.hpp"
+
+namespace fts {
+
+struct OrbitScenario {
+  State6 initial;  // ECI at t = 0
+  WorldEpoch epoch;
+  SatelliteParams sat;
+  SolarCycle solar;
+  int gravity_degree = 36;
+  double rtol = 1e-13;
+  double max_days = 7305;
+  double snapshot_interval = 600;
+  double reentry_altitude = 120e3;  // geodetic [m]
+};
+
+struct Snapshot {
+  double t;
+  State6 s;
+};
+
+// Time-weighted (by integration step) mean of osculating quantities over one day.
+// raan_deg is unwrapped (continuous across 0/360).
+struct DailyMean {
+  int day;  // starts at 1
+  double mean_alt_km, perigee_alt_km, apogee_alt_km, a_km, e, i_deg, raan_deg, f107;
+};
+
+struct OrbitResult {
+  std::vector<Snapshot> snapshots;
+  std::vector<DailyMean> daily;
+  bool reentered = false;
+  double end_time = 0;
+  Dop853Stats stats;
+};
+
+using Progress = std::function<void(double fraction, double t)>;
+
+// Throws std::invalid_argument if the scenario is out of range.
+OrbitResult run_orbit(const OrbitScenario&, const GravityField&, const Progress& progress = {});
+
+}  // namespace fts

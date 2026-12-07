@@ -1,4 +1,4 @@
-add_library(fts_physics STATIC src/time_frames.cpp src/ephemeris.cpp src/gravity.cpp src/atmosphere.cpp src/forces.cpp src/elements.cpp src/dop853.cpp)
+add_library(fts_physics STATIC src/time_frames.cpp src/ephemeris.cpp src/gravity.cpp src/atmosphere.cpp src/forces.cpp src/elements.cpp src/dop853.cpp src/orbit_mission.cpp)
 target_include_directories(fts_physics PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(fts_physics PUBLIC cxx_std_20)
 if(MSVC)
