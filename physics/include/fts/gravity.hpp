@@ -1,0 +1,33 @@
+#pragma once
+#include <iosfwd>
+#include <string>
+#include <vector>
+
+#include "fts/vec3.hpp"
+
+namespace fts {
+
+// EGM2008 spherical-harmonic gravity field (Cunningham V/W recursion in
+// Cartesian coordinates, no pole singularity). Immutable after construction;
+// accel_ecef/potential are const and thread-compatible.
+class GravityField {
+ public:
+  static GravityField load_gfc(const std::string& path, int nmax);
+  static GravityField parse_gfc(std::istream& in, int nmax);
+
+  int max_degree() const { return nmax_; }
+  // Acceleration [m/s^2] at an ECEF position [m].
+  Vec3 accel_ecef(const Vec3& r_ecef, int degree) const;
+  // Gravitational potential U [m^2/s^2] (positive).
+  double potential(const Vec3& r_ecef, int degree) const;
+
+ private:
+  GravityField() = default;
+  size_t idx(int n, int m) const { return static_cast<size_t>(n) * (nmax_ + 1) + m; }
+  void fill_vw(const Vec3& r, int degree, std::vector<double>& V, std::vector<double>& W) const;
+
+  int nmax_ = 0;
+  std::vector<double> C_, S_;  // unnormalized, (nmax+1)^2 row-major by n
+};
+
+}  // namespace fts
