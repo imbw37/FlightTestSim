@@ -17,7 +17,7 @@ static double density(double t,const double ri[3],double*halt){ // ri inertial
   double sp[3]; body_pos(0,t,sp); double lam=fmod(2*M_PI*t/(365.256363*86400)+2.5,2*M_PI); if(lam<0)lam+=2*M_PI;
   double alpha=atan2(sp[1],sp[0]); double gha=fmod(th-alpha,2*M_PI); if(gha<0)gha+=2*M_PI;
   struct nrlmsise_input in={0}; struct nrlmsise_output out; double F=f107_of(t);
-  in.doy=(int)fmod(79.0+lam/(2*M_PI)*365.25,365.25)+1; in.sec=fmod(gha/(2*M_PI)+0.5,1.0)*86400; in.alt=h/1000; in.g_lat=lat*180/M_PI;
+  in.doy=fmod(79.0+lam/(2*M_PI)*365.25,365.25)+1.0; /* continuous day of year (patched header) */ in.sec=fmod(gha/(2*M_PI)+0.5,1.0)*86400; in.alt=h/1000; in.g_lat=lat*180/M_PI;
   double lond=lon*180/M_PI; if(lond<0)lond+=360; in.g_long=lond; in.lst=fmod(in.sec/3600+lond/15,24); in.f107=F; in.f107A=F; in.ap=APC;
   FL.switches[0]=1; for(int i=1;i<24;i++) FL.switches[i]=1; gtd7d(&in,&FL,&out); NMSIS++; return out.d[5]; }
 static int STOP=0; static double HSTOP=120e3;

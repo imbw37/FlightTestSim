@@ -35,3 +35,12 @@ gcc -O2 -Inrlmsise00_c -I../gravity -o lifetime lifetime.c nrlmsise00_c/nrlmsise
 ```bash
 cp ../gravity/EGM2008_120.gfc . && ./lifetime 500 51.6 0 5
 ```
+
+## 20년 확장 (개정)
+
+- `lifetime.c`는 이제 날짜를 **연속값**으로 넘깁니다(`nrlmsise00_c/nrlmsise-00.h`의 `double doy`와 짝). 위 "주의"의 정수 날짜 설명은 `results/` 바로 아래 5년 결과에만 해당합니다.
+- `results/20yr/`: 20년 수명 계산 2건(600 km, 700 km, 태양활동 최저 시작, rtol 1e-12)과 실행 기록. 나머지 20년 검증은 사용자 결정으로 생략했습니다.
+
+```bash
+./lifetime 600 51.6 0 20
+```
