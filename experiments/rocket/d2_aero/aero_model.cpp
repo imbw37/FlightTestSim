@@ -49,6 +49,16 @@ const std::vector<double> kFig2Cdn = {1.22, 1.22,  1.14, 1.045, 0.92, 0.85, 0.78
                                       0.24, 0.25,  0.26, 0.30,  0.37, 0.405, 0.46,
                                       0.54, 0.58,  0.62, 0.64,  0.645};
 constexpr double kFig2Plateau = 1.22;  // subcritical value of the same figure (as read)
+// Lower and upper edges of the figure-2 shading (REFERENCES 1.8.1 table, same Re knots;
+// below 4.6e5 the curve is the same drag-crisis mean as the centre). D3 sensitivity cases.
+const std::vector<double> kFig2CdnLower = {1.22, 1.22,  1.14, 1.045, 0.92, 0.85, 0.78,
+                                           0.70, 0.60,  0.50, 0.40,  0.32, 0.16, 0.16,
+                                           0.155, 0.157, 0.165, 0.20, 0.29, 0.30, 0.335,
+                                           0.41, 0.46,  0.49, 0.525, 0.525};
+const std::vector<double> kFig2CdnUpper = {1.22, 1.22,  1.14, 1.045, 0.92, 0.85, 0.78,
+                                           0.70, 0.60,  0.50, 0.40,  0.32, 0.315, 0.315,
+                                           0.33, 0.345, 0.36, 0.40,  0.45, 0.51,  0.585,
+                                           0.67, 0.70,  0.755, 0.75, 0.765};
 
 // Figure 4 (REFERENCES 1.9): eta for a finite circular cylinder vs l/d, Re_n = 88,000.
 const std::vector<double> kEta4LD = {1,  2,  3,  5,  6,  7,  9,  10, 11, 13, 15, 17,
@@ -105,6 +115,21 @@ const Pchip& fig2_table() {
     return Pchip(lx, kFig2Cdn);
   }();
   return p;
+}
+const Pchip& fig2_band_table(CrossflowBand band) {
+  static const Pchip lower = [] {
+    std::vector<double> lx;
+    for (double re : kFig2Re) lx.push_back(std::log10(re));
+    return Pchip(lx, kFig2CdnLower);
+  }();
+  static const Pchip upper = [] {
+    std::vector<double> lx;
+    for (double re : kFig2Re) lx.push_back(std::log10(re));
+    return Pchip(lx, kFig2CdnUpper);
+  }();
+  if (band == CrossflowBand::Lower) return lower;
+  if (band == CrossflowBand::Upper) return upper;
+  return fig2_table();
 }
 const Pchip& base_table() {
   static const Pchip p(kBaseM, kBase);
@@ -290,15 +315,22 @@ double crossflow_reynolds_ratio(double re_n) {
   return fig2_table()(std::log10(re_n)) / kFig2Plateau;
 }
 
+double crossflow_reynolds_ratio(double re_n, CrossflowBand band) {
+  if (band == CrossflowBand::Centre) return crossflow_reynolds_ratio(re_n);
+  if (!(re_n > 0.0)) return 1.0;
+  return fig2_band_table(band)(std::log10(re_n)) / kFig2Plateau;
+}
+
 double crossflow_reynolds_weight(double mn, double fade_start_mn, double fade_end_mn) {
   return 1.0 - smoothstep((mn - fade_start_mn) / (fade_end_mn - fade_start_mn));
 }
 
 namespace {
 // Figure-1 value c with the Reynolds ratio applied at weight w (MODEL.md 7.2-1).
-double apply_reynolds_effect(double c, double w, double re_n) {
+double apply_reynolds_effect(double c, double w, double re_n,
+                             CrossflowBand band = CrossflowBand::Centre) {
   if (w <= 0.0) return c;
-  return c * (1.0 - w * (1.0 - crossflow_reynolds_ratio(re_n)));
+  return c * (1.0 - w * (1.0 - crossflow_reynolds_ratio(re_n, band)));
 }
 }  // namespace
 
@@ -585,7 +617,8 @@ AeroBreakdown AeroModel::breakdown(double mach, double alpha_rad, double reynold
   if (opt_.crossflow_reynolds_effect) {
     b.reynolds_weight = crossflow_reynolds_weight(b.crossflow_mach, opt_.reynolds_fade_start_mn,
                                                   opt_.reynolds_fade_end_mn);
-    b.cdn = apply_reynolds_effect(b.cdn_subcritical, b.reynolds_weight, b.crossflow_reynolds);
+    b.cdn = apply_reynolds_effect(b.cdn_subcritical, b.reynolds_weight, b.crossflow_reynolds,
+                                  opt_.crossflow_band);
   }
   b.cn_viscous = b.eta * b.cdn * (d_.body_planform_area / S) * sa * sa;
   b.x_potential = d_.x_potential;
@@ -617,6 +650,14 @@ AeroBreakdown AeroModel::breakdown(double mach, double alpha_rad, double reynold
     b.xcp = (2.0 * b.x_potential + b.fin_cna_total * b.x_fins) / (2.0 + b.fin_cna_total);
   }
   return b;
+}
+
+double AeroModel::crossflow_cdn(double crossflow_mach, double crossflow_reynolds) const {
+  const double c = crossflow_drag_coefficient(std::max(0.0, crossflow_mach));
+  if (!opt_.crossflow_reynolds_effect) return c;
+  const double w = crossflow_reynolds_weight(crossflow_mach, opt_.reynolds_fade_start_mn,
+                                             opt_.reynolds_fade_end_mn);
+  return apply_reynolds_effect(c, w, crossflow_reynolds, opt_.crossflow_band);
 }
 
 AeroCoefficients AeroModel::evaluate(double mach, double alpha_rad, double reynolds_L,

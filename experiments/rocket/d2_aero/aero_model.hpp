@@ -133,6 +133,11 @@ inline constexpr double kDefaultStaticTemperatureK = 216.65;  // see MODEL.md se
 inline constexpr double kReynoldsFadeStartMn = 0.4;
 inline constexpr double kReynoldsFadeEndMn = 0.6;
 
+// Which curve of Jorgensen figure 2 is used above the drag crisis (Re_n >= 4.6e5): the
+// centre of the shading (default, MODEL.md 7.2-1) or its lower / upper edge (REFERENCES
+// 1.8.1 table). The edges exist for the D3 sensitivity cases (MODEL.md 7.3).
+enum class CrossflowBand { Centre, Lower, Upper };
+
 struct AeroOptions {
   // MODEL.md 7.2: Cdn depends on the crossflow Reynolds number (Jorgensen figure 2).
   // false reproduces section 2 as first specified (figure 1 only); kept for comparisons.
@@ -140,6 +145,7 @@ struct AeroOptions {
   // Fade limits in Mn (start < end). Changing them is for comparisons and sensitivity cases.
   double reynolds_fade_start_mn = kReynoldsFadeStartMn;
   double reynolds_fade_end_mn = kReynoldsFadeEndMn;
+  CrossflowBand crossflow_band = CrossflowBand::Centre;
 };
 inline constexpr double kRadPerDeg = 3.14159265358979323846 / 180.0;  // tables use degrees
 
@@ -155,6 +161,11 @@ class AeroModel {
 
   AeroBreakdown breakdown(double mach, double alpha_rad, double reynolds_L, bool engine_on,
                           double static_temperature_K = kDefaultStaticTemperatureK) const;
+
+  // Viscous crossflow terms with this model's l/d and options (used by the D3 distributed
+  // model, MODEL.md 7.3): eta(Mn) and Cdn(Mn, Re_n), Re_n = Re_L (D/L) sin(alpha).
+  double eta(double crossflow_mach) const { return eta_(crossflow_mach); }
+  double crossflow_cdn(double crossflow_mach, double crossflow_reynolds) const;
 
   // Nose pressure (wave) axial-force coefficient at alpha = 0 (table built at construction).
   double nose_pressure_ca(double mach) const { return nose_ca_(mach); }
@@ -198,6 +209,7 @@ double crossflow_drag_coefficient(double crossflow_mach, double crossflow_reynol
                                   double fade_start_mn = kReynoldsFadeStartMn,
                                   double fade_end_mn = kReynoldsFadeEndMn);
 double crossflow_reynolds_ratio(double crossflow_reynolds);  // r(Re_n), figure 2
+double crossflow_reynolds_ratio(double crossflow_reynolds, CrossflowBand band);
 double crossflow_reynolds_weight(double crossflow_mach,      // w(Mn)
                                  double fade_start_mn = kReynoldsFadeStartMn,
                                  double fade_end_mn = kReynoldsFadeEndMn);

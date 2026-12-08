@@ -2,7 +2,7 @@
 //
 //   d3_control [results_dir] [--only NAME[,NAME...]]
 //
-// NAME: M1 J1 J2 (more are added by later stages). Default results_dir: "results" under this
+// NAME: M1 J1 J2 A0 A1 A2 (more are added by later stages). Default results_dir: "results" under this
 // target's build directory, so a bare run does not overwrite the committed files. To
 // regenerate them, pass experiments/rocket/d3_control/results explicitly.
 #include <cstdio>
@@ -56,6 +56,9 @@ int main(int argc, char** argv) {
     run("M1", test_m1);
     run("J1", test_j1);
     run("J2", test_j2);
+    run("A0", test_a0);
+    run("A1", test_a1);
+    run("A2", test_a2);
     say("== Verdicts ==");
     say("%s", verdicts.c_str());
     const std::string name = only.empty() ? "summary.txt" : "summary_partial.txt";
