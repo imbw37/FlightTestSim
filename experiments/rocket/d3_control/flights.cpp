@@ -333,20 +333,22 @@ bool step_rcs(const std::filesystem::path& dir) {
     for (int k = 1; k < n; ++k)
       for (const CaseDef& c : flight_cases()) {
         SearchItem s{rk, c.name + "/stage" + std::to_string(k + 1), base_settings(rk),
-                     "rcs_py" + std::to_string(k), 1.0, 2e5, true};
+                     "rcs_py" + std::to_string(k), 10.0, 1e5, true};
         s.settings.insert(s.settings.end(), c.settings.begin(), c.settings.end());
         items.push_back(s);
       }
     for (int k = 0; k < n; ++k) {
       SearchItem s{rk, "roll_sizing/stage" + std::to_string(k + 1), base_settings(rk),
-                   "rcs_roll" + std::to_string(k), 0.1, 2e4, true};
+                   "rcs_roll" + std::to_string(k), 1.0, 1e5, true};
       s.settings.push_back("roll0=2");
       s.settings.push_back("sep_roll=2");
       items.push_back(s);
     }
   }
-  const auto v = bisect(items, 9, csv);
+  const auto v = bisect(items, 8, csv);
   bool ok = true;
+  for (std::size_t i = 0; i < items.size(); ++i)
+    say("  %s %-28s smallest passing %.1f N m", items[i].rocket.c_str(), items[i].label.c_str(), v[i]);
   for (const std::string rk : {"A", "B"}) {
     const int n = rocket_by_name(rk).n_stages();
     for (int k = 0; k < n; ++k)
@@ -399,6 +401,9 @@ bool step_flights(const std::filesystem::path& dir) {
                                  {"sep_rate_negative", {"sep_py=-2"}},
                                  {"no_disturbance", {"gust=0", "misalign=0", "sep_py=0"}},
                                  {"roll_sizing_case", {"roll0=2", "sep_roll=2"}},
+                                 {"control_period_2ms", {"control_dt=0.002"}},
+                                 {"gain_schedule_every_1ms", {"schedule_dt=0.001"}},
+                                 {"all_variable_mass_terms_off", {"jet=0", "idot=0"}},
                                  // disturbance range (one disturbance scaled, the others at the reference)
                                  {"gust_30mps", {"gust=30"}},
                                  {"gust_40mps", {"gust=40"}},

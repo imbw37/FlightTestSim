@@ -110,6 +110,8 @@ void apply_setting(FlightConfig& c, const std::string& kv) {
   else if (k == "cmd_rate") c.cmd.rate_limit = x * kDeg;
   else if (k == "dt") c.dt = x;
   else if (k == "jet") c.jet_damping = x != 0;
+  else if (k == "idot") c.inertia_rate = x != 0;
+  else if (k == "schedule_dt") c.schedule_dt = x;
   else if (k == "rot") c.aero_var.rotary_scale = x;
   else if (k == "cna") c.aero_var.potential_scale = x;
   else if (k == "cp") c.aero_var.cp_shift_m = x * c.vehicle.diameter;

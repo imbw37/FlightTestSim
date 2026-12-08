@@ -164,6 +164,7 @@ StateDot Flight::derivative(const State& s, Diag* d) const {
   RotationTerms rt;
   rt.inertia = {mp.ix, mp.it, mp.it};
   rt.inertia_dot = {-mdot * mp.dix_dmp, -mdot * mp.dit_dmp, -mdot * mp.dit_dmp};
+  if (!cfg_.inertia_rate) rt.inertia_dot = {};
   rt.mdot = cfg_.jet_damping ? mdot : 0.0;
   rt.r_exit = {mp.s_cg - mass_.exit_station(conf_), 0, 0};
   rt.exit_radius = nozzle_exit_radius(v, conf_.bottom);

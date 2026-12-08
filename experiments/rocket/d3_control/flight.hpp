@@ -43,6 +43,7 @@ struct FlightConfig {
   fts::d2::AeroOptions aero_options;  // plant
   AeroVariation aero_var;             // plant
   bool jet_damping = true;            // plant: -mdot r_e x (w x r_e) and the exit-area term
+  bool inertia_rate = true;           // plant: -Idot w (variant runs only)
   CommandParams cmd;
   ControlDesign ctl;
   GimbalLimits gimbal;
