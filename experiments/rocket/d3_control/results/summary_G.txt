@@ -1,0 +1,41 @@
+D3 attitude-control experiment (SPEC.md)
+
+== G: gimbal angle limit (SPEC 9: smallest value passing every case with the rate unlimited, then x 1.5) ==
+Angle limit (rate unlimited):
+  iteration 1/7 done (24 flights)
+  iteration 2/7 done (24 flights)
+  iteration 3/7 done (24 flights)
+  iteration 4/7 done (24 flights)
+  iteration 5/7 done (24 flights)
+  iteration 6/7 done (24 flights)
+  iteration 7/7 done (24 flights)
+  A reference          smallest passing angle 1.596 deg
+  A cdn_fig1_only      smallest passing angle 1.596 deg
+  A cdn_band_lower     smallest passing angle 1.596 deg
+  A cdn_band_upper     smallest passing angle 1.596 deg
+  A cdn_fade_0.4-0.5   smallest passing angle 1.596 deg
+  A cp_forward_1D      smallest passing angle 1.715 deg
+  A cp_aft_1D          smallest passing angle 1.540 deg
+  A cna_plus20         smallest passing angle 1.715 deg
+  A cna_minus20        smallest passing angle 1.540 deg
+  A aero_damping_off   smallest passing angle 1.596 deg
+  A jet_damping_off    smallest passing angle 1.596 deg
+  A aero_damping_x2    smallest passing angle 1.596 deg
+Rocket A: limiting case cp_forward_1D, 1.715 deg -> decided angle limit 2.573 deg (constant used: 1000000000.000 deg)
+  B reference          smallest passing angle 3.278 deg
+  B cdn_fig1_only      smallest passing angle 3.278 deg
+  B cdn_band_lower     smallest passing angle 3.278 deg
+  B cdn_band_upper     smallest passing angle 3.278 deg
+  B cdn_fade_0.4-0.5   smallest passing angle 3.278 deg
+  B cp_forward_1D      smallest passing angle 3.278 deg
+  B cp_aft_1D          smallest passing angle 3.278 deg
+  B cna_plus20         smallest passing angle 3.278 deg
+  B cna_minus20        smallest passing angle 3.278 deg
+  B aero_damping_off   smallest passing angle 3.278 deg
+  B jet_damping_off    smallest passing angle 3.278 deg
+  B aero_damping_x2    smallest passing angle 3.278 deg
+Rocket B: limiting case reference, 3.278 deg -> decided angle limit 4.917 deg (constant used: 1000000000.000 deg)
+G FAIL (decided angle constants equal 1.5 x the search results)
+
+== Verdicts ==
+G FAIL

@@ -436,7 +436,8 @@ void Flight::step_frame() {
     wind(y_.t, y_.r, &W, &Wd);
     CommandInputs in{y_.t, y_.r, y_.v, y_.v - cross(World::earth_rate(), y_.r) - W, last_.q_inf};
     const double dt_cmd = y_.t - (rec_.empty() ? y_.t : static_cast<double>(last_cmd_t_));
-    cmdgen_.update(*world_, in, dt_cmd);
+    if (freeze_cmd_) cmdgen_.hold();
+    else cmdgen_.update(*world_, in, dt_cmd);
     last_cmd_t_ = y_.t;
   }
   if (y_.t >= next_schedule_) {

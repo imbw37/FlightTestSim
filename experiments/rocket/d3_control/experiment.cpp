@@ -49,7 +49,8 @@ const Decided& decided(const std::string& rocket) {
     Decided d;
     d.kick_deg = 1.6892;
     d.gust_start = 61.54;
-    d.tau = 0.05;
+    d.tau = 0.0729;
+    d.gimbal_deg = 2.573;
     d.rcs_py = {1e9, 1e9, 1e9};
     d.rcs_roll = {1e9, 1e9, 1e9};
     return d;
@@ -58,7 +59,8 @@ const Decided& decided(const std::string& rocket) {
     Decided d;
     d.kick_deg = 1.5160;
     d.gust_start = 65.34;
-    d.tau = 0.05;
+    d.tau = 0.0669;
+    d.gimbal_deg = 4.917;
     d.rcs_py = {1e9, 1e9, 1e9};
     d.rcs_roll = {1e9, 1e9, 1e9};
     return d;

@@ -124,6 +124,8 @@ class Flight {
   double attitude_error_now() const;
   Vec3 attitude_error_vector() const;
   void force_schedule_update() { next_schedule_ = -1; }
+  // C1: hold the applied command (zero command rate) from now on.
+  void freeze_command(bool on) { freeze_cmd_ = on; }
 
   // Plant derivative with the current frame inputs (used by C1 for the linearisation).
   struct Diag {
@@ -194,6 +196,7 @@ class Flight {
   Diag last_;
   bool stage1_separated_ = false;
   double last_cmd_t_ = 0;
+  bool freeze_cmd_ = false;
 };
 
 }  // namespace fts::d3

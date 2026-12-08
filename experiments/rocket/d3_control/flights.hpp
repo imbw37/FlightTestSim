@@ -24,7 +24,8 @@ bool step_nominal(const std::filesystem::path& dir);
 bool step_design(const std::filesystem::path& dir);
 // T: actuator time constant search. G: gimbal angle and rate limits. R: thruster torques.
 bool step_tau(const std::filesystem::path& dir);
-bool step_gimbal(const std::filesystem::path& dir);
+bool step_gimbal(const std::filesystem::path& dir);       // angle
+bool step_gimbal_rate(const std::filesystem::path& dir);  // rate
 bool step_rcs(const std::filesystem::path& dir);
 // F: reference flights F1 (A), F2 (B) and all sensitivity cases with the decided values.
 bool step_flights(const std::filesystem::path& dir);

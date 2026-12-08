@@ -144,13 +144,19 @@ int main(int argc, char** argv) {
     run("D", step_design);
     run("T", step_tau);
     run("G", step_gimbal);
+    run("H", step_gimbal_rate);
     run("R", step_rcs);
     run("F", step_flights);
     run("C1", test_c1);
     run("N1", test_n1);
     say("== Verdicts ==");
     say("%s", verdicts.c_str());
-    const std::string name = only.empty() ? "summary.txt" : "summary_partial.txt";
+    std::string name = "summary.txt";
+    if (!only.empty()) {
+      name = "summary";
+      for (const std::string& o : only) name += "_" + o;
+      name += ".txt";
+    }
     std::ofstream(dir / name) << summary_text();
   } catch (const std::exception& e) {
     std::fprintf(stderr, "d3_control: %s\n", e.what());

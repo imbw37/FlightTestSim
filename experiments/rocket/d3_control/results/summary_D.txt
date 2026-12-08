@@ -1,0 +1,24 @@
+D3 attitude-control experiment (SPEC.md)
+
+== D: gain-rule scan (reference disturbances, reference aero, unlimited actuators, tau as decided) ==
+| rocket | variant | max err outside windows (t) | gust | after ignitions | upper stages | in windows | gimbal max | gimbal rate max | pass |
+|---|---|---|---|---|---|---|---|---|---|
+| A | decided (kappa 3, wn_min 2, p_i wn/4, zeta 0.7) | 0.550 (158.6 s) | 0.373 | 0.631 | 0.550 | 0.649 | 2.89 | 49.5 | PASS |
+| A | kappa 2 | 0.550 (158.6 s) | 0.536 | 0.631 | 0.550 | 0.649 | 2.32 | 37.2 | PASS |
+| A | kappa 4 | 0.550 (158.6 s) | 0.311 | 0.631 | 0.550 | 0.649 | 3.26 | 59.9 | PASS |
+| A | wn_min 1.5 | 0.935 (159.1 s) | 0.372 | 1.071 | 0.935 | 1.071 | 2.84 | 49.9 | PASS |
+| A | wn_min 2.5 | 0.460 (355.1 s) | 0.374 | 0.425 | 0.460 | 0.649 | 2.91 | 50.6 | PASS |
+| A | PD (no integral) | 2.426 (155.1 s) | 0.313 | 0.965 | 0.954 | 2.743 | 2.12 | 40.9 | FAIL |
+| A | zeta 0.5 | 0.614 (158.6 s) | 0.377 | 0.708 | 0.614 | 0.708 | 2.98 | 48.0 | PASS |
+| A | zeta 1.0 | 0.493 (158.7 s) | 0.412 | 0.564 | 0.493 | 0.649 | 2.68 | 47.6 | PASS |
+| B | decided (kappa 3, wn_min 2, p_i wn/4, zeta 0.7) | 0.769 (67.4 s) | 0.769 | 0.229 | 0.460 | 0.650 | 3.85 | 55.1 | PASS |
+| B | kappa 2 | 0.957 (67.5 s) | 0.957 | 0.229 | 0.460 | 0.650 | 3.33 | 55.1 | PASS |
+| B | kappa 4 | 0.566 (67.3 s) | 0.566 | 0.229 | 0.460 | 0.650 | 4.45 | 67.4 | PASS |
+| B | wn_min 1.5 | 0.774 (67.4 s) | 0.774 | 0.388 | 0.460 | 0.649 | 3.83 | 51.7 | PASS |
+| B | wn_min 2.5 | 0.766 (67.4 s) | 0.766 | 0.154 | 0.460 | 0.651 | 3.86 | 67.6 | PASS |
+| B | PD (no integral) | 1.261 (360.6 s) | 0.716 | 0.350 | 1.261 | 1.644 | 3.21 | 55.5 | FAIL |
+| B | zeta 0.5 | 0.897 (67.4 s) | 0.897 | 0.256 | 0.460 | 0.650 | 3.92 | 44.3 | PASS |
+| B | zeta 1.0 | 0.650 (67.4 s) | 0.650 | 0.205 | 0.460 | 0.650 | 3.94 | 69.1 | PASS |
+
+== Verdicts ==
+D PASS

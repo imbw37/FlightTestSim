@@ -50,6 +50,7 @@ class CommandGenerator {
   // command() / rate().
   void update(const World& world, const CommandInputs& in, double dt);
   void start_maneuver(double t);  // last stage shut down: hold, then rotate
+  void hold() { w_cmd_ = {0, 0, 0}; }  // keep the applied command, zero rate
   const Quat& command() const { return q_cmd_; }
   const Vec3& rate() const { return w_cmd_; }  // ECI angular rate of the applied command
   CmdPhase phase() const { return phase_; }
