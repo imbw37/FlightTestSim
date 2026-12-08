@@ -6,7 +6,9 @@ target_compile_features(fts_d2_aero PUBLIC cxx_std_20)
 
 add_executable(d2_aero d2_main.cpp)
 target_link_libraries(d2_aero PRIVATE fts_d2_aero)
-target_compile_definitions(d2_aero PRIVATE D2_RESULTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/results")
+# Default output stays in the build tree; pass experiments/rocket/d2_aero/results explicitly
+# to regenerate the committed files.
+target_compile_definitions(d2_aero PRIVATE D2_RESULTS_DIR="${CMAKE_CURRENT_BINARY_DIR}/results")
 
 foreach(t fts_d2_aero d2_aero)
   if(MSVC)

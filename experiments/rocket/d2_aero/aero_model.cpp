@@ -37,6 +37,20 @@ const std::vector<double> kCdn = {1.20,  1.20, 1.22, 1.285, 1.37, 1.49, 1.555, 1
                                   1.53,  1.46, 1.42, 1.40,  1.37, 1.36, 1.35,  1.34,
                                   1.33,  1.315, 1.30, 1.28, 1.27, 1.26, 1.255, 1.255};
 
+// Figure 2 (REFERENCES 1.8.1): Cdn vs crossflow Reynolds number for Mn <= 0.4. Figure
+// readings: subcritical plateau, the mean of the Stack and Polhamus faired curves through
+// the drag crisis, then the centre of the shaded spread (MODEL.md 7.2). Held outside.
+const std::vector<double> kFig2Re = {1.0e5, 1.6e5, 2.0e5,  2.5e5, 3.0e5, 3.25e5, 3.5e5,
+                                     3.78e5, 3.96e5, 4.11e5, 4.25e5, 4.36e5, 4.6e5, 5.0e5,
+                                     6.0e5, 7.0e5, 8.0e5, 1.0e6, 1.2e6, 1.5e6, 2.0e6,
+                                     3.0e6, 4.0e6, 5.0e6, 7.0e6, 1.0e7};
+const std::vector<double> kFig2Cdn = {1.22, 1.22,  1.14, 1.045, 0.92, 0.85, 0.78,
+                                      0.70, 0.60,  0.50, 0.40,  0.32, 0.25, 0.24,
+                                      0.24, 0.25,  0.26, 0.30,  0.37, 0.405, 0.46,
+                                      0.54, 0.58,  0.62, 0.64,  0.645};
+constexpr double kFig2Plateau = 1.22;  // subcritical value of the same figure (as read)
+constexpr double kReynoldsFullMn = 0.4, kReynoldsGoneMn = 0.5;  // MODEL.md 7.2
+
 // Figure 4 (REFERENCES 1.9): eta for a finite circular cylinder vs l/d, Re_n = 88,000.
 const std::vector<double> kEta4LD = {1,  2,  3,  5,  6,  7,  9,  10, 11, 13, 15, 17,
                                      19, 20, 21, 23, 25, 27, 29, 31, 33, 35, 37, 40};
@@ -83,6 +97,14 @@ const Pchip& cdn_table() {
 }
 const Pchip& eta4_table() {
   static const Pchip p(kEta4LD, kEta4);
+  return p;
+}
+const Pchip& fig2_table() {
+  static const Pchip p = [] {
+    std::vector<double> lx;
+    for (double re : kFig2Re) lx.push_back(std::log10(re));
+    return Pchip(lx, kFig2Cdn);
+  }();
   return p;
 }
 const Pchip& base_table() {
@@ -193,6 +215,17 @@ Pchip::Pchip(std::vector<double> xs, std::vector<double> ys) : x_(std::move(xs))
   d_[n - 1] = edge(h[n - 2], h[n - 3], del[n - 2], del[n - 3]);
 }
 
+double Pchip::derivative(double v) const {
+  if (v < x_.front() || v > x_.back()) return 0.0;
+  std::size_t i =
+      static_cast<std::size_t>(std::upper_bound(x_.begin(), x_.end(), v) - x_.begin());
+  i = std::min(std::max<std::size_t>(i, 1), x_.size() - 1) - 1;
+  const double h = x_[i + 1] - x_[i];
+  const double t = (v - x_[i]) / h;
+  return ((6.0 * t * t - 6.0 * t) * (y_[i] - y_[i + 1])) / h +
+         (3.0 * t * t - 4.0 * t + 1.0) * d_[i] + (3.0 * t * t - 2.0 * t) * d_[i + 1];
+}
+
 double Pchip::operator()(double v) const {
   if (v <= x_.front()) return y_.front();
   if (v >= x_.back()) return y_.back();
@@ -253,6 +286,22 @@ double reynolds_number(double density, double speed, double length, double tempe
 
 double crossflow_drag_coefficient(double mn) { return cdn_table()(mn); }
 
+double crossflow_reynolds_ratio(double re_n) {
+  if (!(re_n > 0.0)) return 1.0;
+  return fig2_table()(std::log10(re_n)) / kFig2Plateau;
+}
+
+double crossflow_reynolds_weight(double mn) {
+  return 1.0 - smoothstep((mn - kReynoldsFullMn) / (kReynoldsGoneMn - kReynoldsFullMn));
+}
+
+double crossflow_drag_coefficient(double mn, double re_n) {
+  const double c = cdn_table()(mn);
+  const double w = crossflow_reynolds_weight(mn);
+  if (w <= 0.0) return c;
+  return c * (1.0 - w * (1.0 - crossflow_reynolds_ratio(re_n)));
+}
+
 double eta_figure4(double ld) { return eta4_table()(ld); }
 
 Pchip eta_curve(double ld) {
@@ -276,6 +325,7 @@ double base_suction(double mach) {
   return k * 2.0 / (kGamma * mach * mach);
 }
 
+// Tabulated noses use the ogive relation (4-43) [가정, MODEL.md 7.2].
 double nose_pressure_ca_mach1(NoseShape shape, double fineness) {
   return shape == NoseShape::Cone ? 0.88 / std::pow(fineness + 0.7, 1.29)   // (4-42)
                                   : 0.88 / std::pow(fineness + 1.0, 2.22);  // (4-43)
@@ -317,7 +367,8 @@ double smoothstep(double x) {
 }
 
 // -------------------------------------- model ------------------------------------------
-AeroModel::AeroModel(const AeroGeometry& geom) : g_(geom) {
+AeroModel::AeroModel(const AeroGeometry& geom, const AeroOptions& options)
+    : g_(geom), opt_(options) {
   const double D = g_.diameter, L = g_.length, Ln = g_.nose_length;
   if (!(D > 0 && L > 0 && Ln > 0 && Ln <= L))
     throw std::invalid_argument("AeroModel: need D > 0, L > 0, 0 < Ln <= L");
@@ -341,6 +392,42 @@ AeroModel::AeroModel(const AeroGeometry& geom) : g_(geom) {
     d_.nose_wetted_area = as * D * D;
     d_.nose_tip_half_angle_rad = std::asin(f / rr);
     ogive_radius_ = rr * D;
+  } else if (g_.nose_shape == NoseShape::Tabulated) {
+    // User contour, PCHIP r(x); integrals by Gauss-Legendre per knot interval (exact for
+    // the polynomial ones, the wetted area has a square root).
+    const auto& pp = g_.nose_profile;
+    if (pp.size() < 2 || pp.front().x != 0.0 || pp.front().r != 0.0 ||
+        std::fabs(pp.back().x - Ln) > 1e-9 * Ln || std::fabs(pp.back().r - R) > 1e-6 * R)
+      throw std::invalid_argument("AeroModel: nose profile must run from (0,0) to (Ln, D/2)");
+    std::vector<double> xs, rs;
+    for (std::size_t i = 0; i < pp.size(); ++i) {
+      if (i > 0 && !(pp[i].x > pp[i - 1].x && pp[i].r >= pp[i - 1].r))
+        throw std::invalid_argument("AeroModel: nose profile x must increase, r must not fall");
+      xs.push_back(pp[i].x);
+      rs.push_back(pp[i].r);
+    }
+    profile_ = Pchip(xs, rs);
+    std::vector<double> gx, gw;
+    gauss_legendre(8, gx, gw);
+    double ap = 0, mom = 0, vol = 0, as = 0, tip = 0;
+    for (std::size_t i = 0; i + 1 < xs.size(); ++i) {
+      const double mid = 0.5 * (xs[i] + xs[i + 1]), half = 0.5 * (xs[i + 1] - xs[i]);
+      for (std::size_t q = 0; q < gx.size(); ++q) {
+        const double x = mid + half * gx[q], w = half * gw[q];
+        const double r = profile_(x), dr = profile_.derivative(x);
+        ap += w * 2.0 * r;
+        mom += w * 2.0 * r * x;
+        vol += w * kPi * r * r;
+        as += w * 2.0 * kPi * r * std::sqrt(1.0 + dr * dr);
+      }
+      for (int k = 0; k <= 64; ++k)  // largest local surface angle
+        tip = std::max(tip, std::atan(profile_.derivative(xs[i] + (xs[i + 1] - xs[i]) * k / 64.0)));
+    }
+    d_.nose_planform_area = ap;
+    d_.nose_planform_centroid = mom / ap;
+    d_.nose_volume = vol;
+    d_.nose_wetted_area = as;
+    d_.nose_tip_half_angle_rad = tip;
   } else {
     d_.nose_planform_area = D * Ln / 2.0;
     d_.nose_volume = kPi * D * D * Ln / 12.0;
@@ -407,6 +494,26 @@ double AeroModel::local_cone_ca(double mach) const {
   const ConeLimit limit = max_cone_angle(mach, kGamma);
   const double tip = d_.nose_tip_half_angle_rad;
   if (g_.nose_shape == NoseShape::Cone) return cone_flow(mach, tip, limit, kGamma).cp;
+  if (g_.nose_shape == NoseShape::Tabulated) {
+    // CA = (1/S) int Cp(theta(x)) 2 pi r r' dx, theta = atan(r'), Gauss-Legendre 6 per
+    // knot interval. theta is capped at the sampled maximum (the attachment limit at M_att).
+    std::vector<double> gx, gw;
+    gauss_legendre(6, gx, gw);
+    const std::vector<double>& xs = profile_.x();
+    double sum = 0.0;
+    for (std::size_t i = 0; i + 1 < xs.size(); ++i) {
+      const double mid = 0.5 * (xs[i] + xs[i + 1]), half = 0.5 * (xs[i + 1] - xs[i]);
+      for (std::size_t q = 0; q < gx.size(); ++q) {
+        const double x = mid + half * gx[q];
+        const double r = profile_(x), dr = profile_.derivative(x);
+        const double th = std::min(std::atan(dr), std::min(tip, limit.cone_angle_rad));
+        if (th <= 0.0) continue;
+        sum += half * gw[q] * 2.0 * kPi * r * dr / d_.reference_area *
+               cone_flow(mach, th, limit, kGamma).cp;
+      }
+    }
+    return sum;
+  }
   // Tangent ogive: local slope theta runs from tip (x = 0) to 0 (shoulder). With rho the
   // arc radius, r = rho cos(theta) - (rho - R) and dr = -rho sin(theta) d(theta), so
   // CA = (1/S) int_0^tip Cp(theta) 2 pi r rho sin(theta) d(theta).
@@ -464,7 +571,14 @@ AeroBreakdown AeroModel::breakdown(double mach, double alpha_rad, double reynold
   b.cn_potential = std::sin(2.0 * a) * std::cos(0.5 * a);  // A_b / S = 1
   b.crossflow_mach = M * sa;
   b.eta = eta_(b.crossflow_mach);
-  b.cdn = crossflow_drag_coefficient(b.crossflow_mach);
+  b.crossflow_reynolds = reynolds_L * (g_.diameter / g_.length) * sa;
+  b.cdn_subcritical = crossflow_drag_coefficient(b.crossflow_mach);
+  if (opt_.crossflow_reynolds_effect) {
+    b.reynolds_weight = crossflow_reynolds_weight(b.crossflow_mach);
+    b.cdn = crossflow_drag_coefficient(b.crossflow_mach, b.crossflow_reynolds);
+  } else {
+    b.cdn = b.cdn_subcritical;
+  }
   b.cn_viscous = b.eta * b.cdn * (d_.body_planform_area / S) * sa * sa;
   b.x_potential = d_.x_potential;
   b.x_viscous = d_.body_planform_centroid;

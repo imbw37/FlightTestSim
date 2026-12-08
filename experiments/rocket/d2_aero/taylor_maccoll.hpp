@@ -3,9 +3,11 @@
 // Perfect gas; gamma defaults to 1.4 (MODEL.md section 4.3).
 //
 // Method: oblique-shock jump at the given shock angle, then the Taylor-Maccoll ODE
-// (velocity components nondimensionalised by V_max) is integrated with RK4 from the
-// shock towards the body until the polar velocity component vanishes; the surface
-// pressure follows from the isentropic relation behind the shock.
+// (velocity components nondimensionalised by V_max) is integrated with an adaptive
+// Dormand-Prince 5(4) scheme (tolerance 1e-12) from the shock towards the body until the
+// polar velocity component vanishes (located by Newton steps); the surface pressure
+// follows from the isentropic relation behind the shock. Adaptive steps are needed for
+// weak shocks, whose post-shock state lies next to the singular line a^2 = v_theta^2.
 
 namespace fts::d2 {
 

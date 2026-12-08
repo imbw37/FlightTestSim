@@ -161,6 +161,63 @@ As/d² = 2πR [ (R − 1/2) sin⁻¹( −(ℓN/d)/R ) + ℓN/d ]                
 주의: 그림 1의 천음속(Mn 0.6–1.3) 부분은 실선이 아니라 Welsh 비행시험 파선과 Ames 외삽점뿐이며, 원문은 "Except for the transonic range, where data are very limited, the variation of Cdn with Mn is well documented in figure 1"이라고 함.
 날개-동체 조합(5장, p. 38)에는 원주 Cdn 대신 상수 사용: "From modified Newtonian theory, Cdn = (2/3) Cp_stag = 1.2 for Cp_stag = 1.8. For Mn > about 4, Cp_stag ≈ 1.8 from perfect-gas relations … it is assumed that Cdn = 1.2 for all values of Mn (and hence, M∞)."
 
+### 1.8.1 C_dn의 crossflow Reynolds 수 효과 (Figures 2, 3, p. 76–77; 본문 p. 14–16) — 2026-12-08 추가(D2 검토 반영)
+**원문 지침 (직접 읽음)**
+- p. 14: "Cdn is a function of both the Mach number and Reynolds number components normal to the cylinder longitudinal axis, and hence for a configuration at angle of attack it is a function of Mn = M∞ sin α and Re_n = Re sin α." 기호표: "Re free-stream Reynolds number, V∞d/ν". 따라서 Re_n = Re_d sin α = Re_L (d/ℓ) sin α다.
+- p. 15: "As shown in figure 1, there is a critical crossflow Reynolds number effect that can drastically lower the values of Cdn at Mn below about 0.5. For Mn less than about 0.5, if the crossflow Reynolds number Re_n exceeds the critical value of about 2×10⁵, the value of Cdn decreases considerably."
+- p. 15: "Figure 2 gives the variation of Cdn with Re_n for Mn less than about 0.4." 임계 직전 층류에서 "Cdn = 1.2", 임계 Re_n ≈ 2×10⁵. 약 5×10⁵에서 층류 박리 거품이 생긴다. "From the low Cdn value between about 0.15 and 0.30, Cdn increases gradually, at least for an increase in Re_n up to about 5×10⁶. The supercritical Reynolds number regime has only been investigated recently in any detail …, and there is still considerable uncertainty in the magnitude and trend of Cdn with Re_n and Mn. The shading in figure 2 indicates the approximate spread or uncertainty in Cdn based on known data."
+- p. 15–16: 그림 3은 Jones, Cincotta & Walker(ref. 54)의 Mn 0.25–0.50 초임계 자료이고, "there is an effect of Mn on the variation of Cdn with Re_n"이라고 적었다.
+- 그림 1: Stack(ref. 45)의 "Crossflow Reynolds number in critical Reynolds number range" 점들은 Mn 0.3–0.4에서 Cdn ≈ 0.3이고, Mn ≈ 0.5 근처에서 임계 이하 곡선으로 돌아온다(그림에서 읽음, 대략).
+- **원문이 정하지 않은 것**: Mn에 따라 Re 효과가 사라지는 모양을 식으로 주지 않는다. 음영 안의 어느 곡선을 쓰라는 지침도 없다(음영은 불확도다). η(그림 4, Re_n = 88,000 임계 이하)를 초임계에서 바꾸라는 말도 없다.
+
+**읽는 방법**: 300 dpi 회색조로 렌더링하고 90° 돌렸다. 가로축(로그) 보정: 10⁴ = 955 px, 10⁷ = 3083 px(709.3 px/decade). 첫 decade의 보조 격자선(2–9)이 계산 위치와 ±2 px 안에서 맞는 것을 확인했다. 세로축 보정: C_dn 0 = 1957.5 px, 1.4 = 458.5 px(1070 px/1.0). 0.1 간격 주 격자선이 모두 맞는다. 보정 격자를 겹친 확대 그림에서 눈으로 읽었다. 띠 경계는 빗금 밀도(13 px 상자 평균 > 0.4)로 자동 검출한 값과도 대조했다. 대조가 된 구간은 6×10⁵ 이하와 2×10⁶ 이상이고, 차이는 ±0.01–0.02였다. 1–2×10⁶은 빗금이 옅어 자동 검출이 실패해서 눈 판독만 했다.
+
+그림 2 판독값(그림에서 읽음; 판독 ±0.02. 띠의 폭은 원문이 말하는 불확도다)
+
+| Re_n | 임계 이하 → 급감 구간 C_dn | 비고 |
+|---|---|---|
+| 1×10⁵ – 1.6×10⁵ | 1.22 | Wieselsberger(ref. 39) 고원. 본문은 1.2 |
+| 2.0×10⁵ | 1.14 | 하강 시작 ≈1.7×10⁵ |
+| 2.5×10⁵ | 1.045 | |
+| 3.0×10⁵ | 0.92 | |
+| 3.25×10⁵ | 0.85 | |
+| 3.5×10⁵ | 0.78 | |
+| 3.78×10⁵ | 0.70 | Polhamus(ref. 43, 실선) 3.73×10⁵ / Stack(ref. 45, 파선) 3.83×10⁵의 로그 평균 |
+| 3.96×10⁵ | 0.60 | 3.89 / 4.03×10⁵ |
+| 4.11×10⁵ | 0.50 | 3.92 / 4.31×10⁵ |
+| 4.25×10⁵ | 0.40 | 3.97 / 4.54×10⁵ |
+| 4.36×10⁵ | 0.32 | 4.02 / 4.72×10⁵ (두 곡선의 바닥) |
+
+| Re_n | 음영 아래 경계 | 음영 위 경계 | 중앙 |
+|---|---|---|---|
+| 4.6×10⁵ – 5×10⁵ | 0.16 | 0.315 | 0.24 (4.6×10⁵은 0.25) |
+| 6×10⁵ | 0.155 | 0.33 | 0.24 |
+| 7×10⁵ | 0.157 | 0.345 | 0.25 |
+| 8×10⁵ | 0.165 | 0.36 | 0.26 |
+| 1×10⁶ | 0.20 | 0.40 | 0.30 |
+| 1.2×10⁶ | 0.29 | 0.45 | 0.37 |
+| 1.5×10⁶ | 0.30 | 0.51 | 0.405 |
+| 2×10⁶ | 0.335 | 0.585 | 0.46 |
+| 3×10⁶ | 0.41 | 0.67 | 0.54 |
+| 4×10⁶ | 0.46 | 0.70 | 0.58 |
+| 5×10⁶ | 0.49 | 0.755 | 0.62 |
+| 7×10⁶ | 0.525 | 0.75 | 0.64 |
+| 1×10⁷ | 0.525 | 0.765 | 0.645 |
+
+- 그림 2 안의 표시: 음영 위쪽에 "Jones et al., ref. 54, Mn ≤ 0.2", 1×10⁶ 근처 아래쪽에 "Mn ≈ 0.4"가 붙어 있다. 원문 본문은 이 차이를 Mn 의존으로 정량화하지 않았다.
+- 원 자료 점: Stack 원 (3.8×10⁵, 0.46), (3.95×10⁵, 0.285). Roshko(ref. 52) 네모는 4–7×10⁶에서 0.68–0.76. Schmidt(ref. 53) 세모는 1–2×10⁶에서 0.15–0.35로 음영 아래까지 흩어져 있다.
+- **검증**: (1) 축 보정은 보조 로그 격자선과 주 격자선으로 확인했다. (2) 본문과 대조했다. 최저 구간 음영 0.155–0.33은 본문 "between about 0.15 and 0.30"과 맞다. 2×10⁵에서 1.14로, 고원에서 막 벗어나는 위치가 본문 임계값 "about 2×10⁵"와 맞다. 고원 1.22는 본문 1.2와 0.02 차이다. (3) 그림 3(Jones, Mn 0.25–0.40)의 1×10⁷ 부근 값 ≈0.53–0.62가 음영(0.525–0.765) 안에 든다.
+
+그림 3 판독값(그림에서 읽음, 대략 ±0.03; 250 dpi, 축 1×10⁶–1×10⁸ 로그, 0–1.2)
+| Mn | 점 (Re_n, C_dn) |
+|---|---|
+| 0.25 | (1.2×10⁶, 0.27), (3.9×10⁶, 0.61), (1.07×10⁷, 0.54) |
+| 0.30 | (1.45×10⁶, 0.33), (≈4.5×10⁶, 0.64), (1.3×10⁷, 0.54) |
+| 0.40 | (1.85×10⁶, 0.55), (7.3×10⁶, 0.90 최대), (1.6×10⁷, 0.62) |
+| 0.45 | (2.1×10⁶, 0.76) |
+| 0.50 | (2.5×10⁶, 1.18), (7.7×10⁶, 1.03) |
+- Mn 0.45–0.50의 값은 Mn ≤ 0.40의 같은 Re_n 값보다 크다. Re 효과가 Mn 0.4–0.5 사이에서 약해진다는 본문 서술과 맞는다. 다만 Mn 0.50의 1.03–1.18은 그림 1의 임계 이하 값(Mn 0.5에서 1.37)보다 작다. Jones 자료에서는 Mn 0.5에서도 효과가 완전히 사라지지 않았다.
+
 ### 1.9 Crossflow 항력 비례계수 η vs 세장비 (Figure 4, p. 77; 그림에서 읽음)
 그림 4: "Ratio of crossflow drag coefficient for a finite-length cylinder (or flat plate) to that for an infinite-length cylinder (or flat plate) (from ref. 56)" — ref. 56 = Goldstein, *Modern Developments in Fluid Dynamics*, vol. 2, 1938, sec. 195. 원주 곡선: "Circular cylinder; Re_n = 88,000"(실선), 평판: "Flat plate; Re_n = 68,000 to 170,000"(파선, 가로축은 길이/폭 비). 본문(p. 17): 이 값은 "may be acceptable only for very low crossflow Mach numbers".
 **읽는 방법**: 300 dpi 렌더링, 격자선(가로 l/d 2 간격, 세로 η 0.1 간격) 검출; 그림이 약 0.7° 기울어 있어 각 열마다 가장 가까운 격자선으로 국소 보정; 기호(○, □) 위치를 피한 열에서 곡선 판독. 불확도 ±0.01.

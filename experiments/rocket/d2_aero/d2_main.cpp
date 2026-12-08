@@ -1,7 +1,11 @@
 // D2 validation program: runs V1-V8 of MODEL.md section 6, prints a summary and writes
-// CSV tables into the results directory (default: experiments/rocket/d2_aero/results).
+// CSV tables into a results directory.
 //
 //   d2_aero [results_dir] [--skip-v5]
+//
+// Default results_dir: "results" under this target's build directory, so a bare run does
+// not overwrite the committed files. To regenerate them, pass
+// experiments/rocket/d2_aero/results explicitly.
 //
 // Everything except the V6 timings is deterministic.
 #include <algorithm>
@@ -113,14 +117,26 @@ Rocket rocket_b() {
           2600e3, 312, 285};
 }
 
-// Hart RM L52E06: fineness-11 ogive-cylinder, 3.5-calibre ogive nose (tangent ogive
-// assumed), D = 5.0 in, L = 55.06 in.
+// Hart RM L52E06: fineness-11 body, D = 5.0 in, L = 55.06 in. Nose contour from table I
+// (stations and radii in inches, read directly from the report): not a tangent ogive.
 AeroGeometry hart_body() {
+  const double in = 0.0254;
+  const double st[] = {0, 1.00, 2.00, 3.00, 4.25, 5.00, 7.50, 10.00, 12.50, 15.00, 17.50};
+  const double rad[] = {0, 0.25, 0.48, 0.71, 0.99, 1.15, 1.58, 1.96, 2.26, 2.44, 2.50};
   AeroGeometry g;
-  g.diameter = 5.0 * 0.0254;
-  g.length = 55.06 * 0.0254;
-  g.nose_length = 3.5 * g.diameter;
+  g.diameter = 5.0 * in;
+  g.length = 55.06 * in;
+  g.nose_length = 17.50 * in;
+  g.nose_shape = NoseShape::Tabulated;
+  for (std::size_t i = 0; i < std::size(st); ++i) g.nose_profile.push_back({st[i] * in, rad[i] * in});
+  return g;
+}
+
+// Tangent-ogive approximation of the same nose used in the first run (commit 9e40c85).
+AeroGeometry hart_body_tangent_ogive() {
+  AeroGeometry g = hart_body();
   g.nose_shape = NoseShape::TangentOgive;
+  g.nose_profile.clear();
   return g;
 }
 
@@ -257,6 +273,71 @@ void checks(const fs::path& dir) {
         interference_k_wb(0.1), interference_k_wb(0.5), interference_k_wb(0.9),
         interference_k_bw(0.1), interference_k_bw(0.5), interference_k_bw(0.9));
   }
+  // Tabulated-nose path (used for the Hart contour): a cone and a tangent ogive (f 3,
+  // 41 points) given as tables, against the analytic shapes
+  {
+    AeroGeometry tc = nose_only(NoseShape::Cone, 3.0);
+    tc.nose_shape = NoseShape::Tabulated;
+    tc.nose_profile = {{0.0, 0.0}, {3.0, 0.5}};
+    AeroGeometry to = nose_only(NoseShape::TangentOgive, 3.0);
+    to.nose_shape = NoseShape::Tabulated;
+    const double rho = 9.25;  // arc radius / d for f = 3
+    for (int k = 0; k <= 40; ++k) {
+      const double x = 3.0 * k / 40.0;
+      const double r = k == 40 ? 0.5 : std::sqrt(rho * rho - (3.0 - x) * (3.0 - x)) - (rho - 0.5);
+      to.nose_profile.push_back({x, k == 0 ? 0.0 : r});
+    }
+    const AeroModel mc(nose_only(NoseShape::Cone, 3.0)), mtc(tc);
+    const AeroModel mo(nose_only(NoseShape::TangentOgive, 3.0)), mto(to);
+    double dc = 0, dog = 0;
+    for (double m : {1.5, 2.0, 3.0, 5.0, 10.0, 25.0}) {
+      dc = std::max(dc, std::fabs(mtc.nose_pressure_ca(m) - mc.nose_pressure_ca(m)));
+      dog = std::max(dog, std::fabs(mto.nose_pressure_ca(m) - mo.nose_pressure_ca(m)));
+    }
+    for (double m : {1.1, 1.2, 1.3})  // transonic bridge (same M = 1 relation for ogives)
+      dog = std::max(dog, std::fabs(mto.nose_pressure_ca(m) - mo.nose_pressure_ca(m)));
+    say("Tabulated nose vs analytic (nose pressure CA0): cone (2 points) at M 1.5-25 max |diff| "
+        "%.1e (below 1.5 the tabulated path uses the ogive M-1 relation by design); "
+        "tangent ogive f 3 from 41 points at M 1.1-25 max |diff| %.1e (tip angle %.2f vs %.2f deg, Ap/d2 "
+        "%.5f vs %.5f, V/d3 %.5f vs %.5f, As/d2 %.4f vs %.4f)",
+        dc, dog, mto.derived().nose_tip_half_angle_rad / kDeg,
+        mo.derived().nose_tip_half_angle_rad / kDeg, mto.derived().nose_planform_area,
+        mo.derived().nose_planform_area, mto.derived().nose_volume, mo.derived().nose_volume,
+        mto.derived().nose_wetted_area, mo.derived().nose_wetted_area);
+  }
+  // Hart nose (table I) against the tangent ogive f 3.5 used in the first run
+  {
+    const AeroGeometry h = hart_body();
+    const double in = 0.0254, R = 2.5, rho = 3.5 * 3.5 * 5.0 + 0.25 * 5.0;  // inches
+    std::string line = "Hart nose radius [in] table I vs tangent ogive f 3.5:";
+    for (std::size_t i = 1; i + 1 < h.nose_profile.size(); ++i) {
+      const double x = h.nose_profile[i].x / in;
+      const double rt = std::sqrt(rho * rho - (17.5 - x) * (17.5 - x)) - (rho - R);
+      char b[64];
+      std::snprintf(b, sizeof b, " %.2f: %.2f/%.2f", x, h.nose_profile[i].r / in, rt);
+      line += b;
+    }
+    say("%s", line.c_str());
+  }
+  // Crossflow Reynolds effect (MODEL.md 7.2): figure-2 ratio r(Re_n) and Mach fade w(Mn)
+  {
+    std::string line = "Figure 2 ratio r(Re_n) = Cdn/1.22:";
+    Csv csv(dir / "check_crossflow_reynolds.csv", "re_n,ratio");
+    for (double re : {1e5, 2e5, 2.5e5, 3e5, 3.5e5, 4e5, 4.5e5, 5e5, 7e5, 1e6, 2e6, 3e6, 5e6, 1e7, 3e7}) {
+      char b[64];
+      std::snprintf(b, sizeof b, " %.3g: %.3f", re, crossflow_reynolds_ratio(re));
+      line += b;
+    }
+    for (int k = 0; k <= 300; ++k) {
+      const double re = std::pow(10.0, 4.5 + 3.0 * k / 300.0);
+      csv.row({re, crossflow_reynolds_ratio(re)});
+    }
+    say("%s", line.c_str());
+    say("Mach fade w(Mn): Mn 0.40 %.3f, 0.43 %.3f, 0.45 %.3f, 0.47 %.3f, 0.50 %.3f",
+        crossflow_reynolds_weight(0.40), crossflow_reynolds_weight(0.43),
+        crossflow_reynolds_weight(0.45), crossflow_reynolds_weight(0.47),
+        crossflow_reynolds_weight(0.50));
+  }
   say("");
 }
 
@@ -381,26 +462,32 @@ bool v2(const fs::path& dir) {
 // ------------------------------------- V3 ----------------------------------------------
 bool v3(const fs::path& dir) {
   say("== V3: Hart body friction, M 0.68-0.88, Re_L 3e7 vs Hart turbulent estimate (+-10%%) ==");
-  say("Static temperature 288.15 K (low-altitude free flight) [assumption]");
+  say("Nose contour from RM L52E06 table I (tabulated); static temperature 288.15 K "
+      "(low-altitude free flight) [assumption]");
   AeroModel m(hart_body());
+  AeroModel m_og(hart_body_tangent_ogive());
   const auto& d = m.derived();
-  say("Hart body: D %.4f m, L %.4f m (l/d %.2f), Ln %.4f m, wetted/S %.2f", hart_body().diameter,
-      hart_body().length, d.length_over_diameter, hart_body().nose_length,
-      d.body_wetted_area / d.reference_area);
+  say("Hart body: D %.4f m, L %.4f m (l/d %.2f), Ln %.4f m, wetted/S %.2f (tangent-ogive "
+      "approximation of the first run: %.2f)",
+      hart_body().diameter, hart_body().length, d.length_over_diameter, hart_body().nose_length,
+      d.body_wetted_area / d.reference_area,
+      m_og.derived().body_wetted_area / m_og.derived().reference_area);
   const double mach[] = {0.68, 0.78, 0.88};
   const double ref[] = {0.098, 0.097, 0.093};
-  Csv csv(dir / "v3_hart_friction.csv", "mach,re_L,ca_friction,ref,rel_err,ca_friction_T216");
+  Csv csv(dir / "v3_hart_friction.csv",
+          "mach,re_L,ca_friction,ref,rel_err,ca_friction_tangent_ogive,rel_err_tangent_ogive");
   bool ok = true;
-  say("| M | model friction CA | Hart estimate | error | verdict |");
+  say("| M | model friction CA | Hart estimate | error | verdict | (tangent-ogive nose: value, error) |");
   for (int i = 0; i < 3; ++i) {
     const auto b = m.breakdown(mach[i], 0, 3e7, false, 288.15);
+    const auto bo = m_og.breakdown(mach[i], 0, 3e7, false, 288.15);
     const double err = b.ca0_friction_body / ref[i] - 1.0;
+    const double err_og = bo.ca0_friction_body / ref[i] - 1.0;
     const bool pass = std::fabs(err) <= 0.10;
     ok = ok && pass;
-    csv.row({mach[i], 3e7, b.ca0_friction_body, ref[i], err,
-             m.breakdown(mach[i], 0, 3e7, false).ca0_friction_body});
-    say("| %.2f | %.4f | %.3f | %+.1f%% | %s |", mach[i], b.ca0_friction_body, ref[i], 100 * err,
-        verdict(pass));
+    csv.row({mach[i], 3e7, b.ca0_friction_body, ref[i], err, bo.ca0_friction_body, err_og});
+    say("| %.2f | %.4f | %.3f | %+.1f%% | %s | %.4f, %+.1f%% |", mach[i], b.ca0_friction_body,
+        ref[i], 100 * err, verdict(pass), bo.ca0_friction_body, 100 * err_og);
   }
   say("V3 %s", verdict(ok));
   say("");
@@ -411,34 +498,48 @@ bool v3(const fs::path& dir) {
 bool v4(const fs::path& dir) {
   say("== V4: Hart body nose pressure, M 1.04-1.24 vs measured fore drag - viscous estimate "
       "(+-0.02) ==");
+  say("Target = measured fore drag - Hart's own fully turbulent viscous estimate (both read "
+      "from figure 12); Hart notes that the low subsonic fore drag indicates laminar flow, i.e. "
+      "the viscous estimate is high and the target correspondingly low.");
   AeroModel m(hart_body());
+  AeroModel m_og(hart_body_tangent_ogive());
   const auto& d = m.derived();
-  say("Nose f_N 3.5: tip half-angle %.2f deg, M_att %.3f, local cone from M %.2f, "
-      "Barrowman 4-43 at M 1: %.4f",
+  say("Nose (table I contour, f_N 3.5): largest surface angle %.2f deg at the tip, M_att %.3f, "
+      "local cone from M %.2f, Barrowman 4-43 at M 1: %.4f; tangent ogive f 3.5: tip %.2f deg, "
+      "M_att %.3f",
       d.nose_tip_half_angle_rad / kDeg, d.attachment_mach, d.local_cone_start_mach,
-      d.nose_ca_mach1);
+      d.nose_ca_mach1, m_og.derived().nose_tip_half_angle_rad / kDeg,
+      m_og.derived().attachment_mach);
   struct Pt {
     double mach, fore, visc;
   };
   const Pt pts[] = {{1.04, 0.133, 0.087}, {1.06, 0.142, 0.086}, {1.08, 0.150, 0.083},
                     {1.12, 0.150, 0.083}, {1.16, 0.150, 0.083}, {1.22, 0.147, 0.082},
                     {1.24, 0.147, 0.082}};
-  Csv csv(dir / "v4_hart_nose.csv", "mach,model_ca_nose,measured_fore,hart_viscous,target,diff");
+  Csv csv(dir / "v4_hart_nose.csv",
+          "mach,model_ca_nose,measured_fore,hart_viscous,target,diff,model_tangent_ogive,"
+          "diff_tangent_ogive");
   bool ok = true;
-  say("| M | model nose pressure | measured fore drag | Hart viscous | target | diff | verdict |");
+  double worst = 0;
+  say("| M | model nose pressure | measured fore drag | Hart viscous | target | diff | verdict | "
+      "(tangent ogive: value, diff) |");
   for (const auto& p : pts) {
-    const double v = m.nose_pressure_ca(p.mach);
+    const double v = m.nose_pressure_ca(p.mach), vo = m_og.nose_pressure_ca(p.mach);
     const double target = p.fore - p.visc;
     const bool pass = std::fabs(v - target) <= 0.02;
     ok = ok && pass;
-    csv.row({p.mach, v, p.fore, p.visc, target, v - target});
-    say("| %.2f | %.4f | %.3f | %.3f | %.3f | %+.4f | %s |", p.mach, v, p.fore, p.visc, target,
-        v - target, verdict(pass));
+    worst = std::max(worst, std::fabs(v - target));
+    csv.row({p.mach, v, p.fore, p.visc, target, v - target, vo, vo - target});
+    say("| %.2f | %.4f | %.3f | %.3f | %.3f | %+.4f | %s | %.4f, %+.4f |", p.mach, v, p.fore,
+        p.visc, target, v - target, verdict(pass), vo, vo - target);
   }
-  say("Model nose pressure at M 1.0 / 1.3 / 1.4 / 1.5 / 2.0: %.4f / %.4f / %.4f / %.4f / %.4f",
+  say("Model nose pressure (table I contour) at M 1.0 / 1.3 / 1.4 / 1.5 / 2.0 / 3.0: %.4f / "
+      "%.4f / %.4f / %.4f / %.4f / %.4f",
       m.nose_pressure_ca(1.0), m.nose_pressure_ca(1.3), m.nose_pressure_ca(1.4),
-      m.nose_pressure_ca(1.5), m.nose_pressure_ca(2.0));
-  say("V4 %s", verdict(ok));
+      m.nose_pressure_ca(1.5), m.nose_pressure_ca(2.0), m.nose_pressure_ca(3.0));
+  say("V4 %s: not contradicted by Hart's data (largest |diff| %.4f of the 0.02 allowed); "
+      "this does not confirm the shape of the transonic bridge.",
+      verdict(ok), worst);
   say("");
   return ok;
 }
@@ -568,16 +669,44 @@ bool v5(const fs::path& dir) {
     // Explicit seams: value on both sides of every switching Mach number
     std::vector<double> seams = {0.68, 0.8, 0.9, 1.0, 1.04, 1.06, 1.2, 1.4,
                                  model.derived().local_cone_start_mach, 8.0, 25.0};
-    double worst = 0;
-    for (double s : seams)
-      for (double a : {0.0, 2.0, 5.0, 10.0, 15.0}) {
-        const auto lo = model.evaluate(s - 1e-9, a * kDeg, 1e8, sh.engine_on);
-        const auto hi = model.evaluate(s + 1e-9, a * kDeg, 1e8, sh.engine_on);
-        worst = std::max({worst, std::fabs(hi.ca - lo.ca), std::fabs(hi.cn - lo.cn),
-                          std::fabs(hi.xcp_m - lo.xcp_m) / sh.g.diameter});
+    // A step would not shrink with the offset; a continuous function changes by slope x 2 eps.
+    double worst = 0, worst10 = 0;
+    for (double eps : {1e-9, 1e-10})
+      for (double s : seams)
+        for (double a : {0.0, 2.0, 5.0, 10.0, 15.0}) {
+          const auto lo = model.evaluate(s - eps, a * kDeg, 1e8, sh.engine_on);
+          const auto hi = model.evaluate(s + eps, a * kDeg, 1e8, sh.engine_on);
+          double& w = eps > 5e-10 ? worst : worst10;
+          w = std::max({w, std::fabs(hi.ca - lo.ca), std::fabs(hi.cn - lo.cn),
+                        std::fabs(hi.xcp_m - lo.xcp_m) / sh.g.diameter});
+        }
+    say("  %-17s seams (M +- eps at the switching points): max change %.2e (eps 1e-9), %.2e "
+        "(eps 1e-10) (CA, CN; x_cp in D)",
+        sh.name.c_str(), worst, worst10);
+    // Crossflow Reynolds effect (MODEL.md 7.2), alpha direction: the angles where Mn crosses
+    // the fade limits 0.4 / 0.5 and where Re_n crosses each figure-2 knot (Re_L 1e8)
+    double worst_a = 0, worst_a10 = 0;
+    int n_a = 0;
+    const double dl = sh.g.diameter / sh.g.length;
+    auto jump_at = [&](double m, double a_rad) {
+      if (!(a_rad > 1e-6 && a_rad < 15.0 * kDeg)) return;
+      for (double eps : {1e-9, 1e-10}) {
+        const auto lo = model.evaluate(m, a_rad - eps, 1e8, sh.engine_on);
+        const auto hi = model.evaluate(m, a_rad + eps, 1e8, sh.engine_on);
+        double& w = eps > 5e-10 ? worst_a : worst_a10;
+        w = std::max({w, std::fabs(hi.ca - lo.ca), std::fabs(hi.cn - lo.cn),
+                      std::fabs(hi.xcp_m - lo.xcp_m) / sh.g.diameter});
       }
-    say("  %-17s seams (M +- 1e-9 at the switching points): max jump %.2e (CA, CN; x_cp in D)",
-        sh.name.c_str(), worst);
+      ++n_a;
+    };
+    for (double m : {1.0, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 25.0})
+      for (double mn : {0.4, 0.5}) jump_at(m, std::asin(std::min(1.0, mn / m)));
+    for (double re_n : {1.0e5, 1.6e5, 2.0e5, 2.5e5, 3.0e5, 3.25e5, 3.5e5, 3.78e5, 3.96e5, 4.11e5,
+                        4.25e5, 4.36e5, 4.6e5, 5.0e5, 6.0e5, 7.0e5, 8.0e5, 1.0e6, 1.2e6, 1.5e6})
+      for (double m : {0.3, 1.0, 3.0}) jump_at(m, std::asin(std::min(1.0, re_n / (1e8 * dl))));
+    say("  %-17s seams (alpha +- eps rad at Mn = 0.4/0.5 and at the figure-2 knots, %d points): "
+        "max change %.2e (eps 1e-9), %.2e (eps 1e-10)",
+        sh.name.c_str(), n_a, worst_a, worst_a10);
   }
   say("V5 %s", verdict(ok));
   say("");
@@ -677,33 +806,67 @@ void v7_rocket(const fs::path& dir, const Rocket& r) {
     cg.row({lift_cyl.mass, lift_cyl.x_cg, 0.5}, "liftoff_fairing_cylinder");
   }
 
+  const AeroModel fig1(g, AeroOptions{false});  // Cdn from figure 1 only (before MODEL.md 7.2)
   const double mach_list[] = {0, 0.5, 0.8, 0.9, 0.95, 1.0, 1.05, 1.1, 1.2, 1.5, 2, 3, 5, 10, 25};
+  const double re = 1e8;
+  auto sm = [&](double xcp, const MassPoint& mp) { return (xcp - mp.x_cg) / D; };
   Csv csv(dir / (std::string("v7_") + r.name + ".csv"),
           "mach,ca0_off_re1e7,ca0_on_re1e7,ca0_off_re1e8,ca0_on_re1e8,ca0_off_re1e9,ca0_on_re1e9,"
           "friction_re1e8,base_off,base_on,nose_pressure,cna_per_rad,cn_5deg,xcp_alpha0_m,"
-          "xcp_2deg_m,xcp_5deg_m,sm_liftoff_2deg,sm_burnout_2deg");
-  say("  Table (Re_L = 1e8; CA0 in the summary uses 1e8):");
-  say("  | M | CA0 off | CA0 on | friction | base off | nose pressure | CNa [1/rad] | CN(5°) | "
-      "x_cp(2°) [m] | SM lift-off [D] | SM burnout [D] |");
-  say("  |---|---|---|---|---|---|---|---|---|---|---|");
+          "xcp_2deg_m,xcp_5deg_m,sm_liftoff_alpha0,sm_burnout_alpha0,sm_liftoff_2deg,"
+          "sm_burnout_2deg,sm_liftoff_5deg,sm_burnout_5deg,re_n_2deg,cdn_2deg,re_n_5deg,cdn_5deg,"
+          "cn_5deg_fig1,xcp_2deg_m_fig1,xcp_5deg_m_fig1,sm_liftoff_2deg_fig1,sm_burnout_2deg_fig1");
+  struct Row {
+    double M, ca0_off, ca0_on, fric, base_off, nose, cna, cn5, x0, x2, x5, re2, cdn2, cn5_f1, x2_f1;
+  };
+  std::vector<Row> rows;
   for (double M : mach_list) {
-    std::vector<double> row = {M};
-    for (double re : {1e7, 1e8, 1e9}) {
-      row.push_back(model.breakdown(M, 0, re, false).ca0);
-      row.push_back(model.breakdown(M, 0, re, true).ca0);
+    std::vector<double> v = {M};
+    for (double rr : {1e7, 1e8, 1e9}) {
+      v.push_back(model.breakdown(M, 0, rr, false).ca0);
+      v.push_back(model.breakdown(M, 0, rr, true).ca0);
     }
-    const auto off = model.breakdown(M, 0, 1e8, false);
-    const auto on = model.breakdown(M, 0, 1e8, true);
-    const double cna = model.evaluate(M, 1e-6, 1e8, false).cn / 1e-6;
-    const auto a2 = model.evaluate(M, 2 * kDeg, 1e8, false);
-    const auto a5 = model.evaluate(M, 5 * kDeg, 1e8, false);
-    const double sm_l = (a2.xcp_m - lift.x_cg) / D, sm_b = (a2.xcp_m - burn.x_cg) / D;
-    row.insert(row.end(), {off.ca0_friction_body, off.ca0_base, on.ca0_base, off.ca0_nose_pressure,
-                           cna, a5.cn, off.xcp, a2.xcp_m, a5.xcp_m, sm_l, sm_b});
-    csv.row(row);
-    say("  | %g | %.4f | %.4f | %.4f | %.4f | %.4f | %.4f | %.4f | %.3f | %.2f | %.2f |", M,
-        off.ca0, on.ca0, off.ca0_friction_body, off.ca0_base, off.ca0_nose_pressure, cna, a5.cn,
-        a2.xcp_m, sm_l, sm_b);
+    const auto off = model.breakdown(M, 0, re, false);
+    const auto on = model.breakdown(M, 0, re, true);
+    const double cna = model.evaluate(M, 1e-6, re, false).cn / 1e-6;
+    const auto a2 = model.breakdown(M, 2 * kDeg, re, false);
+    const auto a5 = model.breakdown(M, 5 * kDeg, re, false);
+    const auto f2 = fig1.evaluate(M, 2 * kDeg, re, false);
+    const auto f5 = fig1.evaluate(M, 5 * kDeg, re, false);
+    v.insert(v.end(), {off.ca0_friction_body, off.ca0_base, on.ca0_base, off.ca0_nose_pressure, cna,
+                       a5.cn, off.xcp, a2.xcp, a5.xcp, sm(off.xcp, lift), sm(off.xcp, burn),
+                       sm(a2.xcp, lift), sm(a2.xcp, burn), sm(a5.xcp, lift), sm(a5.xcp, burn),
+                       a2.crossflow_reynolds, a2.cdn, a5.crossflow_reynolds, a5.cdn, f5.cn,
+                       f2.xcp_m, f5.xcp_m, sm(f2.xcp_m, lift), sm(f2.xcp_m, burn)});
+    csv.row(v);
+    rows.push_back({M, off.ca0, on.ca0, off.ca0_friction_body, off.ca0_base, off.ca0_nose_pressure,
+                    cna, a5.cn, off.xcp, a2.xcp, a5.xcp, a2.crossflow_reynolds, a2.cdn, f5.cn,
+                    f2.xcp_m});
+  }
+  say("  Axial force at alpha 0 (Re_L 1e8):");
+  say("  | M | CA0 off | CA0 on | friction | base off | nose pressure |");
+  say("  |---|---|---|---|---|---|");
+  for (const auto& w : rows)
+    say("  | %g | %.4f | %.4f | %.4f | %.4f | %.4f |", w.M, w.ca0_off, w.ca0_on, w.fric, w.base_off,
+        w.nose);
+  say("  Normal force, centre of pressure and static margin SM = (x_cp - x_cg)/D (Re_L 1e8, Cdn "
+      "with the crossflow Reynolds effect). alpha->0 = conventional margin (potential term "
+      "only); 2 deg includes the viscous crossflow term:");
+  say("  | M | CNa [1/rad] | CN(5°) | x_cp(α→0) [m] | x_cp(2°) [m] | SM α→0 lift-off | SM α→0 "
+      "burnout | SM 2° lift-off | SM 2° burnout |");
+  say("  |---|---|---|---|---|---|---|---|---|");
+  for (const auto& w : rows)
+    say("  | %g | %.3f | %.4f | %.3f | %.3f | %.2f | %.2f | %.2f | %.2f |", w.M, w.cna, w.cn5, w.x0,
+        w.x2, sm(w.x0, lift), sm(w.x0, burn), sm(w.x2, lift), sm(w.x2, burn));
+  say("  Crossflow Reynolds effect at Re_L 1e8 (before = figure 1 only -> after):");
+  say("  | M | Re_n(2°) | Cdn(2°) before -> after | CN(5°) | x_cp(2°) [m] | SM 2° lift-off | SM 2° "
+      "burnout |");
+  say("  |---|---|---|---|---|---|---|");
+  for (const auto& w : rows) {
+    const double cdn_before = fig1.breakdown(w.M, 2 * kDeg, re, false).cdn;
+    say("  | %g | %.3g | %.3f -> %.3f | %.4f -> %.4f | %.3f -> %.3f | %.2f -> %.2f | %.2f -> %.2f |",
+        w.M, w.re2, cdn_before, w.cdn2, w.cn5_f1, w.cn5, w.x2_f1, w.x2, sm(w.x2_f1, lift),
+        sm(w.x2, lift), sm(w.x2_f1, burn), sm(w.x2, burn));
   }
   say("  CA0 (engine off / on) at Re_L 1e7 | 1e8 | 1e9:");
   say("  | M | 1e7 off | 1e7 on | 1e8 off | 1e8 on | 1e9 off | 1e9 on |");
@@ -714,21 +877,44 @@ void v7_rocket(const fs::path& dir, const Rocket& r) {
         model.breakdown(M, 0, 1e8, false).ca0, model.breakdown(M, 0, 1e8, true).ca0,
         model.breakdown(M, 0, 1e9, false).ca0, model.breakdown(M, 0, 1e9, true).ca0);
   }
+  // Lift-off case: sea level (US 1976), M 0.3, Re_L from the atmosphere
+  {
+    const double t0 = 288.15, rho0 = 1.2250;
+    const double v = 0.3 * std::sqrt(1.4 * 287.05 * t0);
+    const double re0 = reynolds_number(rho0, v, g.length, t0);
+    say("  Lift-off case (sea level, M 0.3, Re_L %.3g, lift-off mass): before -> after", re0);
+    say("  | alpha [deg] | Re_n | Cdn before -> after | CN before -> after | x_cp [m] before -> "
+        "after | SM lift-off [D] before -> after |");
+    say("  |---|---|---|---|---|---|");
+    Csv lc(dir / (std::string("v7_") + r.name + "_liftoff.csv"),
+           "alpha_deg,re_L,re_n,cdn_fig1,cdn,cn_fig1,cn,xcp_m_fig1,xcp_m,sm_liftoff_fig1,sm_liftoff");
+    for (double ad : {0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 7.5, 10.0, 15.0}) {
+      const auto b = model.breakdown(0.3, ad * kDeg, re0, false, t0);
+      const auto bf = fig1.breakdown(0.3, ad * kDeg, re0, false, t0);
+      lc.row({ad, re0, b.crossflow_reynolds, bf.cdn, b.cdn, bf.cn, b.cn, bf.xcp, b.xcp,
+              sm(bf.xcp, lift), sm(b.xcp, lift)});
+      say("  | %g | %.3g | %.3f -> %.3f | %.4f -> %.4f | %.3f -> %.3f | %.2f -> %.2f |", ad,
+          b.crossflow_reynolds, bf.cdn, b.cdn, bf.cn, b.cn, bf.xcp, b.xcp, sm(bf.xcp, lift),
+          sm(b.xcp, lift));
+    }
+  }
   // Dense curves for plotting
   Csv curves(dir / (std::string("v7_") + r.name + "_curves.csv"),
              "mach,ca0_off,ca0_on,friction,base_off,nose_pressure,cn_2deg,cn_5deg,cn_10deg,"
-             "cn_15deg,xcp_2deg_m,xcp_5deg_m,xcp_15deg_m,sm_liftoff_2deg,sm_burnout_2deg");
+             "cn_15deg,xcp_alpha0_m,xcp_2deg_m,xcp_5deg_m,xcp_15deg_m,sm_liftoff_alpha0,"
+             "sm_liftoff_2deg,sm_burnout_2deg,cn_5deg_fig1,xcp_2deg_m_fig1");
   for (int i = 0; i <= 500; ++i) {
     const double M = i * 0.05;
-    const auto off = model.breakdown(M, 0, 1e8, false);
-    const auto on = model.breakdown(M, 0, 1e8, true);
-    const auto a2 = model.evaluate(M, 2 * kDeg, 1e8, false);
-    const auto a5 = model.evaluate(M, 5 * kDeg, 1e8, false);
-    const auto a10 = model.evaluate(M, 10 * kDeg, 1e8, false);
-    const auto a15 = model.evaluate(M, 15 * kDeg, 1e8, false);
+    const auto off = model.breakdown(M, 0, re, false);
+    const auto on = model.breakdown(M, 0, re, true);
+    const auto a2 = model.evaluate(M, 2 * kDeg, re, false);
+    const auto a5 = model.evaluate(M, 5 * kDeg, re, false);
+    const auto a10 = model.evaluate(M, 10 * kDeg, re, false);
+    const auto a15 = model.evaluate(M, 15 * kDeg, re, false);
     curves.row({M, off.ca0, on.ca0, off.ca0_friction_body, off.ca0_base, off.ca0_nose_pressure,
-                a2.cn, a5.cn, a10.cn, a15.cn, a2.xcp_m, a5.xcp_m, a15.xcp_m,
-                (a2.xcp_m - lift.x_cg) / D, (a2.xcp_m - burn.x_cg) / D});
+                a2.cn, a5.cn, a10.cn, a15.cn, off.xcp, a2.xcp_m, a5.xcp_m, a15.xcp_m,
+                sm(off.xcp, lift), sm(a2.xcp_m, lift), sm(a2.xcp_m, burn),
+                fig1.evaluate(M, 5 * kDeg, re, false).cn, fig1.evaluate(M, 2 * kDeg, re, false).xcp_m});
   }
 }
 
@@ -752,7 +938,8 @@ void v7(const fs::path& dir) {
         reynolds_number(p.rho, v, 40.5, p.t));
   }
   say("Summary tables use Re_L = 1e8 (A in the dense, transonic part of the ascent); CA0 is "
-      "also given at 1e7 and 1e9. CN and x_cp do not depend on Re in this model.");
+      "also given at 1e7 and 1e9. CN and x_cp depend on Re_L only through the crossflow "
+      "Reynolds number Re_n = Re_L (D/L) sin(alpha) (MODEL.md 7.2).");
   say("Upper stages alone (not tabulated): A_e = 0.8 S = %.3f m2 (A), %.3f m2 (B) [assumption]",
       nozzle_exit_area_vacuum_stage(1.4), nozzle_exit_area_vacuum_stage(3.0));
   say("");

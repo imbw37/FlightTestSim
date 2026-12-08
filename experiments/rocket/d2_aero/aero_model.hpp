@@ -26,6 +26,7 @@ class Pchip {
   Pchip() = default;
   Pchip(std::vector<double> xs, std::vector<double> ys);  // xs strictly increasing, >= 2 knots
   double operator()(double v) const;
+  double derivative(double v) const;  // d/dx of the interpolant (0 outside the knot range)
   const std::vector<double>& x() const { return x_; }
   const std::vector<double>& y() const { return y_; }
 
@@ -35,7 +36,13 @@ class Pchip {
 
 // ---------------------------------------------------------------------------------------
 // Geometry input (MODEL.md section 1)
-enum class NoseShape { TangentOgive, Cone };
+// Tabulated: user contour (MODEL.md 7.2), radius from the tip, interpolated with PCHIP.
+enum class NoseShape { TangentOgive, Cone, Tabulated };
+
+struct ProfilePoint {
+  double x;  // distance from the nose tip [m]
+  double r;  // body radius [m]
+};
 
 struct FinGeometry {  // four fins, trailing edge of the root chord at the body base
   double root_chord;    // c_r [m]
@@ -51,6 +58,9 @@ struct AeroGeometry {
   double length = 0;       // L, nose tip to base [m]
   double nose_length = 0;  // Ln [m]
   NoseShape nose_shape = NoseShape::TangentOgive;
+  // NoseShape::Tabulated only: points from (0, 0) to (Ln, D/2), x increasing, r
+  // non-decreasing (needed by the local-cone method). Ignored for the other shapes.
+  std::vector<ProfilePoint> nose_profile;
   std::optional<FinGeometry> fins;
   double nozzle_exit_area = 0;  // A_e [m^2], removed from the base area when engine_on
 };
@@ -80,6 +90,9 @@ struct AeroBreakdown {
   // normal force and its parts
   double cn = 0, cn_potential = 0, cn_viscous = 0, cn_fins = 0;
   double crossflow_mach = 0, eta = 0, cdn = 0;
+  double crossflow_reynolds = 0;  // Re_n = Re_L (D/L) sin(alpha)
+  double cdn_subcritical = 0;     // figure 1 value (no Reynolds effect)
+  double reynolds_weight = 0;     // 1 for Mn <= 0.4, 0 for Mn >= 0.5 (MODEL.md 7.2)
   double fin_cla_wing = 0;    // lift-curve slope of the exposed fin pair (wing alone) [1/rad]
   double fin_cna_total = 0;   // (K_W(B) + K_B(W)) * CLa_W * 2 A_f / S [1/rad]
   // centres of pressure from the nose tip [m]
@@ -114,11 +127,17 @@ struct AeroDerived {
 };
 
 inline constexpr double kDefaultStaticTemperatureK = 216.65;  // see MODEL.md section 7
+
+struct AeroOptions {
+  // MODEL.md 7.2: Cdn depends on the crossflow Reynolds number (Jorgensen figure 2).
+  // false reproduces section 2 as first specified (figure 1 only); kept for comparisons.
+  bool crossflow_reynolds_effect = true;
+};
 inline constexpr double kRadPerDeg = 3.14159265358979323846 / 180.0;  // tables use degrees
 
 class AeroModel {
  public:
-  explicit AeroModel(const AeroGeometry& geom);
+  explicit AeroModel(const AeroGeometry& geom, const AeroOptions& options = {});
 
   // MODEL.md: evaluate(M, alpha, Re_L, engine_on) -> {CA, CN, x_cp}.
   // reynolds_L = rho V L / mu with L the body length. static_temperature_K only enters the
@@ -140,7 +159,9 @@ class AeroModel {
 
  private:
   AeroGeometry g_;
+  AeroOptions opt_;
   AeroDerived d_;
+  Pchip profile_;  // r(x) of a tabulated nose
   Pchip eta_;      // eta(Mn) for this body's l/d
   Pchip nose_ca_;  // nose pressure CA0 vs Mach
   double ogive_radius_ = 0;  // tangent-ogive arc radius [m]
@@ -162,6 +183,12 @@ double sutherland_viscosity(double temperature_K);
 double reynolds_number(double density, double speed, double length, double temperature_K);
 
 double crossflow_drag_coefficient(double crossflow_mach);  // Cdn, figure 1 table, PCHIP
+// Reynolds-dependent Cdn (MODEL.md 7.2): figure-1 value times
+// [1 - w(Mn) (1 - r(Re_n))], r = figure-2 band centre / figure-2 subcritical plateau,
+// w = 1 for Mn <= 0.4 falling smoothly to 0 at Mn = 0.5.
+double crossflow_drag_coefficient(double crossflow_mach, double crossflow_reynolds);
+double crossflow_reynolds_ratio(double crossflow_reynolds);  // r(Re_n), figure 2
+double crossflow_reynolds_weight(double crossflow_mach);     // w(Mn)
 double eta_figure4(double length_over_diameter);           // circular cylinder, PCHIP
 Pchip eta_curve(double length_over_diameter);              // eta(Mn) for this l/d (MODEL.md 7)
 double base_suction(double mach);  // -P_B (engine off), MODEL.md section 4.2
