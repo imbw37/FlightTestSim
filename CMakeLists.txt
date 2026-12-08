@@ -17,3 +17,8 @@ add_subdirectory(third_party/nrlmsise00)
 add_subdirectory(physics)
 add_subdirectory(tools)
 add_subdirectory(tests)
+
+option(FTS_BUILD_EXPERIMENTS "Build experiment programs under experiments/ (not part of CI)" OFF)
+if(FTS_BUILD_EXPERIMENTS)
+  add_subdirectory(experiments/rocket)
+endif()

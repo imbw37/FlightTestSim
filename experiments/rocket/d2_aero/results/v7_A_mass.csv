@@ -1,0 +1,5 @@
+state,mass_kg,x_cg_m,fairing_cg_fraction
+liftoff,19030,10.66829597,0.6838669001
+stage1_burnout,4530,6.405667173,0.6838669001
+liftoff_fairing_cone,19030,10.67267472,0.75
+liftoff_fairing_cylinder,19030,10.65612191,0.5
