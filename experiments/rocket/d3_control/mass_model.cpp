@@ -60,13 +60,18 @@ double MassModel::exit_station(const Configuration& c) const {
 std::vector<MassComponent> MassModel::components(const Configuration& c, const PropArray& prop) const {
   std::vector<MassComponent> out;
   const double R = v_.radius(), f0 = c.front_station(v_);
-  if (c.fairing && v_.fairing_length > 0) {
-    const double m = v_.fairing_mass + v_.payload_mass;
-    const double dens = m / fair_v_;
-    const double ix = dens * fair_r4_;
-    // transverse about the tip axis point: int rho (S r^2/4 + S x^2) dx; r^2 S / 4 = pi r^4 / 4
-    const double it_tip = dens * (0.5 * fair_r4_ + fair_sx2_);
-    out.push_back({"fairing+payload", m, fair_xc_ - f0, ix, it_tip - m * fair_xc_ * fair_xc_});
+  if (v_.fairing_length > 0) {
+    // Fairing structure and payload, each uniform in the ogive volume (SPEC 3). The payload
+    // stays on the last stage when the fairing separates (same distribution [가정]).
+    auto ogive_solid = [&](const char* name, double m) {
+      const double dens = m / fair_v_;
+      const double ix = dens * fair_r4_;
+      // transverse about the tip axis point: int rho (S r^2/4 + S x^2) dx; r^2 S / 4 = pi r^4 / 4
+      const double it_tip = dens * (0.5 * fair_r4_ + fair_sx2_);
+      out.push_back({name, m, fair_xc_ - f0, ix, it_tip - m * fair_xc_ * fair_xc_});
+    };
+    if (c.fairing) ogive_solid("fairing", v_.fairing_mass);
+    ogive_solid("payload", v_.payload_mass);
   }
   for (int k = v_.n_stages() - 1; k >= c.bottom; --k) {
     const StageSpec& st = v_.stages[k];

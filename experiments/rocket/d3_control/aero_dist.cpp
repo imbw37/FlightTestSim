@@ -53,6 +53,7 @@ DistributedAero::DistributedAero(const fts::d2::AeroGeometry& g, const fts::d2::
     n.area = kPi * n.r * n.r;
     vol_ += n.w * n.area;
     m1 += n.w * n.area * n.s;
+    vol2_ += n.w * n.area * n.s * n.s;
     ap_ += n.w * 2.0 * n.r;
     a1 += n.w * 2.0 * n.r * n.s;
   }
@@ -176,17 +177,22 @@ AeroLoads DistributedAero::loads(const FlowState& f, const AeroVariation& var,
     out.m_potential += Vec3{0.0, d * out.f_potential.z, -d * out.f_potential.y};
     out.m_viscous += Vec3{0.0, d * out.f_viscous.z, -d * out.f_viscous.y};
   }
-  if (terms.added_mass) {
-    // crossflow acceleration dw/dt = lateral part of -d(v_rel)/dt (body frame)
-    const double ay = -f.vdot_rel.y, az = -f.vdot_rel.z;
-    const double m = k * f.density * vol_;
-    out.f_added_mass = Vec3{0.0, m * ay, m * az};
-    const double arm = f.s_cg - x_vol_;
-    out.m_added_mass = Vec3{0.0, -m * arm * az, m * arm * ay};
-  }
+  if (terms.added_mass) added_mass(f.density, f.s_cg, f.vdot_rel, var, &out.f_added_mass, &out.m_added_mass);
   out.force = out.f_axial + out.f_potential + out.f_viscous + out.f_added_mass;
   out.moment = out.m_potential + out.m_viscous + out.m_added_mass;
   return out;
 }
 
+}  // namespace fts::d3
+
+namespace fts::d3 {
+void DistributedAero::added_mass(double density, double s_cg, const Vec3& vdot, const AeroVariation& var,
+                                 Vec3* force, Vec3* moment) const {
+  // crossflow acceleration dw/dt = lateral part of -d(v_rel)/dt (body frame)
+  const double ay = -vdot.y, az = -vdot.z;
+  const double m = var.rotary_scale * density * vol_;
+  *force = Vec3{0.0, m * ay, m * az};
+  const double arm = s_cg - x_vol_;
+  *moment = Vec3{0.0, -m * arm * az, m * arm * ay};
+}
 }  // namespace fts::d3

@@ -2,7 +2,8 @@
 // Mass model (SPEC section 3): stage structure = uniform thin cylindrical shell over the
 // stage length, propellant = solid cylinder of radius D/2 filled from the tank bottom (the
 // upper end of the engine section) to h = m_p / (rho S) (the level falls as it burns),
-// fairing + payload = uniform solid of the tangent-ogive volume. Axisymmetric: inertia
+// fairing structure and payload = uniform solids of the tangent-ogive volume (the payload
+// stays after the fairing separates). Axisymmetric: inertia
 // about the CG is diag(Ix, It, It) in body axes.
 #include <array>
 #include <vector>

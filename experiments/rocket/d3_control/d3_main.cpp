@@ -12,6 +12,10 @@
 #include <sstream>
 #include <string>
 
+#include <cmath>
+
+#include "experiment.hpp"
+#include "flights.hpp"
 #include "report.hpp"
 #include "tests.hpp"
 
@@ -24,6 +28,11 @@ using namespace fts::d3;
 
 int main(int argc, char** argv) {
   fs::path dir = D3_RESULTS_DIR;
+  {
+    std::error_code ec;
+    const fs::path self = fs::canonical("/proc/self/exe", ec);
+    set_executable(ec ? fs::absolute(argv[0]).string() : self.string());
+  }
   std::set<std::string> only;
   const char* usage = "usage: d3_control [results_dir] [--only NAME[,NAME...]]\n";
   for (int i = 1; i < argc; ++i) {
@@ -32,6 +41,77 @@ int main(int argc, char** argv) {
       std::stringstream ss(argv[++i]);
       std::string item;
       while (std::getline(ss, item, ',')) only.insert(item);
+    } else if (a == "--probe" && i + 2 < argc) {
+      // exploration: d3_control --probe A|B kick_deg [gust_start]
+      const std::string rk = argv[++i];
+      const double kick = std::atof(argv[++i]);
+      double gust = -1;
+      if (i + 1 < argc && argv[i + 1][0] != '-') gust = std::atof(argv[++i]);
+      FlightConfig c = base_config(rk == "A" ? rocket_a() : rocket_b());
+      c.cmd.kick_angle = kick * 3.14159265358979323846 / 180.0;
+      if (gust >= 0) c.dist = reference_disturbances(gust);
+      for (int j = i + 1; j < argc; ++j) {
+        const std::string aj = argv[j];
+        if (aj == "--full") c.restart_test = false;
+        if (aj == "--set" && j + 1 < argc) apply_setting(c, argv[j + 1]);
+      }
+      Flight f(c, shared_world());
+      f.run();
+      print_events(f);
+      say("%s", describe(f.metrics()).c_str());
+      const State& y = f.state();
+      say("final: speed %.1f m/s, flight-path angle %.3f deg", norm(y.v),
+          std::asin(dot(y.r, y.v) / (norm(y.r) * norm(y.v))) * 180.0 / 3.14159265358979323846);
+      fs::create_directories(dir);
+      write_log_csv(dir / ("probe_" + rk + ".csv"), f);
+      return 0;
+    } else if (a == "--run" && i + 1 < argc) {
+      // child mode: d3_control --run A|B [--set k=v ...] [--log file]
+      Job j;
+      j.rocket = argv[++i];
+      for (int k = i + 1; k < argc; ++k) {
+        const std::string ak = argv[k];
+        if (ak == "--set" && k + 1 < argc) j.settings.push_back(argv[++k]);
+        else if (ak == "--log" && k + 1 < argc) j.log_file = argv[++k];
+      }
+      FlightConfig c = job_config(j);
+      if (j.log_file.empty()) c.log_dt = -1;
+      Flight f(c, shared_world());
+      f.run();
+      if (!j.log_file.empty()) write_log_csv(j.log_file, f);
+      std::printf("%s\n", metrics_line(f).c_str());
+      return 0;
+    } else if (a == "--batch" && i + 1 < argc) {
+      // exploration: each line "label rocket k=v k=v ..." ; runs in parallel, prints a table
+      std::ifstream in(argv[++i]);
+      std::vector<Job> jobs;
+      std::vector<std::string> labels;
+      std::string line;
+      while (std::getline(in, line)) {
+        std::istringstream ss(line);
+        std::string label, rocket, kv;
+        if (!(ss >> label >> rocket) || label[0] == '#') continue;
+        Job j;
+        j.rocket = rocket;
+        while (ss >> kv) j.settings.push_back(kv);
+        jobs.push_back(j);
+        labels.push_back(label);
+      }
+      const auto res = run_parallel(jobs);
+      std::printf("%-22s %6s %6s %6s %6s %6s %6s %6s %6s %6s %7s %6s %5s\n", "label", "errOut", "tOut", "errWin",
+                  "stage1", "gust", "ignit", "upper", "aMaxq", "gimb", "gRate", "sat", "pass");
+      for (std::size_t k = 0; k < jobs.size(); ++k) {
+        const auto& m = res[k];
+        auto g = [&](const char* n) { auto it = m.find(n); return it == m.end() ? -1.0 : it->second; };
+        std::printf("%-22s %6.3f %6.1f %6.3f %6.3f %6.3f %6.3f %6.3f %6.2f %6.2f %7.2f %6.3f %5.0f\n",
+                    labels[k].c_str(), g("err_out"), g("t_err_out"), g("err_win"), g("err_stage1"), g("err_gust"),
+                    g("err_ignition"), g("err_upper"), g("alpha_maxq"), g("gimbal_max"), g("gimbal_rate_max"),
+                    g("sat_max"), g("pass"));
+      }
+      return 0;
+    } else if (a == "--full") {
+    } else if (a == "--set" && i + 1 < argc) {
+      ++i;
     } else if (a == "-h" || a == "--help") {
       std::fputs(usage, stdout);
       return 0;
@@ -59,6 +139,15 @@ int main(int argc, char** argv) {
     run("A0", test_a0);
     run("A1", test_a1);
     run("A2", test_a2);
+    run("K", step_kick);
+    run("Q", step_nominal);
+    run("D", step_design);
+    run("T", step_tau);
+    run("G", step_gimbal);
+    run("R", step_rcs);
+    run("F", step_flights);
+    run("C1", test_c1);
+    run("N1", test_n1);
     say("== Verdicts ==");
     say("%s", verdicts.c_str());
     const std::string name = only.empty() ? "summary.txt" : "summary_partial.txt";

@@ -53,10 +53,9 @@ double nozzle_exit_radius(const VehicleSpec& v, int stage);
 struct Configuration {
   int bottom = 0;
   bool fairing = true;
-  // Station (full-stack s) of the configuration's front end.
-  double front_station(const VehicleSpec& v) const {
-    return fairing ? 0.0 : v.stage_top(v.n_stages() - 1);
-  }
+  // Station (full-stack s) of the configuration's front end. The payload stays in the
+  // ogive region after the fairing separates, so the front end does not move.
+  double front_station(const VehicleSpec& /*v*/) const { return 0.0; }
   double length(const VehicleSpec& v) const { return v.stage_bottom(bottom) - front_station(v); }
   bool operator==(const Configuration& o) const { return bottom == o.bottom && fairing == o.fairing; }
 };

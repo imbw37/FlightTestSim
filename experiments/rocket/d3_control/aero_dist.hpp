@@ -52,6 +52,13 @@ class DistributedAero {
 
   AeroLoads loads(const FlowState& f, const AeroVariation& var = {},
                   const AeroTerms& terms = {}) const;
+  // Added-mass term alone (SPEC 4.3): force rho V dw/dt, moment about the CG; dw/dt is the
+  // lateral part of -vdot_rel. Scaled by var.rotary_scale.
+  void added_mass(double density, double s_cg, const Vec3& vdot_rel, const AeroVariation& var,
+                  Vec3* force, Vec3* moment) const;
+  // int S (s - s_cg)^2 ds: rho times this is the added pitch inertia of the air (Sacks Cmq-dot
+  // term, not modelled; reported as a ratio to It).
+  double volume_inertia(double s_cg) const { return vol2_ - 2.0 * s_cg * vol_ * x_vol_ + s_cg * s_cg * vol_; }
 
   const fts::d2::AeroModel& model() const { return model_; }
   double length() const { return geom_.length; }
@@ -78,7 +85,7 @@ class DistributedAero {
   fts::d2::AeroModel model_;
   fts::d2::Pchip profile_;  // tabulated nose only
   std::vector<Node> nodes_;
-  double vol_ = 0, x_vol_ = 0, ap_ = 0, x_ap_ = 0, base_area_ = 0;
+  double vol_ = 0, x_vol_ = 0, vol2_ = 0, ap_ = 0, x_ap_ = 0, base_area_ = 0;
 };
 
 }  // namespace fts::d3
