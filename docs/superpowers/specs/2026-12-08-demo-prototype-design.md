@@ -165,7 +165,7 @@ physics/                   계획 1 (run_orbit에 시작 시각과 취소만 더
 
 ## 9. 빌드와 전달
 - CMake 옵션 `FTS_BUILD_APP`(기본 OFF). 앱 의존성(raylib, Dear ImGui, ImPlot, rlImGui, 글꼴)은 FetchContent로 정해진 판을 받는다. 판은 계획에서 고정한다.
-- GitHub Actions에 작업 하나를 더한다 [제안, 사용자 승인 필요: 전체 설계 7.5]
+- GitHub Actions에 작업 하나를 더한다 [사용자 승인, 2026-12-08]
   - 이름: `windows-app`
   - Windows에서 앱을 빌드하고, 실행 파일과 data 폴더(EGM2008 계수, 글꼴)를 zip으로 묶어 산출물로 올린다.
   - 기존 작업(linux, windows, slow)은 그대로 둔다.
