@@ -333,10 +333,55 @@ void checks(const fs::path& dir) {
       csv.row({re, crossflow_reynolds_ratio(re)});
     }
     say("%s", line.c_str());
-    say("Mach fade w(Mn): Mn 0.40 %.3f, 0.43 %.3f, 0.45 %.3f, 0.47 %.3f, 0.50 %.3f",
-        crossflow_reynolds_weight(0.40), crossflow_reynolds_weight(0.43),
-        crossflow_reynolds_weight(0.45), crossflow_reynolds_weight(0.47),
-        crossflow_reynolds_weight(0.50));
+    say("Mach fade w(Mn), Mn %.1f -> %.1f: Mn 0.40 %.3f, 0.45 %.3f, 0.50 %.3f, 0.55 %.3f, "
+        "0.60 %.3f",
+        kReynoldsFadeStartMn, kReynoldsFadeEndMn, crossflow_reynolds_weight(0.40),
+        crossflow_reynolds_weight(0.45), crossflow_reynolds_weight(0.50),
+        crossflow_reynolds_weight(0.55), crossflow_reynolds_weight(0.60));
+  }
+  // Mach fade against Jorgensen figure 3 (Jones, Cincotta & Walker, ref. 54; readings in
+  // REFERENCES 1.8.1): implied w = (1 - Cdn_Jones / Cdn_1) / (1 - r), and the model Cdn with
+  // the current fade (Mn 0.4 -> 0.6, MODEL.md 7.2-5) and the first one (0.4 -> 0.5)
+  {
+    struct Jones {
+      double mn, re_n, cdn;
+    };
+    const Jones pts[] = {{0.25, 1.2e6, 0.27},  {0.25, 3.9e6, 0.61}, {0.25, 1.07e7, 0.54},
+                         {0.30, 1.45e6, 0.33}, {0.30, 4.5e6, 0.64}, {0.30, 1.3e7, 0.54},
+                         {0.40, 1.85e6, 0.55}, {0.40, 7.3e6, 0.90}, {0.40, 1.6e7, 0.62},
+                         {0.45, 2.1e6, 0.76},  {0.50, 2.5e6, 1.18}, {0.50, 7.7e6, 1.03}};
+    const double old_end = 0.5;
+    Csv csv(dir / "check_crossflow_mn_fade.csv",
+            "mn,re_n,cdn_jones,cdn1,r,w_implied,cdn_model_fade_0.4_0.6,cdn_model_fade_0.4_0.5,"
+            "w_fade_0.4_0.6,w_fade_0.4_0.5");
+    double ss_new = 0, ss_old = 0, max_new = 0, max_old = 0;
+    std::string implied = "  implied w = (1 - Cdn_Jones/Cdn_1)/(1 - r):";
+    double last_mn = -1;
+    for (const auto& p : pts) {
+      const double c1 = crossflow_drag_coefficient(p.mn);
+      const double r = crossflow_reynolds_ratio(p.re_n);
+      const double wi = (1.0 - p.cdn / c1) / (1.0 - r);
+      const double c_new = crossflow_drag_coefficient(p.mn, p.re_n);
+      const double c_old = crossflow_drag_coefficient(p.mn, p.re_n, kReynoldsFadeStartMn, old_end);
+      csv.row({p.mn, p.re_n, p.cdn, c1, r, wi, c_new, c_old, crossflow_reynolds_weight(p.mn),
+               crossflow_reynolds_weight(p.mn, kReynoldsFadeStartMn, old_end)});
+      ss_new += (c_new - p.cdn) * (c_new - p.cdn);
+      ss_old += (c_old - p.cdn) * (c_old - p.cdn);
+      max_new = std::max(max_new, std::fabs(c_new - p.cdn));
+      max_old = std::max(max_old, std::fabs(c_old - p.cdn));
+      char b[64];
+      if (p.mn != last_mn)
+        std::snprintf(b, sizeof b, "%sMn %.2f: %.2f", last_mn < 0 ? " " : "; ", p.mn, wi);
+      else
+        std::snprintf(b, sizeof b, ", %.2f", wi);
+      implied += b;
+      last_mn = p.mn;
+    }
+    const double n = static_cast<double>(std::size(pts));
+    say("Mach fade vs Jorgensen figure 3 (Jones et al., %zu points, Mn 0.25-0.50): model - Jones "
+        "Cdn: fade Mn 0.4 -> 0.6 RMS %.3f, max |%.3f|; first fade 0.4 -> 0.5 RMS %.3f, max |%.3f|",
+        std::size(pts), std::sqrt(ss_new / n), max_new, std::sqrt(ss_old / n), max_old);
+    say("%s", implied.c_str());
   }
   say("");
 }
@@ -600,6 +645,118 @@ struct V5Shape {
   bool engine_on;
 };
 
+// Steepest x_cp change along Mach, |x_cp(M + dM) - x_cp(M)| / dM / D on the V5 grid
+// (M 0-25 step 0.001, alpha 0-15 deg step 0.01 deg, Re_L 1e8, engine off). The window test
+// cannot see a steep but continuous change; this reports it (review finding I1).
+struct SlopeStat {
+  double slope = 0;  // D per unit Mach
+  double at_mach = 0, at_alpha_deg = 0;  // middle of the step, alpha of the sweep
+};
+
+SlopeStat max_xcp_mach_slope(const AeroModel& model) {
+  const long nm = 25000, na = 1500;
+  const double dm = 0.001, D = model.geometry().diameter;
+  const unsigned nthreads = std::max(1u, std::min(8u, std::thread::hardware_concurrency()));
+  std::vector<SlopeStat> part(nthreads);
+  std::vector<std::thread> pool;
+  for (unsigned t = 0; t < nthreads; ++t) {
+    pool.emplace_back([&, t] {
+      const long begin = (na + 1) * t / nthreads, end = (na + 1) * (t + 1) / nthreads;
+      for (long j = begin; j < end; ++j) {
+        const double a = static_cast<double>(j) * 0.01;
+        double prev = model.evaluate(0.0, a * kDeg, 1e8, false).xcp_m;
+        for (long i = 1; i <= nm; ++i) {
+          const double x = model.evaluate(static_cast<double>(i) * dm, a * kDeg, 1e8, false).xcp_m;
+          const double s = std::fabs(x - prev) / dm / D;
+          if (s > part[t].slope) part[t] = {s, (static_cast<double>(i) - 0.5) * dm, a};
+          prev = x;
+        }
+      }
+    });
+  }
+  for (auto& th : pool) th.join();
+  SlopeStat best;
+  for (const auto& p : part)
+    if (p.slope > best.slope) best = p;
+  return best;
+}
+
+void v5_xcp_mach_slope(const fs::path& dir) {
+  say("x_cp change along Mach (not judged; the window test cannot see steep continuous changes). "
+      "Fade of the crossflow Reynolds effect: current Mn %.1f -> %.1f, first 0.4 -> 0.5; "
+      "'figure 1 only' = AeroOptions{false}. Re_L 1e8, engine off.",
+      kReynoldsFadeStartMn, kReynoldsFadeEndMn);
+  struct Variant {
+    const char* name;
+    AeroOptions opt;
+  };
+  const Variant variants[] = {{"fade 0.4-0.6", AeroOptions{}},
+                              {"fade 0.4-0.5", AeroOptions{true, kReynoldsFadeStartMn, 0.5}},
+                              {"figure 1 only", AeroOptions{false}}};
+  struct Item {
+    const char* name;
+    AeroGeometry g;
+  };
+  const Item items[] = {{"A", rocket_a().geometry()}, {"B", rocket_b().geometry()}};
+  Csv grid(dir / "v5_xcp_mach_slope.csv",
+           "shape,model,max_slope_D_per_mach,at_mach,at_alpha_deg");
+  Csv span(dir / "v5_fade_span.csv",
+           "shape,model,alpha_deg,mach_start,mach_end,xcp_start_m,xcp_end_m,travel_D,"
+           "peak_slope_D_per_mach,peak_at_mach");
+  say("  Largest |dx_cp/dM| on the V5 grid [D per Mach]:");
+  say("  | shape | fade 0.4-0.6 | fade 0.4-0.5 | figure 1 only |");
+  say("  |---|---|---|---|");
+  for (const auto& it : items) {
+    std::string row = std::string("  | ") + it.name + " |";
+    for (const auto& v : variants) {
+      const AeroModel model(it.g, v.opt);
+      const SlopeStat s = max_xcp_mach_slope(model);
+      grid.row({s.slope, s.at_mach, s.at_alpha_deg}, std::string(it.name) + "," + v.name);
+      char b[96];
+      std::snprintf(b, sizeof b, " %.2f (M %.4f, α %.2f°) |", s.slope, s.at_mach, s.at_alpha_deg);
+      row += b;
+    }
+    say("%s", row.c_str());
+  }
+  // Mach span of the fade at fixed alpha (Mn = start/end over sin alpha): x_cp at both ends
+  // and the steepest step inside (dM = 0.001). 'figure 1 only' over the current span.
+  say("  Fade span at fixed alpha: x_cp at the start and end of the span, travel and steepest "
+      "|dx_cp/dM| inside (dM 0.001):");
+  say("  | shape | model | α [deg] | M span | x_cp start -> end [m] | travel [D] | peak "
+      "[D/Mach] at M |");
+  say("  |---|---|---|---|---|---|---|");
+  for (const auto& it : items) {
+    const double D = it.g.diameter;
+    for (const auto& v : variants) {
+      const AeroModel model(it.g, v.opt);
+      const double end_mn = v.opt.crossflow_reynolds_effect ? v.opt.reynolds_fade_end_mn
+                                                            : kReynoldsFadeEndMn;
+      for (double ad : {2.0, 5.0, 10.0, 15.0}) {
+        const double sa = std::sin(ad * kDeg);
+        const double m0 = kReynoldsFadeStartMn / sa, m1 = end_mn / sa;
+        const long n = std::max(1L, std::lround((m1 - m0) / 0.001));
+        const double dm = (m1 - m0) / static_cast<double>(n);
+        const double x0 = model.evaluate(m0, ad * kDeg, 1e8, false).xcp_m;
+        double prev = x0, peak = 0, peak_m = m0;
+        for (long i = 1; i <= n; ++i) {
+          const double m = m0 + static_cast<double>(i) * dm;
+          const double x = model.evaluate(m, ad * kDeg, 1e8, false).xcp_m;
+          const double s = std::fabs(x - prev) / dm / D;
+          if (s > peak) {
+            peak = s;
+            peak_m = m - 0.5 * dm;
+          }
+          prev = x;
+        }
+        span.row({ad, m0, m1, x0, prev, (prev - x0) / D, peak, peak_m},
+                 std::string(it.name) + "," + v.name);
+        say("  | %s | %s | %g | %.3f-%.3f | %.3f -> %.3f | %+.2f | %.2f at %.3f |", it.name,
+            v.name, ad, m0, m1, x0, prev, (prev - x0) / D, peak, peak_m);
+      }
+    }
+  }
+}
+
 bool v5(const fs::path& dir) {
   say("== V5: continuity, M 0-25 step 0.001, alpha 0-15 deg step 0.01 deg (Re_L 1e8) ==");
   say("Criterion: no neighbour difference larger than %.0f x the mean |difference| over a "
@@ -699,15 +856,17 @@ bool v5(const fs::path& dir) {
       }
       ++n_a;
     };
-    for (double m : {1.0, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 25.0})
-      for (double mn : {0.4, 0.5}) jump_at(m, std::asin(std::min(1.0, mn / m)));
+    for (double m : {1.0, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10.0, 25.0})
+      for (double mn : {kReynoldsFadeStartMn, kReynoldsFadeEndMn})
+        jump_at(m, std::asin(std::min(1.0, mn / m)));
     for (double re_n : {1.0e5, 1.6e5, 2.0e5, 2.5e5, 3.0e5, 3.25e5, 3.5e5, 3.78e5, 3.96e5, 4.11e5,
                         4.25e5, 4.36e5, 4.6e5, 5.0e5, 6.0e5, 7.0e5, 8.0e5, 1.0e6, 1.2e6, 1.5e6})
       for (double m : {0.3, 1.0, 3.0}) jump_at(m, std::asin(std::min(1.0, re_n / (1e8 * dl))));
-    say("  %-17s seams (alpha +- eps rad at Mn = 0.4/0.5 and at the figure-2 knots, %d points): "
+    say("  %-17s seams (alpha +- eps rad at Mn = %.1f/%.1f and at the figure-2 knots, %d points): "
         "max change %.2e (eps 1e-9), %.2e (eps 1e-10)",
-        sh.name.c_str(), n_a, worst_a, worst_a10);
+        sh.name.c_str(), kReynoldsFadeStartMn, kReynoldsFadeEndMn, n_a, worst_a, worst_a10);
   }
+  v5_xcp_mach_slope(dir);
   say("V5 %s", verdict(ok));
   say("");
   return ok;
@@ -1065,12 +1224,20 @@ bool v8(const fs::path& dir) {
 int main(int argc, char** argv) {
   fs::path dir = D2_RESULTS_DIR;
   bool skip_v5 = false;
+  const char* usage = "usage: d2_aero [results_dir] [--skip-v5]\n";
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
-    if (a == "--skip-v5")
+    if (a == "--skip-v5") {
       skip_v5 = true;
-    else
+    } else if (a == "-h" || a == "--help") {
+      std::fputs(usage, stdout);
+      return 0;
+    } else if (!a.empty() && a[0] == '-') {
+      std::fprintf(stderr, "d2_aero: unknown option %s\n%s", a.c_str(), usage);
+      return 2;
+    } else {
       dir = a;
+    }
   }
   fs::create_directories(dir);
   try {

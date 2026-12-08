@@ -49,7 +49,6 @@ const std::vector<double> kFig2Cdn = {1.22, 1.22,  1.14, 1.045, 0.92, 0.85, 0.78
                                       0.24, 0.25,  0.26, 0.30,  0.37, 0.405, 0.46,
                                       0.54, 0.58,  0.62, 0.64,  0.645};
 constexpr double kFig2Plateau = 1.22;  // subcritical value of the same figure (as read)
-constexpr double kReynoldsFullMn = 0.4, kReynoldsGoneMn = 0.5;  // MODEL.md 7.2
 
 // Figure 4 (REFERENCES 1.9): eta for a finite circular cylinder vs l/d, Re_n = 88,000.
 const std::vector<double> kEta4LD = {1,  2,  3,  5,  6,  7,  9,  10, 11, 13, 15, 17,
@@ -291,15 +290,22 @@ double crossflow_reynolds_ratio(double re_n) {
   return fig2_table()(std::log10(re_n)) / kFig2Plateau;
 }
 
-double crossflow_reynolds_weight(double mn) {
-  return 1.0 - smoothstep((mn - kReynoldsFullMn) / (kReynoldsGoneMn - kReynoldsFullMn));
+double crossflow_reynolds_weight(double mn, double fade_start_mn, double fade_end_mn) {
+  return 1.0 - smoothstep((mn - fade_start_mn) / (fade_end_mn - fade_start_mn));
 }
 
-double crossflow_drag_coefficient(double mn, double re_n) {
-  const double c = cdn_table()(mn);
-  const double w = crossflow_reynolds_weight(mn);
+namespace {
+// Figure-1 value c with the Reynolds ratio applied at weight w (MODEL.md 7.2-1).
+double apply_reynolds_effect(double c, double w, double re_n) {
   if (w <= 0.0) return c;
   return c * (1.0 - w * (1.0 - crossflow_reynolds_ratio(re_n)));
+}
+}  // namespace
+
+double crossflow_drag_coefficient(double mn, double re_n, double fade_start_mn,
+                                  double fade_end_mn) {
+  return apply_reynolds_effect(cdn_table()(mn),
+                               crossflow_reynolds_weight(mn, fade_start_mn, fade_end_mn), re_n);
 }
 
 double eta_figure4(double ld) { return eta4_table()(ld); }
@@ -372,6 +378,8 @@ AeroModel::AeroModel(const AeroGeometry& geom, const AeroOptions& options)
   const double D = g_.diameter, L = g_.length, Ln = g_.nose_length;
   if (!(D > 0 && L > 0 && Ln > 0 && Ln <= L))
     throw std::invalid_argument("AeroModel: need D > 0, L > 0, 0 < Ln <= L");
+  if (!(opt_.reynolds_fade_start_mn < opt_.reynolds_fade_end_mn))
+    throw std::invalid_argument("AeroModel: need reynolds_fade_start_mn < reynolds_fade_end_mn");
   const double R = 0.5 * D;
   const double S = kPi * R * R;
   d_.reference_area = S;
@@ -573,11 +581,11 @@ AeroBreakdown AeroModel::breakdown(double mach, double alpha_rad, double reynold
   b.eta = eta_(b.crossflow_mach);
   b.crossflow_reynolds = reynolds_L * (g_.diameter / g_.length) * sa;
   b.cdn_subcritical = crossflow_drag_coefficient(b.crossflow_mach);
+  b.cdn = b.cdn_subcritical;
   if (opt_.crossflow_reynolds_effect) {
-    b.reynolds_weight = crossflow_reynolds_weight(b.crossflow_mach);
-    b.cdn = crossflow_drag_coefficient(b.crossflow_mach, b.crossflow_reynolds);
-  } else {
-    b.cdn = b.cdn_subcritical;
+    b.reynolds_weight = crossflow_reynolds_weight(b.crossflow_mach, opt_.reynolds_fade_start_mn,
+                                                  opt_.reynolds_fade_end_mn);
+    b.cdn = apply_reynolds_effect(b.cdn_subcritical, b.reynolds_weight, b.crossflow_reynolds);
   }
   b.cn_viscous = b.eta * b.cdn * (d_.body_planform_area / S) * sa * sa;
   b.x_potential = d_.x_potential;

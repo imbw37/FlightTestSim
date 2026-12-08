@@ -92,7 +92,7 @@ struct AeroBreakdown {
   double crossflow_mach = 0, eta = 0, cdn = 0;
   double crossflow_reynolds = 0;  // Re_n = Re_L (D/L) sin(alpha)
   double cdn_subcritical = 0;     // figure 1 value (no Reynolds effect)
-  double reynolds_weight = 0;     // 1 for Mn <= 0.4, 0 for Mn >= 0.5 (MODEL.md 7.2)
+  double reynolds_weight = 0;     // w(Mn): 1 for Mn <= 0.4, 0 for Mn >= 0.6 (MODEL.md 7.2)
   double fin_cla_wing = 0;    // lift-curve slope of the exposed fin pair (wing alone) [1/rad]
   double fin_cna_total = 0;   // (K_W(B) + K_B(W)) * CLa_W * 2 A_f / S [1/rad]
   // centres of pressure from the nose tip [m]
@@ -128,10 +128,18 @@ struct AeroDerived {
 
 inline constexpr double kDefaultStaticTemperatureK = 216.65;  // see MODEL.md section 7
 
+// Mach fade of the crossflow Reynolds effect (MODEL.md 7.2-1, 7.2-5): full effect for
+// Mn <= start, none for Mn >= end, 3x^2 - 2x^3 in between. The end was 0.5 before 7.2-5.
+inline constexpr double kReynoldsFadeStartMn = 0.4;
+inline constexpr double kReynoldsFadeEndMn = 0.6;
+
 struct AeroOptions {
   // MODEL.md 7.2: Cdn depends on the crossflow Reynolds number (Jorgensen figure 2).
   // false reproduces section 2 as first specified (figure 1 only); kept for comparisons.
   bool crossflow_reynolds_effect = true;
+  // Fade limits in Mn (start < end). Changing them is for comparisons and sensitivity cases.
+  double reynolds_fade_start_mn = kReynoldsFadeStartMn;
+  double reynolds_fade_end_mn = kReynoldsFadeEndMn;
 };
 inline constexpr double kRadPerDeg = 3.14159265358979323846 / 180.0;  // tables use degrees
 
@@ -185,10 +193,14 @@ double reynolds_number(double density, double speed, double length, double tempe
 double crossflow_drag_coefficient(double crossflow_mach);  // Cdn, figure 1 table, PCHIP
 // Reynolds-dependent Cdn (MODEL.md 7.2): figure-1 value times
 // [1 - w(Mn) (1 - r(Re_n))], r = figure-2 band centre / figure-2 subcritical plateau,
-// w = 1 for Mn <= 0.4 falling smoothly to 0 at Mn = 0.5.
-double crossflow_drag_coefficient(double crossflow_mach, double crossflow_reynolds);
+// w = 1 for Mn <= fade_start falling smoothly to 0 at Mn = fade_end (default 0.4 -> 0.6).
+double crossflow_drag_coefficient(double crossflow_mach, double crossflow_reynolds,
+                                  double fade_start_mn = kReynoldsFadeStartMn,
+                                  double fade_end_mn = kReynoldsFadeEndMn);
 double crossflow_reynolds_ratio(double crossflow_reynolds);  // r(Re_n), figure 2
-double crossflow_reynolds_weight(double crossflow_mach);     // w(Mn)
+double crossflow_reynolds_weight(double crossflow_mach,      // w(Mn)
+                                 double fade_start_mn = kReynoldsFadeStartMn,
+                                 double fade_end_mn = kReynoldsFadeEndMn);
 double eta_figure4(double length_over_diameter);           // circular cylinder, PCHIP
 Pchip eta_curve(double length_over_diameter);              // eta(Mn) for this l/d (MODEL.md 7)
 double base_suction(double mach);  // -P_B (engine off), MODEL.md section 4.2
