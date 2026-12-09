@@ -14,3 +14,4 @@ experiments/atmosphere/msistest
 # 작업 도구 공간 (subagent-driven-development)
 .superpowers/
 build/
+build-app/
