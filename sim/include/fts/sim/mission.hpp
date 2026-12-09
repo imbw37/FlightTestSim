@@ -43,7 +43,9 @@ struct AscentSample {
 struct MissionEvent {
   double t = 0;  // [s] since lift-off
   // 이륙, 최대 동압, N단 정지·분리, 페어링 분리, N단 점화, 엔진 정지, 엔진 정지 (연료 소진),
-  // 관성 비행, 재점화, 위성 분리, 재진입
+  // 관성 비행, 재점화, 위성 분리, 비행 종료(궤도 미달), 재진입. The end of the flight is
+  // "위성 분리" when the orbit is reached (InsertionSummary::reached_orbit) and
+  // "비행 종료(궤도 미달)" otherwise.
   std::string label_ko;
 };
 
@@ -78,9 +80,10 @@ struct MissionResult {
 //     times prop / mdot + (stages - 1) x 2 s stage coast + 200 s coast allowance for a
 //     circular target), clamped; set to 1 when the ascent ends. Orbit: run_orbit's progress.
 //   sim_time: world time [s] (flight time during the ascent).
-//   mean_alt_km: orbit stage only, the insertion orbit's mean altitude a - 6,378,137 m; it is
-//     not updated during the orbit run (run_orbit's progress callback carries no state).
-//   f107: F10.7 of the solar cycle at sim_time.
+//   mean_alt_km: orbit stage only. The insertion orbit's mean altitude a - 6,378,137 m at the
+//     start, then the mean altitude of each completed daily mean (run_orbit's on_day).
+//   f107: ascent, the solar cycle's F10.7 at sim_time; orbit, F10.7 at the separation, then
+//     the daily mean's F10.7.
 struct MissionProgress {
   std::atomic<int> stage{0};
   std::atomic<double> fraction{0}, sim_time{0}, mean_alt_km{0}, f107{0};
@@ -90,9 +93,9 @@ struct MissionProgress {
 // missing data or an exception inside the computation fill error_ko (Korean) and return.
 // An ascent that does not reach orbit still returns a playable result: the orbit run starts
 // from the final ascent state and ends at once or at reentry ("재진입"). The final state is
-// the payload separation ("위성 분리"; the temporary guidance always finishes, also when the
-// vehicle falls back below 100 km), or ground contact before the last stage burns (checked
-// every 1,000 frames after 10 s of flight; no "위성 분리" event then).
+// the payload separation (the temporary guidance always finishes, also when the vehicle
+// falls back below 100 km), or ground contact before the last stage burns (checked every
+// 1,000 frames after 10 s of flight). Either is labelled "비행 종료(궤도 미달)".
 // The ascent is stepped here (Flight::step_frame) rather than with Flight::run() so that the
 // cancel flag and the progress are handled every 1,000 control frames (1 s of flight).
 MissionResult run_mission(const MissionInputs& in, const std::string& data_dir, MissionProgress& progress,

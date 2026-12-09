@@ -49,7 +49,8 @@ struct DayAccumulator {
 }  // namespace
 
 OrbitResult run_orbit(const OrbitScenario& sc, const GravityField& gravity,
-                      const Progress& progress, const std::atomic<bool>* cancel) {
+                      const Progress& progress, const std::atomic<bool>* cancel,
+                      const std::function<void(const DailyMean&)>& on_day) {
   validate(sc);
 
   const Ephemeris eph(sc.epoch);
@@ -88,6 +89,10 @@ OrbitResult run_orbit(const OrbitScenario& sc, const GravityField& gravity,
 
   DayAccumulator acc;
   int day = 1;
+  auto add_day = [&](const DailyMean& d) {
+    res.daily.push_back(d);
+    if (on_day) on_day(d);
+  };
   double t_prev = sc.t0;
   double raan_prev = rv_to_elements(sc.initial, c::GM_EARTH).raan;
   double raan_unw = raan_prev;
@@ -104,7 +109,7 @@ OrbitResult run_orbit(const OrbitScenario& sc, const GravityField& gravity,
             (el.a * (1 + el.e) - c::WGS84_A) / 1e3, el.a / 1e3, el.e, el.i / c::DEG,
             raan_unw / c::DEG, sc.solar.f107(t));
     if (t - sc.t0 >= day * c::DAY - 1e-6) {
-      res.daily.push_back(acc.mean(day));
+      add_day(acc.mean(day));
       acc = DayAccumulator{};
       ++day;
     }
@@ -132,7 +137,7 @@ OrbitResult run_orbit(const OrbitScenario& sc, const GravityField& gravity,
   }
   if (res.reentered && progress) progress((t - sc.t0) / t_span, t);
   if (!res.stats.stopped) res.end_time = t;
-  if (acc.w > 0) res.daily.push_back(acc.mean(day));
+  if (acc.w > 0) add_day(acc.mean(day));
   return res;
 }
 

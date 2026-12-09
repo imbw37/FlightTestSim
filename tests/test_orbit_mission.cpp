@@ -7,6 +7,7 @@
 #include <cstring>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "fts/constants.hpp"
 #include "fts/elements.hpp"
@@ -215,4 +216,28 @@ TEST_CASE("cancel stops run_orbit") {
   CHECK(r.cancelled);
   CHECK(r.end_time < sc.t0 + 365 * c::DAY);
   CHECK(!r.snapshots.empty());
+}
+
+TEST_CASE("daily-mean callback reports every daily mean") {
+  for (double days : {3.0, 2.5}) {  // 2.5: the partial last day is reported too
+    CAPTURE(days);
+    OrbitScenario sc = leo(400e3, 51.6, days);
+    sc.t0 = 1000;
+    std::vector<DailyMean> seen;
+    const OrbitResult r = run_orbit(sc, egm(), {}, nullptr, [&](const DailyMean& d) { seen.push_back(d); });
+    CHECK(r.daily.size() == 3);
+    REQUIRE(seen.size() == r.daily.size());
+    for (size_t i = 0; i < seen.size(); ++i) {
+      CAPTURE(i);
+      CHECK(seen[i].day == r.daily[i].day);
+      CHECK(seen[i].mean_alt_km == r.daily[i].mean_alt_km);
+      CHECK(seen[i].perigee_alt_km == r.daily[i].perigee_alt_km);
+      CHECK(seen[i].apogee_alt_km == r.daily[i].apogee_alt_km);
+      CHECK(seen[i].a_km == r.daily[i].a_km);
+      CHECK(seen[i].e == r.daily[i].e);
+      CHECK(seen[i].i_deg == r.daily[i].i_deg);
+      CHECK(seen[i].raan_deg == r.daily[i].raan_deg);
+      CHECK(seen[i].f107 == r.daily[i].f107);
+    }
+  }
 }

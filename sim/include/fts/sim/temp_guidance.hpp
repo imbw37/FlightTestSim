@@ -7,31 +7,49 @@
 // fts::c::GM_EARTH; the target radius is measured from the equatorial radius,
 // r_t = 6,378,137 m + h.
 //
+// The orbit plane is corrected in the last stage's burns. The D3 ascent fixes the plane at
+// the end of the atmospheric flight, about 3.5 deg below the target inclination for the
+// defaults (osculating 47.96 deg for A, 48.36 deg for B at last-stage ignition). The
+// horizontal part of the thrust is therefore aimed along the velocity-to-gain towards the
+// target-inclination azimuth at the current latitude (target_azimuth). The branch follows
+// the current motion, north- or southward, which continues the launch azimuth's northward
+// branch. Most of the turn happens in the first burn, where the speed is low and the latitude
+// is still far from the plane's northernmost point. Doing it only in the circularisation
+// burn, near that point, costs more than A and B carry: point-mass A 500 km ran dry at
+// 238 x 500 km, and B 400 km at -362 x 400 km.
+//
 // Circular target (altitude h):
-//   1. First burn: engine on, no steering (the D3 command keeps the inertial velocity
-//      direction). Cut off when the two-body apogee radius reaches r_t (or the orbit is
-//      unbound).
+//   1. First burn: engine on. Steer at the velocity's flight-path angle, with the horizontal
+//      component along the velocity-to-gain to the speed, at the current radius, of the
+//      ellipse from here to r_t, pointed along the target azimuth. Cut off when the two-body
+//      apogee radius reaches r_t (or the orbit is unbound).
 //   2. Coast: steer along the in-plane horizontal direction of motion, the unit vector in
 //      the orbit plane perpendicular to r.
 //   3. Re-ignite when the two-body time to apogee is at most half the burn time of the
 //      circularisation dv = sqrt(mu / r_a) - v_a (rocket equation, current mass), or at once
 //      if the vehicle is already past apogee.
-//   4. Circularisation burn: thrust in the orbit plane, pitched from the horizontal
-//      direction of motion by the angle whose radial acceleration makes the radius reach
-//      r_t with zero radial velocity at the predicted burnout (radial acceleration linear
-//      in time over the time-to-go, the radial channel of linear-tangent/PEG-style
-//      guidance; |sin(pitch)| <= 0.7). The direction is frozen for the last 4 s of
-//      predicted burn time. Cut off and finish when the two-body semi-major axis reaches
-//      r_t. Without the pitch (purely horizontal thrust) this cutoff leaves a burn that
-//      straddles apogee eccentric (Task 2 trial: 232 x 568 km for a 400 km target).
+//   4. Circularisation burn: the horizontal velocity-to-gain to sqrt(mu / r_t) along the
+//      target azimuth.
+//      - Pitch: from the horizontal by the angle whose radial acceleration makes the radius
+//        reach r_t with zero radial velocity at the predicted burnout. The radial
+//        acceleration is linear in time over the time-to-go T (the radial channel of
+//        linear-tangent/PEG-style guidance). Below T = 30 s it only nulls the radial
+//        velocity. |sin(pitch)| <= 0.7.
+//      - The direction is frozen for the last 4 s of predicted burn time.
+//      - Cut off and finish when the two-body semi-major axis reaches r_t. Without the
+//        pitch (purely horizontal thrust) this cutoff leaves a burn that straddles apogee
+//        eccentric (Task 2 trial: 232 x 568 km for a 400 km target).
 // Elliptical target (apogee h_a): step 1 with r_a = 6,378,137 m + h_a, then finish.
-// Always finishes: with no propellant left and the engine off it returns finished (Flight
-// also ends 1 s after depletion), an unbound orbit during the coast finishes at once, and a
-// failed ascent finishes when the vehicle falls back below 100 km above the equatorial
-// radius (d3 has no ground contact; the orbit run then ends as a reentry).
-// Steering directions lie in the orbit plane, so they stay near 90 deg from the command's
-// roll reference (close to the launch-plane normal) and cannot make it degenerate; a
-// direction that is not finite is not sent.
+// Always finishes:
+//   - with no propellant left and the engine off it returns finished (Flight also ends 1 s
+//     after depletion);
+//   - an unbound orbit during the coast finishes at once;
+//   - a failed ascent finishes when the vehicle falls back below 100 km above the
+//     equatorial radius (d3 has no ground contact; the orbit run then ends as a reentry).
+// Steering directions are horizontal-dominant and within a few tens of degrees of the
+// direction of motion. They stay far from the command's roll reference (close to the
+// launch-plane normal), so from_direction cannot degenerate. A direction that is not
+// finite is not sent.
 //
 // The returned function keeps its phase in its own state: use one per flight.
 #include "flight.hpp"  // d3::UpperStageGuidance, d3::VehicleSpec
@@ -40,5 +58,12 @@
 namespace fts::sim {
 
 d3::UpperStageGuidance make_temp_guidance(const MissionInputs& in, const d3::VehicleSpec& v);
+
+// Inertial azimuth [rad, from north towards east] of the horizontal direction at geocentric
+// latitude lat whose orbit has inclination incl: sin(az) = cos(incl) / cos(lat). ascending =
+// northward branch (az in [-pi/2, pi/2]); otherwise pi - az. When |lat| is beyond what the
+// inclination reaches (no solution), due east for incl < 90 deg and due west (-pi/2) for
+// incl > 90 deg, the azimuths nearest the target plane. Never NaN.
+double target_azimuth(double lat, double incl, bool ascending);
 
 }  // namespace fts::sim

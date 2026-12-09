@@ -30,6 +30,8 @@ constexpr double kSunStepAscent = 10.0;          // s
 constexpr double kSunStepOrbit = 3600.0;         // s
 constexpr long kFramesPerCheck = 1000;           // control frames between cancel / progress checks
 constexpr double kGroundCheckAfter = 10.0;       // s after lift-off
+constexpr const char* kSeparationLabel = "위성 분리";
+constexpr const char* kFailedEndLabel = "비행 종료(궤도 미달)";
 
 using Clock = std::chrono::steady_clock;
 double seconds_since(Clock::time_point t0) { return std::chrono::duration<double>(Clock::now() - t0).count(); }
@@ -88,7 +90,7 @@ std::string label_ko(const std::string& what) {
   if (what == "engine shutdown") return "엔진 정지";
   if (what == "engine shutdown (propellant depleted)") return "엔진 정지 (연료 소진)";
   if (what == "re-ignition") return "재점화";
-  if (what == "payload separation") return "위성 분리";
+  if (what == "payload separation") return kSeparationLabel;
   if (what.rfind("stage ", 0) == 0) {  // "stage N burnout and separation", "stage N ignition"
     const long n = std::strtol(what.c_str() + 6, nullptr, 10);
     if (what.find("separation") != std::string::npos) return std::to_string(n) + "단 정지·분리";
@@ -257,10 +259,18 @@ void run(const MissionInputs& in, const std::string& data_dir, MissionProgress& 
     return;
   }
   prog.fraction = 1.0;
-  // The orbit run starts from the final state. That is the payload separation ("위성 분리",
-  // the guidance always finishes), or, without that event, ground contact before the last
-  // stage (or Flight's t_max as a safety net).
   res.insertion = insertion_summary(in, sep.r, sep.v, t_sep);
+  // The orbit run starts from the final state: the payload separation (the guidance always
+  // finishes), or ground contact before the last stage (or Flight's t_max as a safety net),
+  // which have no separation event. The end of the flight is labelled "위성 분리" when the
+  // orbit is reached and "비행 종료(궤도 미달)" otherwise.
+  {
+    const std::string label = res.insertion.reached_orbit ? kSeparationLabel : kFailedEndLabel;
+    auto it = std::find_if(res.events.begin(), res.events.end(),
+                           [](const MissionEvent& e) { return e.label_ko == kSeparationLabel; });
+    if (it != res.events.end()) it->label_ko = label;
+    else res.events.push_back({t_sep, label});
+  }
 
   // ---- orbit
   OrbitScenario sc;
@@ -280,9 +290,12 @@ void run(const MissionInputs& in, const std::string& data_dir, MissionProgress& 
   const Progress on_progress = [&](double fraction, double t) {
     prog.sim_time = t;
     prog.fraction = std::clamp(fraction, 0.0, 1.0);
-    prog.f107 = in.solar.f107(t);
   };
-  res.orbit = run_orbit(sc, gravity, on_progress, &cancel);
+  const auto on_day = [&](const DailyMean& d) {
+    prog.mean_alt_km = d.mean_alt_km;
+    prog.f107 = d.f107;
+  };
+  res.orbit = run_orbit(sc, gravity, on_progress, &cancel, on_day);
   res.orbit_cpu_s = seconds_since(t_orbit);
   if (res.orbit.cancelled) res.cancelled = true;
   else prog.fraction = 1.0;

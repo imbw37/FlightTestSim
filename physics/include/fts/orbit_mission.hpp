@@ -55,7 +55,10 @@ struct OrbitResult {
 using Progress = std::function<void(double fraction, double t)>;
 
 // Throws std::invalid_argument if the scenario is out of range.
+// on_day (optional) is called with each daily mean as it is completed, the partial last day
+// included, in the order of OrbitResult::daily and with the same values (live progress).
 OrbitResult run_orbit(const OrbitScenario&, const GravityField&, const Progress& progress = {},
-                   const std::atomic<bool>* cancel = nullptr);
+                   const std::atomic<bool>* cancel = nullptr,
+                   const std::function<void(const DailyMean&)>& on_day = {});
 
 }  // namespace fts

@@ -97,6 +97,29 @@ PointMassResult fly_point_mass(d3::UpperStageGuidance g, const d3::StageSpec& st
 }
 }  // namespace
 
+TEST_CASE("target azimuth") {
+  const double d = c::DEG;
+  // sin(az) = cos(i) / cos(lat), ascending = northward branch
+  CHECK(target_azimuth(0.0, 51.6 * d, true) / d == doctest::Approx(38.4).epsilon(1e-12));
+  CHECK(target_azimuth(35.0 * d, 51.6 * d, true) / d == doctest::Approx(49.31292555).epsilon(1e-9));
+  CHECK(target_azimuth(35.0 * d, 51.6 * d, false) / d == doctest::Approx(180.0 - 49.31292555).epsilon(1e-9));
+  CHECK(target_azimuth(-35.0 * d, 51.6 * d, true) / d == doctest::Approx(49.31292555).epsilon(1e-9));
+  CHECK(target_azimuth(0.0, 98.0 * d, true) / d == doctest::Approx(-8.0).epsilon(1e-12));  // retrograde: north-west
+  // latitude beyond the inclination: no solution, due east (prograde) / due west (retrograde)
+  for (bool asc : {true, false}) {
+    CAPTURE(asc);
+    const double east = target_azimuth(55.0 * d, 51.6 * d, asc);
+    CHECK(std::isfinite(east));
+    CHECK(east / d == doctest::Approx(90.0));
+    CHECK(target_azimuth(-55.0 * d, 51.6 * d, asc) / d == doctest::Approx(90.0));
+    CHECK(target_azimuth(85.0 * d, 98.0 * d, asc) / d == doctest::Approx(-90.0));
+    // at the vertex (lat == i): due east, finite
+    const double vertex = target_azimuth(51.6 * d, 51.6 * d, asc);
+    CHECK(std::isfinite(vertex));
+    CHECK(vertex / d == doctest::Approx(90.0).epsilon(1e-6));
+  }
+}
+
 TEST_CASE("apogee cutoff") {
   MissionInputs in;  // circular 500 km
   auto g = make_temp_guidance(in, d3::rocket_a());
@@ -108,8 +131,10 @@ TEST_CASE("apogee cutoff") {
 
   const auto d1 = g(inputs(100.0, r, v_low, true));
   CHECK(d1.engine_on);
-  CHECK_FALSE(d1.steer);
   CHECK_FALSE(d1.finished);
+  REQUIRE(d1.steer);  // flight-path angle of the velocity (0 here), horizontal part aimed at 51.6 deg
+  const Vec3 u = normalized(d1.thrust_dir_eci);
+  CHECK(std::fabs(dot(u, normalized(r))) < 1e-12);
 
   const auto d2 = g(inputs(100.001, r, v_high, true));
   CHECK_FALSE(d2.engine_on);
@@ -172,6 +197,33 @@ TEST_CASE("elliptical target finishes at the apogee cutoff") {
   CHECK_FALSE(d.engine_on);
 }
 
+TEST_CASE("elliptical burn aims its horizontal component at the target azimuth") {
+  MissionInputs in;
+  in.kind = TargetKind::Elliptical;
+  in.perigee_km = 200;
+  in.apogee_km = 35786;
+  in.incl_deg = 51.6;
+  auto g = make_temp_guidance(in, d3::rocket_b());
+  // on the equator moving due east and climbing (inclination 0)
+  const Vec3 r{kReq + 200e3, 0, 0};
+  const Vec3 v{300, 7000, 0};
+  const auto d = g(inputs(400.0, r, v, true));
+  CHECK(d.engine_on);
+  REQUIRE(d.steer);
+  const Vec3 u = normalized(d.thrust_dir_eci);
+  const Vec3 up = normalized(r);
+  CHECK(dot(u, up) == doctest::Approx(dot(normalized(v), up)));  // flight-path angle of the velocity
+  const Vec3 h = normalized(u - dot(u, up) * up);
+  // velocity-to-gain: the GTO-ellipse speed at this radius along the 38.4 deg azimuth (north
+  // = +z, east = +y here) minus the horizontal velocity
+  const double ra = kReq + 35786e3, rr = norm(r);
+  const double vt = std::sqrt(kMu * (2.0 / rr - 2.0 / (rr + ra)));
+  const double az = 38.4 * c::DEG;
+  const Vec3 go = Vec3{0, vt * std::sin(az), vt * std::cos(az)} - Vec3{0, v.y, v.z};
+  CHECK(dot(h, normalized(go)) == doctest::Approx(1.0).epsilon(1e-12));
+  CHECK(h.z > 0.5);  // turns towards the 51.6 deg plane
+}
+
 TEST_CASE("no propellant and engine off finishes") {
   MissionInputs in;
   auto g = make_temp_guidance(in, d3::rocket_a());
@@ -229,8 +281,10 @@ TEST_CASE("point-mass flights reach near-circular target orbits") {
     CHECK(el.a >= r_t);                     // cut off at a >= r_t ...
     CHECK(res.a_before_finish < r_t);       // ... on the step where it was crossed
     const double peri = (el.a * (1 - el.e) - kReq) / 1e3, apo = (el.a * (1 + el.e) - kReq) / 1e3;
-    MESSAGE(k.name << ": " << peri << " x " << apo << " km, prop left " << res.prop << " kg, t " << res.t);
+    MESSAGE(k.name << ": " << peri << " x " << apo << " km, i " << el.i / c::DEG << " deg, prop left " << res.prop
+                   << " kg, t " << res.t);
     CHECK(std::fabs(peri - k.alt_km) < 20.0);
     CHECK(std::fabs(apo - k.alt_km) < 20.0);
+    CHECK(std::fabs(el.i / c::DEG - 51.6) <= 0.3);  // plane corrected in the circularisation burn
   }
 }

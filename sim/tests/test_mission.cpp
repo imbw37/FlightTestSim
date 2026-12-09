@@ -29,11 +29,13 @@ void check_default_mission(const MissionInputs& in, const MissionResult& r, cons
   MESSAGE((in.rocket == RocketId::A ? "A " : "B ") << in.payload_kg << " kg, target " << in.alt_km
                                                    << " km: perigee " << ins.perigee_km << " km, apogee "
                                                    << ins.apogee_km << " km, inclination " << ins.incl_deg
-                                                   << " deg, separation t " << ins.sep_time << " s, ascent "
-                                                   << r.ascent_cpu_s << " s, orbit " << r.orbit_cpu_s << " s");
+                                                   << " deg, separation t " << ins.sep_time << " s, propellant left "
+                                                   << r.ascent.back().prop_kg << " kg, ascent " << r.ascent_cpu_s
+                                                   << " s, orbit " << r.orbit_cpu_s << " s");
   CHECK(ins.reached_orbit);
   CHECK(ins.perigee_km > 120);
   CHECK(ins.target_met);
+  CHECK(std::fabs(ins.incl_deg - in.incl_deg) <= 0.3);  // plane corrected in the last stage's burns
 
   // ascent samples at 10 Hz, then one sample at separation. The d3 log takes the first frame
   // start at or after the previous row + 0.1 s; frames shortened to an event put the later
@@ -89,6 +91,11 @@ void check_default_mission(const MissionInputs& in, const MissionResult& r, cons
 
   CHECK(p.stage.load() == 3);
   CHECK(p.fraction.load() == doctest::Approx(1.0));
+  // live progress: the last daily mean
+  REQUIRE_FALSE(r.orbit.daily.empty());
+  CHECK(p.mean_alt_km.load() == r.orbit.daily.back().mean_alt_km);
+  CHECK(p.f107.load() == r.orbit.daily.back().f107);
+  CHECK_FALSE(has_event(r, "비행 종료(궤도 미달)"));
 }
 }  // namespace
 
@@ -139,6 +146,7 @@ TEST_CASE("vehicle that cannot lift off ends at ground contact") {
   CHECK(r.orbit.reentered);
   CHECK(r.orbit.snapshots.size() == 1);
   CHECK(has_event(r, "이륙"));
+  CHECK(has_event(r, "비행 종료(궤도 미달)"));
   CHECK(has_event(r, "재진입"));
   CHECK_FALSE(has_event(r, "위성 분리"));
   CHECK(p.stage.load() == 3);
@@ -214,6 +222,9 @@ TEST_SUITE("slow") {
     CHECK(r.orbit.cancelled);
     REQUIRE_FALSE(r.orbit.snapshots.empty());
     CHECK(r.orbit.end_time < r.insertion.sep_time + 365 * c::DAY);
+    // the partial day at the cancel is reported to the progress too
+    REQUIRE_FALSE(r.orbit.daily.empty());
+    CHECK(p.mean_alt_km.load() == r.orbit.daily.back().mean_alt_km);
     CHECK(has_event(r, "위성 분리"));
     REQUIRE_FALSE(r.sun_dir.empty());
     CHECK(r.sun_dir.back().first == doctest::Approx(r.orbit.end_time));
@@ -235,7 +246,8 @@ TEST_SUITE("slow") {
     CHECK_FALSE(r.insertion.target_met);
     CHECK(r.orbit.snapshots.size() >= 1);
     CHECK(r.orbit.reentered);
-    CHECK(has_event(r, "위성 분리"));
+    CHECK(has_event(r, "비행 종료(궤도 미달)"));  // the separation, labelled as a failed flight
+    CHECK_FALSE(has_event(r, "위성 분리"));
     CHECK(has_event(r, "재진입"));
     CHECK_FALSE(r.ascent.empty());
   }
