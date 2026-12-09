@@ -242,27 +242,30 @@ TEST_CASE("falling back below 100 km finishes") {
 }
 
 TEST_CASE("point-mass flights reach near-circular target orbits") {
-  // States at the last-stage ignition of the 6DOF ascents (default site and date, captured
-  // from d3::Flight at commit 8a859ba): A 300 kg at t = 157.1 s, B 5,000 kg at t = 362.6 s.
+  // States at the last-stage ignition of the 6DOF ascents (default site and date), captured
+  // from d3::Flight:
+  //   - launch-azimuth speed of Ruling 8 (A 2,013.6, B 2,230.9 m/s): small plane residual
+  //     (osculating i 51.53 / 51.49 deg);
+  //   - circular-speed launch azimuth (commit 8a859ba): about 3.6 deg plane error (i 47.96 /
+  //     48.36 deg), a stress case for the plane correction.
+  // A 300 kg at t = 157.1 s, B 5,000 kg at t = 362.6 s.
   struct Case {
     std::string name;
     d3::VehicleSpec v;
     double payload, alt_km, t, mass;
     Vec3 r, vel;
   };
+  const Vec3 a_r{5266325.766867, 137786.871859, 3757832.414080}, a_v{261.923563, 2106.798339, 2402.976741};
+  const Vec3 b_r{5074921.156610, 719423.153622, 4237922.351272}, b_v{-2293.032570, 4420.381943, 3081.970191};
+  const Vec3 a_r0{5270932.412490, 145802.009082, 3751428.732824}, a_v0{368.377288, 2289.013342, 2245.348789};
+  const Vec3 b_r0{5105515.858623, 768968.594295, 4193772.630427}, b_v0{-2087.776388, 4736.253473, 2781.427964};
   const Case cases[] = {
-      {"A 500 km", d3::rocket_a(), 300, 500, 157.123, 3280.0,
-       {5270932.412490, 145802.009082, 3751428.732824},
-       {368.377288, 2289.013342, 2245.348789}},
-      {"A 400 km", d3::rocket_a(), 300, 400, 157.123, 3280.0,
-       {5270932.412490, 145802.009082, 3751428.732824},
-       {368.377288, 2289.013342, 2245.348789}},
-      {"B 400 km", d3::rocket_b(), 5000, 400, 362.556, 11700.0,
-       {5105515.858623, 768968.594295, 4193772.630427},
-       {-2087.776388, 4736.253473, 2781.427964}},
-      {"B 600 km", d3::rocket_b(), 5000, 600, 362.556, 11700.0,
-       {5105515.858623, 768968.594295, 4193772.630427},
-       {-2087.776388, 4736.253473, 2781.427964}},
+      {"A 500 km", d3::rocket_a(), 300, 500, 157.123, 3280.0, a_r, a_v},
+      {"B 400 km", d3::rocket_b(), 5000, 400, 362.556, 11700.0, b_r, b_v},
+      {"A 500 km, 3.6 deg plane error", d3::rocket_a(), 300, 500, 157.123, 3280.0, a_r0, a_v0},
+      {"A 400 km, 3.6 deg plane error", d3::rocket_a(), 300, 400, 157.123, 3280.0, a_r0, a_v0},
+      {"B 400 km, 3.6 deg plane error", d3::rocket_b(), 5000, 400, 362.556, 11700.0, b_r0, b_v0},
+      {"B 600 km, 3.6 deg plane error", d3::rocket_b(), 5000, 600, 362.556, 11700.0, b_r0, b_v0},
   };
   for (const Case& k : cases) {
     CAPTURE(k.name);

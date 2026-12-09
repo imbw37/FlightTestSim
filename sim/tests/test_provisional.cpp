@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 #include <string>
@@ -34,6 +35,7 @@ TEST_CASE("provisional values match the plan table") {
   CHECK(a.ctl.rcs_zeta == doctest::Approx(0.7));
   CHECK(a.rcs.pitch_yaw[0] == 1e9);
   CHECK(a.rcs.roll[0] == 1e9);
+  CHECK(a.vehicle.target_speed == 2013.6);  // launch-azimuth speed (Ruling 8)
 
   in.rocket = RocketId::B;
   in.payload_kg = 5000;
@@ -42,6 +44,7 @@ TEST_CASE("provisional values match the plan table") {
   CHECK(b.gimbal.tau == doctest::Approx(0.0669).epsilon(1e-9));
   CHECK(b.gimbal.rate_max == doctest::Approx(18.93 * kDeg).epsilon(1e-9));
   CHECK(b.gimbal.angle_max == doctest::Approx(4.917 * kDeg).epsilon(1e-9));
+  CHECK(b.vehicle.target_speed == 2230.9);
 }
 
 TEST_CASE("payload and target flow into the config") {
@@ -53,7 +56,8 @@ TEST_CASE("payload and target flow into the config") {
   CHECK(c.vehicle.payload_mass == 400);
   CHECK(c.vehicle.target_altitude == doctest::Approx(600e3));
   CHECK(c.vehicle.target_inclination == doctest::Approx(98.0 * kDeg));
-  CHECK(c.vehicle.target_speed == doctest::Approx(std::sqrt(3.986004415e14 / (6378137.0 + 600e3))));
+  // the launch-azimuth speed is the provisional per-rocket constant, not the circular speed
+  CHECK(c.vehicle.target_speed == 2013.6);
   CHECK_FALSE(c.restart_test);
   CHECK(c.dist.gust_speed == 0);
   CHECK(c.dist.misalign_angle == 0);
@@ -85,6 +89,11 @@ TEST_CASE("world config carries site and date") {
 
 TEST_CASE("provisional table lists both rockets") {
   const auto& t = provisional_table();
-  CHECK(t.size() >= 5);
+  CHECK(t.size() >= 6);
   for (const auto& r : t) CHECK_FALSE(r.name.empty());
+  const bool has_azimuth_speed = std::any_of(t.begin(), t.end(), [](const ProvisionalValue& r) {
+    return r.name.find("방위각") != std::string::npos && r.a.find("2,013.6") != std::string::npos &&
+           r.b.find("2,230.9") != std::string::npos;
+  });
+  CHECK(has_azimuth_speed);
 }

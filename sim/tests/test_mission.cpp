@@ -160,7 +160,7 @@ TEST_SUITE("slow") {
     std::atomic<bool> cancel{false};
     const MissionResult r = run_mission(in, kData, p, cancel);
     check_default_mission(in, r, p);
-    CHECK(r.ascent.back().prop_kg > 0);
+    CHECK(r.ascent.back().prop_kg > 80);  // margin after the plane correction (101.7 kg)
   }
 
   TEST_CASE("mission B default reaches orbit") {
@@ -173,6 +173,7 @@ TEST_SUITE("slow") {
     std::atomic<bool> cancel{false};
     const MissionResult r = run_mission(in, kData, p, cancel);
     check_default_mission(in, r, p);
+    CHECK(r.ascent.back().prop_kg > 600);  // launch azimuth removes most of the plane error (803 kg)
     CHECK(has_event(r, "2단 정지·분리"));
     CHECK(has_event(r, "3단 점화"));
   }

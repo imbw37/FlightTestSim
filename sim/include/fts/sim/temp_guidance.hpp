@@ -7,16 +7,22 @@
 // fts::c::GM_EARTH; the target radius is measured from the equatorial radius,
 // r_t = 6,378,137 m + h.
 //
-// The orbit plane is corrected in the last stage's burns. The D3 ascent fixes the plane at
-// the end of the atmospheric flight, about 3.5 deg below the target inclination for the
-// defaults (osculating 47.96 deg for A, 48.36 deg for B at last-stage ignition). The
-// horizontal part of the thrust is therefore aimed along the velocity-to-gain towards the
-// target-inclination azimuth at the current latitude (target_azimuth). The branch follows
-// the current motion, north- or southward, which continues the launch azimuth's northward
-// branch. Most of the turn happens in the first burn, where the speed is low and the latitude
-// is still far from the plane's northernmost point. Doing it only in the circularisation
-// burn, near that point, costs more than A and B carry: point-mass A 500 km ran dry at
-// 238 x 500 km, and B 400 km at -362 x 400 km.
+// The orbit plane is corrected in two places.
+// - Launch: most of the error is removed by the provisional launch-azimuth speed
+//   (provisional.cpp, Ruling 8). The residual at last-stage ignition is A 51.53 deg and
+//   B 51.49 deg for a 51.6 deg target. With the circular speed in the azimuth formula it was
+//   47.96 / 48.36 deg.
+// - Last stage: the residual is removed in the last stage's burns. The horizontal part of
+//   the thrust is aimed along the velocity-to-gain towards the target-inclination azimuth at
+//   the current latitude (target_azimuth). The branch follows the current motion, north- or
+//   southward, which continues the launch azimuth's northward branch.
+//   - Most of the turn happens in the first burn, where the speed is low and the latitude is
+//     still far from the plane's northernmost point. In 6DOF this is not dearer than
+//     correcting in the circularisation burn alone: B 803 vs 790 kg left, A 101.7 vs
+//     101.6 kg.
+//   - It also copes with large errors (3.6 deg in the point-mass test). The circularisation
+//     burn alone cannot: near the northernmost point it needs a ~20 deg turn, and point-mass
+//     A 500 km ran dry at 238 x 500 km.
 //
 // Circular target (altitude h):
 //   1. First burn: engine on. Steer at the velocity's flight-path angle, with the horizontal
