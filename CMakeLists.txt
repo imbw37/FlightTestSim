@@ -19,6 +19,12 @@ add_subdirectory(tools)
 add_subdirectory(tests)
 
 option(FTS_BUILD_EXPERIMENTS "Build experiment programs under experiments/ (not part of CI)" OFF)
-if(FTS_BUILD_EXPERIMENTS)
+option(FTS_BUILD_APP "Build the demo prototype: d2/d3 libraries, fts_sim and the app" OFF)
+# Libraries fts_d2_aero / fts_d3_control are shared; experiment executables only with
+# FTS_BUILD_EXPERIMENTS (see experiments/rocket/*/CMakeLists.txt).
+if(FTS_BUILD_EXPERIMENTS OR FTS_BUILD_APP)
   add_subdirectory(experiments/rocket)
+endif()
+if(FTS_BUILD_APP)
+  add_subdirectory(sim)
 endif()
