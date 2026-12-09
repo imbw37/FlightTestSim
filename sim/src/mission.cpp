@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <initializer_list>
@@ -88,8 +89,8 @@ std::string label_ko(const std::string& what) {
   if (what == "engine shutdown (propellant depleted)") return "엔진 정지 (연료 소진)";
   if (what == "re-ignition") return "재점화";
   if (what == "payload separation") return "위성 분리";
-  int n = 0;
-  if (std::sscanf(what.c_str(), "stage %d", &n) == 1) {
+  if (what.rfind("stage ", 0) == 0) {  // "stage N burnout and separation", "stage N ignition"
+    const long n = std::strtol(what.c_str() + 6, nullptr, 10);
     if (what.find("separation") != std::string::npos) return std::to_string(n) + "단 정지·분리";
     if (what.find("ignition") != std::string::npos) return std::to_string(n) + "단 점화";
   }

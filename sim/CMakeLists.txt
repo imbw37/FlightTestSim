@@ -15,8 +15,9 @@ target_include_directories(fts_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(fts_sim PUBLIC cxx_std_20)
 target_link_libraries(fts_sim PUBLIC fts_d3_control fts_d2_aero fts_physics)
 
+find_package(Threads REQUIRED)  # the mission tests run run_mission on a std::thread
 add_executable(fts_sim_tests ${FTS_SIM_TEST_SOURCES})
-target_link_libraries(fts_sim_tests PRIVATE fts_sim doctest::doctest)
+target_link_libraries(fts_sim_tests PRIVATE fts_sim doctest::doctest Threads::Threads)
 target_compile_definitions(fts_sim_tests PRIVATE FTS_DATA_DIR="${PROJECT_SOURCE_DIR}/data")
 
 foreach(t fts_sim fts_sim_tests)
