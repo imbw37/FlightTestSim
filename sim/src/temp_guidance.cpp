@@ -13,6 +13,7 @@ constexpr double kEquatorialRadius = 6378137.0;  // m (target radii, Global Cons
 constexpr double kMaxSinPitch = 0.7;             // circularisation pitch limit (about 44 deg)
 constexpr double kHoldTime = 4.0;                // s of predicted burn time: freeze the direction
 constexpr double kIgniteFraction = 0.5;          // re-ignite at t_apogee - 0.5 * burn time
+constexpr double kFallBackAltitude = 100e3;      // m above the equatorial radius, while falling
 
 bool finite(const Vec3& a) { return std::isfinite(a.x) && std::isfinite(a.y) && std::isfinite(a.z); }
 
@@ -76,6 +77,9 @@ class TempGuidance {
     d3::UpperStageDecision d;
     if (phase_ == Phase::Done || (!s.engine_on && !(s.prop_left > 0))) return finish();
     const Kinematics k = kinematics(s.r, s.v);
+    // Falling back below 100 km: the ascent has failed (d3 has no ground contact). End the
+    // flight; the orbit run then treats it as a reentry.
+    if (k.v_r < 0 && k.r < kEquatorialRadius + kFallBackAltitude) return finish();
     if (phase_ == Phase::FirstBurn) {
       if (k.r_apo < r_target_) {
         d.engine_on = true;  // no steering: the D3 command keeps the inertial velocity direction

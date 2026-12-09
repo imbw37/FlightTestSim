@@ -179,6 +179,16 @@ TEST_CASE("no propellant and engine off finishes") {
   CHECK(d.finished);
 }
 
+TEST_CASE("falling back below 100 km finishes") {
+  MissionInputs in;
+  auto g = make_temp_guidance(in, d3::rocket_a());
+  const Vec3 r{kReq + 99e3, 0, 0};
+  CHECK(g(inputs(150.0, r, {200, 2500, 0}, true)).engine_on);  // still climbing: burn on
+  const auto d = g(inputs(400.0, r, {-200, 2500, 0}, true));   // falling back: ascent failed
+  CHECK(d.finished);
+  CHECK_FALSE(d.engine_on);
+}
+
 TEST_CASE("point-mass flights reach near-circular target orbits") {
   // States at the last-stage ignition of the 6DOF ascents (default site and date, captured
   // from d3::Flight at commit 8a859ba): A 300 kg at t = 157.1 s, B 5,000 kg at t = 362.6 s.

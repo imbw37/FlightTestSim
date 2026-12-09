@@ -26,7 +26,9 @@
 //      straddles apogee eccentric (Task 2 trial: 232 x 568 km for a 400 km target).
 // Elliptical target (apogee h_a): step 1 with r_a = 6,378,137 m + h_a, then finish.
 // Always finishes: with no propellant left and the engine off it returns finished (Flight
-// also ends 1 s after depletion), and an unbound orbit during the coast finishes at once.
+// also ends 1 s after depletion), an unbound orbit during the coast finishes at once, and a
+// failed ascent finishes when the vehicle falls back below 100 km above the equatorial
+// radius (d3 has no ground contact; the orbit run then ends as a reentry).
 // Steering directions lie in the orbit plane, so they stay near 90 deg from the command's
 // roll reference (close to the launch-plane normal) and cannot make it degenerate; a
 // direction that is not finite is not sent.
