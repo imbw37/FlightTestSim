@@ -9,7 +9,14 @@
 // (burnout, end of a coast or of the restart burn) is shortened to end exactly there.
 // Condition-based events (fairing separation, command phase changes) are handled at frame
 // boundaries.
+//
+// External upper-stage guidance (FlightConfig::upper_guidance, demo prototype): once the
+// last stage has been ignited, the hook is called at the start of every control frame and
+// decides engine on/off, an optional thrust direction and the end of the flight; the
+// built-in restart test is then not used. Without the hook the flight is unchanged.
 #include <array>
+#include <atomic>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -38,6 +45,23 @@ struct ThrusterLimits {
   std::array<double, kMaxStages> roll{}, pitch_yaw{};  // [N m] per stage (bottom stage of the configuration)
 };
 
+// Inputs of the external upper-stage guidance (true state at the start of a control frame).
+struct UpperStageInputs {
+  double t = 0;            // [s] since lift-off
+  Vec3 r, v;               // ECI position of the CG [m], velocity [m/s]
+  double mass = 0;         // vehicle mass [kg]
+  double prop_left = 0;    // propellant of the last stage [kg]
+  int stage = 0;           // stage index, 0 = stage 1 (always the last stage, n_stages() - 1)
+  bool engine_on = false;  // engine state before this decision
+};
+struct UpperStageDecision {
+  bool engine_on = true;  // ignored (engine stays off) when no propellant is left
+  bool steer = false;     // true: commanded body x axis along thrust_dir_eci (2 deg/s limit)
+  Vec3 thrust_dir_eci;    // need not be unit length
+  bool finished = false;  // end the flight now ("payload separation")
+};
+using UpperStageGuidance = std::function<UpperStageDecision(const UpperStageInputs&)>;
+
 struct FlightConfig {
   VehicleSpec vehicle;
   fts::d2::AeroOptions aero_options;  // plant
@@ -56,6 +80,13 @@ struct FlightConfig {
   double log_dt = 0.1;  // time-history rows; <= 0: none
   double t_max = 3000;
   double window = 3.0;  // seconds after separation / re-ignition with the 3 deg limit
+  // Empty: built-in schedule (restart test above). Set: called every control frame after the
+  // last stage's ignition; restart_test is ignored. The flight ends ("payload separation")
+  // when it returns finished, or 1 s after the engine stopped with the last stage empty.
+  UpperStageGuidance upper_guidance;
+  // Checked by run() every 1,000 frames (also before the first); when set, run() stops early
+  // and cancelled() is true.
+  const std::atomic<bool>* cancel = nullptr;
 };
 
 struct FlightEvent {
@@ -67,6 +98,8 @@ struct LogRow {
   double t, alt, speed_air, q_inf, mach, alpha, err, err_p, err_y, err_r, gp, gy, gp_cmd, gy_cmd;
   double mass, s_cg, it, thrust, c_aero, c_jet, idot_t, coriolis_ratio, rcs_x, rcs_y, rcs_z;
   double wn, kp, kd, m_alpha, m_delta, gust, phase, wx, wy, wz, heating, lambda_aero;
+  Vec3 r_eci, v_eci;   // playback: ECI position of the CG [m], velocity [m/s]
+  Quat q_body_to_eci;  // playback: attitude
 };
 
 struct FlightMetrics {
@@ -105,6 +138,7 @@ class Flight {
   Flight(const FlightConfig& cfg, const World& world);
 
   bool done() const { return done_; }
+  bool cancelled() const { return cancelled_; }  // run() stopped by FlightConfig::cancel
   void step_frame();
   void run();
   void finish();  // computes the metrics that need the whole flight
@@ -163,6 +197,8 @@ class Flight {
   void wind(double t, const Vec3& r, Vec3* w, Vec3* wdot) const;
   void record(const Diag& d);
   void event(const std::string& what);
+  bool restart_test_active() const { return cfg_.restart_test && !cfg_.upper_guidance; }
+  void guide();  // external upper-stage guidance, start of a frame (Seg::Guided)
 
   FlightConfig cfg_;
   const World* world_;
@@ -175,7 +211,7 @@ class Flight {
   const DistributedAero* aero_ctl_ = nullptr;
 
   // segment state
-  enum class Seg { Burn, Coast, RestartCoast, RestartBurn, Done };
+  enum class Seg { Burn, Coast, RestartCoast, RestartBurn, Guided, Done };
   Seg seg_ = Seg::Burn;
   bool engine_on_ = true, done_ = false;
   double seg_end_ = 0;          // coast / restart-burn end time
@@ -198,6 +234,8 @@ class Flight {
   bool stage1_separated_ = false;
   double last_cmd_t_ = 0;
   bool freeze_cmd_ = false;
+  bool cancelled_ = false;
+  double t_engine_off_ = 0;  // Seg::Guided: last engine stop
 };
 
 }  // namespace fts::d3

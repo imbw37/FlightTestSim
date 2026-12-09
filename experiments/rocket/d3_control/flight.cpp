@@ -65,13 +65,43 @@ Flight::Flight(const FlightConfig& cfg, const World& world)
   cmdgen_ = CommandGenerator(cfg_.cmd, world, az_.relative, y_.q);
   seg_ = Seg::Burn;
   engine_on_ = true;
-  prop_end_ = (v.n_stages() == 1 && cfg_.restart_test) ? v.stages[0].prop_mass * (1 - cfg_.restart_fraction) : 0.0;
+  prop_end_ = (v.n_stages() == 1 && restart_test_active()) ? v.stages[0].prop_mass * (1 - cfg_.restart_fraction) : 0.0;
+  if (v.n_stages() == 1 && cfg_.upper_guidance) seg_ = Seg::Guided;  // last stage burns from lift-off
   update_aero_models();
   rec_.reserve(800000);
   event("lift-off");
 }
 
 void Flight::event(const std::string& what) { events_.push_back({y_.t, what}); }
+
+void Flight::guide() {
+  const int k = conf_.bottom;
+  const UpperStageInputs in{y_.t, y_.r, y_.v, mass_.properties(conf_, y_.prop).mass, y_.prop[k], k, engine_on_};
+  const UpperStageDecision d = cfg_.upper_guidance(in);
+  if (d.finished) {
+    if (engine_on_) {
+      engine_on_ = false;
+      event("engine shutdown");
+    }
+    event("payload separation");
+    seg_ = Seg::Done;
+    done_ = true;
+    return;
+  }
+  const bool on = d.engine_on && y_.prop[k] > 0;
+  if (on && !engine_on_) {
+    engine_on_ = true;
+    windows_.push_back({y_.t, y_.t + cfg_.window});
+    event("re-ignition");
+    next_schedule_ = -1;
+  } else if (!on && engine_on_) {
+    engine_on_ = false;
+    t_engine_off_ = y_.t;
+    event("engine shutdown");
+    next_schedule_ = -1;
+  }
+  cmdgen_.set_external_direction(d.steer ? &d.thrust_dir_eci : nullptr);
+}
 
 void Flight::update_aero_models() {
   if (conf_.fairing) {
@@ -411,12 +441,19 @@ void Flight::record(const Diag& d) {
     L.wy = y_.w.y;
     L.wz = y_.w.z;
     L.heating = d.heating;
+    L.r_eci = y_.r;
+    L.v_eci = y_.v;
+    L.q_body_to_eci = y_.q;
     log_.push_back(L);
   }
 }
 
 void Flight::step_frame() {
   if (done_) return;
+  if (seg_ == Seg::Guided) {
+    guide();
+    if (done_) return;
+  }
   const VehicleSpec& v = cfg_.vehicle;
   // frame length, shortened to a known event time
   double len = cfg_.control_dt;
@@ -424,6 +461,10 @@ void Flight::step_frame() {
   double t_event = 1e300;
   if (seg_ == Seg::Burn) {
     t_event = y_.t + (y_.prop[conf_.bottom] - prop_end_) / mdot_now();
+  } else if (seg_ == Seg::Guided) {
+    // burnout of the last stage, or the end 1 s after the engine stopped with it empty
+    if (engine_on_) t_event = y_.t + y_.prop[conf_.bottom] / mdot_now();
+    else if (!(y_.prop[conf_.bottom] > 0)) t_event = t_engine_off_ + 1.0;
   } else {
     t_event = seg_end_;
   }
@@ -491,11 +532,12 @@ void Flight::step_frame() {
       case Seg::Coast:
         engine_on_ = true;
         seg_ = Seg::Burn;
-        prop_end_ = (conf_.bottom == last && cfg_.restart_test)
+        prop_end_ = (conf_.bottom == last && restart_test_active())
                         ? v.stages[conf_.bottom].prop_mass * (1.0 - cfg_.restart_fraction)
                         : 0.0;
         event("stage " + std::to_string(conf_.bottom + 1) + " ignition");
         next_schedule_ = -1;
+        if (conf_.bottom == last && cfg_.upper_guidance) seg_ = Seg::Guided;
         break;
       case Seg::RestartCoast:
         engine_on_ = true;
@@ -510,6 +552,19 @@ void Flight::step_frame() {
         engine_on_ = false;
         seg_ = Seg::Done;
         done_ = true;
+        break;
+      case Seg::Guided:
+        if (engine_on_) {  // last stage empty
+          y_.prop[conf_.bottom] = 0;
+          engine_on_ = false;
+          t_engine_off_ = y_.t;
+          event("engine shutdown (propellant depleted)");
+          next_schedule_ = -1;
+        } else {  // 1 s after the engine stopped with the last stage empty
+          event("payload separation");
+          seg_ = Seg::Done;
+          done_ = true;
+        }
         break;
       case Seg::Done:
         done_ = true;
@@ -532,7 +587,14 @@ void Flight::step_frame() {
 
 void Flight::run() {
   const auto t0 = std::chrono::steady_clock::now();
-  while (!done_) step_frame();
+  cancelled_ = false;
+  for (long n = 0; !done_; ++n) {
+    if (cfg_.cancel && n % 1000 == 0 && cfg_.cancel->load(std::memory_order_relaxed)) {
+      cancelled_ = true;
+      break;
+    }
+    step_frame();
+  }
   m_.cpu_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
   finish();
 }

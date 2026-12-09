@@ -50,6 +50,11 @@ void CommandGenerator::start_maneuver(double t) {
   q_hold_ = q_cmd_;
 }
 
+void CommandGenerator::set_external_direction(const Vec3* x_dir_eci) {
+  has_ext_ = x_dir_eci != nullptr && norm(*x_dir_eci) > 0;
+  if (has_ext_) ext_dir_ = *x_dir_eci;
+}
+
 void CommandGenerator::update(const World& world, const CommandInputs& in, double dt) {
   if (!(dt > 0)) return;
   const double th = world.earth_angle(in.t);
@@ -91,6 +96,7 @@ void CommandGenerator::update(const World& world, const CommandInputs& in, doubl
                 : q_hold_;
       break;
   }
+  if (has_ext_) raw = from_direction(ext_dir_);
   const Vec3 phi = rotation_vector(conj(q_cmd_) * raw);
   const double ang = norm(phi), step = p_.rate_limit * dt;
   Vec3 applied = phi;

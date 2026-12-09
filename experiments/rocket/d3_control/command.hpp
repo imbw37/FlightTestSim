@@ -51,6 +51,10 @@ class CommandGenerator {
   void update(const World& world, const CommandInputs& in, double dt);
   void start_maneuver(double t);  // last stage shut down: hold, then rotate
   void hold() { w_cmd_ = {0, 0, 0}; }  // keep the applied command, zero rate
+  // External steering (upper-stage guidance): while set, the raw target's body x axis is
+  // this ECI direction (copied; it need not be a unit vector), with the same roll reference
+  // and rate limit; the phase logic keeps running underneath. nullptr clears it.
+  void set_external_direction(const Vec3* x_dir_eci);
   const Quat& command() const { return q_cmd_; }
   const Vec3& rate() const { return w_cmd_; }  // ECI angular rate of the applied command
   CmdPhase phase() const { return phase_; }
@@ -67,6 +71,8 @@ class CommandGenerator {
   bool q_was_high_ = false;
   Quat q_cmd_, q_hold_;
   Vec3 w_cmd_;
+  bool has_ext_ = false;
+  Vec3 ext_dir_;
 };
 
 }  // namespace fts::d3
