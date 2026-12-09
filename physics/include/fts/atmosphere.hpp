@@ -16,6 +16,8 @@ struct SolarCycle {
   double ap = 15;
   // F10.7 at simulation time t [s]: 11 x 365.25-day period, 4-year rise, 7-year decline.
   double f107(double t) const;
+  // Cycle whose time 0 corresponds to time dt of this one; phase0 wrapped to [0,1).
+  SolarCycle shifted(double dt) const;
 };
 
 struct AtmosphereState {

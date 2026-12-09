@@ -49,7 +49,7 @@ struct DayAccumulator {
 }  // namespace
 
 OrbitResult run_orbit(const OrbitScenario& sc, const GravityField& gravity,
-                      const Progress& progress) {
+                      const Progress& progress, const std::atomic<bool>* cancel) {
   validate(sc);
 
   const Ephemeris eph(sc.epoch);
@@ -66,14 +66,15 @@ OrbitResult run_orbit(const OrbitScenario& sc, const GravityField& gravity,
     return ecef_to_geodetic(eci_to_ecef(s.r, eph.earth_rotation_angle(t))).h;
   };
 
-  res.snapshots.push_back({0.0, sc.initial});
-  if (geodetic_alt(0.0, sc.initial) < sc.reentry_altitude) {
+  res.snapshots.push_back({sc.t0, sc.initial});
+  if (geodetic_alt(sc.t0, sc.initial) < sc.reentry_altitude) {
     res.reentered = true;
-    res.end_time = 0;
+    res.end_time = sc.t0;
     return res;
   }
 
-  const double t_end = sc.max_days * c::DAY;
+  const double t_span = sc.max_days * c::DAY;
+  const double t_end = sc.t0 + t_span;
   const Deriv f = [&](double t, const double* p, double* dy) {
     const State6 s = state_of(p);
     const Vec3 a = model.accel(t, s);
@@ -87,7 +88,7 @@ OrbitResult run_orbit(const OrbitScenario& sc, const GravityField& gravity,
 
   DayAccumulator acc;
   int day = 1;
-  double t_prev = 0;
+  double t_prev = sc.t0;
   double raan_prev = rv_to_elements(sc.initial, c::GM_EARTH).raan;
   double raan_unw = raan_prev;
 
@@ -102,7 +103,7 @@ OrbitResult run_orbit(const OrbitScenario& sc, const GravityField& gravity,
     acc.add(dt, alt / 1e3, (el.a * (1 - el.e) - c::WGS84_A) / 1e3,
             (el.a * (1 + el.e) - c::WGS84_A) / 1e3, el.a / 1e3, el.e, el.i / c::DEG,
             raan_unw / c::DEG, sc.solar.f107(t));
-    if (t >= day * c::DAY - 1e-6) {
+    if (t - sc.t0 >= day * c::DAY - 1e-6) {
       res.daily.push_back(acc.mean(day));
       acc = DayAccumulator{};
       ++day;
@@ -112,19 +113,24 @@ OrbitResult run_orbit(const OrbitScenario& sc, const GravityField& gravity,
       res.end_time = t;
       return false;
     }
+    if (cancel && cancel->load(std::memory_order_relaxed)) {
+      res.cancelled = true;
+      res.end_time = t;
+      return false;
+    }
     return true;
   };
 
   double h = 30.0;
-  double t = 0;
+  double t = sc.t0;
   for (long k = 1; t < t_end; ++k) {
-    const double t1 = std::min(k * sc.snapshot_interval, t_end);
+    const double t1 = std::min(sc.t0 + k * sc.snapshot_interval, t_end);
     t = dop853_integrate(f, t, y, t1, sc.rtol, h, cb, res.stats);
     res.snapshots.push_back({t, state_of(y)});
     if (res.stats.stopped) break;
-    if (progress) progress(t / t_end, t);
+    if (progress) progress((t - sc.t0) / t_span, t);
   }
-  if (res.stats.stopped && progress) progress(t / t_end, t);
+  if (res.reentered && progress) progress((t - sc.t0) / t_span, t);
   if (!res.stats.stopped) res.end_time = t;
   if (acc.w > 0) res.daily.push_back(acc.mean(day));
   return res;
