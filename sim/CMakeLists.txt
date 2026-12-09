@@ -1,10 +1,12 @@
 # fts_sim: screen-independent computation of the demo prototype (plan 3).
 # Add sources to FTS_SIM_SOURCES and test files to FTS_SIM_TEST_SOURCES.
 set(FTS_SIM_SOURCES
-  src/provisional.cpp)
+  src/provisional.cpp
+  src/temp_guidance.cpp)
 set(FTS_SIM_TEST_SOURCES
   tests/test_main.cpp
-  tests/test_provisional.cpp)
+  tests/test_provisional.cpp
+  tests/test_temp_guidance.cpp)
 
 add_library(fts_sim STATIC ${FTS_SIM_SOURCES})
 target_include_directories(fts_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
