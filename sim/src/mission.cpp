@@ -40,41 +40,6 @@ bool finite_all(std::initializer_list<double> xs) {
   return std::all_of(xs.begin(), xs.end(), [](double x) { return std::isfinite(x); });
 }
 
-// Basic checks that keep the computation well defined (the screen's range checks are
-// separate). Empty: valid.
-std::string check_inputs(const MissionInputs& in) {
-  if (!finite_all({in.payload_kg, in.site_lat_deg, in.site_lon_deg, in.local_solar_hour, in.alt_km, in.perigee_km,
-                   in.apogee_km, in.incl_deg, in.drag_bc, in.srp_bc, in.orbit_days, in.solar.f_min,
-                   in.solar.f_max, in.solar.phase0, in.solar.ap}))
-    return "입력값에 숫자가 아닌 값이 있습니다.";
-  if (!(in.payload_kg > 0)) return "탑재 질량은 0보다 커야 합니다.";
-  if (!(std::fabs(in.site_lat_deg) < 90)) return "발사장 위도는 -90°와 90° 사이여야 합니다.";
-  const double lat = std::fabs(in.site_lat_deg);
-  if (in.incl_deg < lat || in.incl_deg > 180 - lat) {
-    char buf[256];
-    std::snprintf(buf, sizeof buf, "경사각 %.1f°는 위도 %.1f°에서 갈 수 없습니다 (갈 수 있는 범위: %.1f° ~ %.1f°).",
-                  in.incl_deg, in.site_lat_deg, lat, 180 - lat);
-    return buf;
-  }
-  try {
-    (void)day_of_year(in.month, in.day);
-  } catch (const std::exception&) {
-    return "날짜가 올바르지 않습니다.";
-  }
-  if (!(in.local_solar_hour >= 0 && in.local_solar_hour < 24)) return "지방 태양시는 0시 이상 24시 미만이어야 합니다.";
-  if (in.kind == TargetKind::Circular) {
-    if (!(in.alt_km > 0)) return "목표 고도는 0보다 커야 합니다.";
-  } else {
-    if (!(in.perigee_km > 0)) return "목표 근지점 고도는 0보다 커야 합니다.";
-    if (!(in.apogee_km >= in.perigee_km)) return "목표 원지점 고도는 근지점 고도보다 낮을 수 없습니다.";
-  }
-  if (!(in.drag_bc >= 0) || !(in.srp_bc >= 0)) return "위성의 항력·복사압 값은 0 이상이어야 합니다.";
-  if (!(in.orbit_days > 0 && in.orbit_days <= 7305)) return "계산 기간은 0일보다 길고 7,305일 이하여야 합니다.";
-  if (!(in.solar.f_min > 0 && in.solar.f_max >= in.solar.f_min && in.solar.ap >= 0))
-    return "태양활동 값이 올바르지 않습니다 (F10.7 최저 > 0, 최고 ≥ 최저, Ap ≥ 0).";
-  return {};
-}
-
 // Expected ascent duration for the progress fraction [s].
 double ascent_time_estimate(const d3::FlightConfig& cfg, TargetKind kind) {
   double t = 0;
@@ -213,9 +178,46 @@ void add_sun_directions(MissionResult& res, const Ephemeris& eph, double t_sep, 
   push(t_end);
 }
 
+}  // namespace
+
+std::string check_mission_inputs(const MissionInputs& in) {
+  if (!finite_all({in.payload_kg, in.site_lat_deg, in.site_lon_deg, in.local_solar_hour, in.alt_km, in.perigee_km,
+                   in.apogee_km, in.incl_deg, in.drag_bc, in.srp_bc, in.orbit_days, in.solar.f_min,
+                   in.solar.f_max, in.solar.phase0, in.solar.ap}))
+    return "입력값에 숫자가 아닌 값이 있습니다.";
+  if (!(in.payload_kg > 0)) return "탑재 질량은 0보다 커야 합니다.";
+  if (!(std::fabs(in.site_lat_deg) < 90)) return "발사장 위도는 -90°와 90° 사이여야 합니다.";
+  const double lat = std::fabs(in.site_lat_deg);
+  if (in.incl_deg < lat || in.incl_deg > 180 - lat) {
+    char buf[256];
+    std::snprintf(buf, sizeof buf, "경사각 %.1f°는 위도 %.1f°에서 갈 수 없습니다 (갈 수 있는 범위: %.1f° ~ %.1f°).",
+                  in.incl_deg, in.site_lat_deg, lat, 180 - lat);
+    return buf;
+  }
+  try {
+    (void)day_of_year(in.month, in.day);
+  } catch (const std::exception&) {
+    return "날짜가 올바르지 않습니다.";
+  }
+  if (!(in.local_solar_hour >= 0 && in.local_solar_hour < 24)) return "지방 태양시는 0시 이상 24시 미만이어야 합니다.";
+  if (in.kind == TargetKind::Circular) {
+    if (!(in.alt_km > 0)) return "목표 고도는 0보다 커야 합니다.";
+  } else {
+    if (!(in.perigee_km > 0)) return "목표 근지점 고도는 0보다 커야 합니다.";
+    if (!(in.apogee_km >= in.perigee_km)) return "목표 원지점 고도는 근지점 고도보다 낮을 수 없습니다.";
+  }
+  if (!(in.drag_bc >= 0) || !(in.srp_bc >= 0)) return "위성의 항력·복사압 값은 0 이상이어야 합니다.";
+  if (!(in.orbit_days > 0 && in.orbit_days <= 7305)) return "계산 기간은 0일보다 길고 7,305일 이하여야 합니다.";
+  if (!(in.solar.f_min > 0 && in.solar.f_max >= in.solar.f_min && in.solar.ap >= 0))
+    return "태양활동 값이 올바르지 않습니다 (F10.7 최저 > 0, 최고 ≥ 최저, Ap ≥ 0).";
+  return {};
+}
+
+namespace {
+
 void run(const MissionInputs& in, const std::string& data_dir, MissionProgress& prog, const std::atomic<bool>& cancel,
          MissionResult& res) {
-  res.error_ko = check_inputs(in);
+  res.error_ko = check_mission_inputs(in);
   if (!res.error_ko.empty()) return;
   const std::string gravity_file = data_dir + "/gravity/EGM2008_120.gfc";
   std::error_code ec;

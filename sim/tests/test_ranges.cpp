@@ -1,8 +1,14 @@
 #include <doctest/doctest.h>
 
+#include <atomic>
 #include <cmath>
+#include <limits>
+#include <optional>
+#include <string>
 
 #include "fts/constants.hpp"
+#include "fts/sim/mission.hpp"
+#include "fts/sim/ranges.hpp"
 #include "range_math.hpp"
 
 using namespace fts;
@@ -11,6 +17,23 @@ using namespace fts::sim;
 namespace {
 constexpr double kMu = c::GM_EARTH;
 constexpr double kReq = 6378137.0;
+const std::string kData = FTS_DATA_DIR;
+
+MissionInputs rocket_b(double payload_kg) {
+  MissionInputs in;
+  in.rocket = RocketId::B;
+  in.payload_kg = payload_kg;
+  in.alt_km = 400;
+  return in;
+}
+
+MissionInputs gto() {  // B 1,500 kg, 250 x 35,786 km (design 8.1 defaults for B with an ellipse)
+  MissionInputs in = rocket_b(1500);
+  in.kind = TargetKind::Elliptical;
+  in.perigee_km = 250;
+  in.apogee_km = 35786;
+  return in;
+}
 }  // namespace
 
 TEST_CASE("range model matches the Hohmann transfer") {
@@ -53,4 +76,246 @@ TEST_CASE("range model keeps the flight-path angle") {
         doctest::Approx(budget).epsilon(1e-6));
   CHECK(range_math::dv_raise_apogee(r, v, kReq + h + 1e3) + range_math::dv_circularize(r, v, kReq + h + 1e3) >
         budget);
+}
+
+TEST_CASE("finite first burn follows the rocket equation and two-body timing") {
+  // Circular orbit at 300 km: burning along v from the perigee raises the apogee, keeps the
+  // perigee, and uses propellant at the rocket equation's rate.
+  const double r1 = kReq + 300e3;
+  const Vec3 r{r1, 0, 0}, v{0, std::sqrt(kMu / r1), 0};
+  const range_math::Engine eng{80e3, 345 * c::G0};
+  const auto trace = range_math::first_burn(r, v, 8000, 2000, eng, kReq + 40000e3);
+  REQUIRE(trace.size() > 10);
+  const range_math::BurnSample& end = trace.back();
+  CHECK(end.mass >= 2000 - 1e-9);
+  CHECK(end.t == doctest::Approx((8000 - end.mass) / eng.mdot()).epsilon(1e-9));
+  CHECK(range_math::apogee_radius(end.r, end.v) >= kReq + 40000e3);
+  CHECK(range_math::perigee_radius(end.r, end.v) > r1 - 20e3);  // a short burn about the perigee
+  for (size_t i = 1; i < trace.size(); ++i) {
+    if (!(range_math::apogee_radius(trace[i].r, trace[i].v) > range_math::apogee_radius(trace[i - 1].r, trace[i - 1].v))) {
+      FAIL_CHECK("apogee not increasing at " << i);
+      break;
+    }
+  }
+  // two-body time to apogee: half a period from the perigee, 0 at the apogee
+  const Vec3 vp{0, 1.1 * std::sqrt(kMu / r1), 0};
+  const double a = 1.0 / (2.0 / r1 - dot(vp, vp) / kMu);
+  CHECK(range_math::time_to_apogee(r, vp) == doctest::Approx(c::PI * std::sqrt(a * a * a / kMu)).epsilon(1e-9));
+  const Vec3 va{0, 0.9 * std::sqrt(kMu / r1), 0};  // below circular speed: at the apogee
+  CHECK(range_math::time_to_apogee(r, va) == doctest::Approx(0.0).epsilon(1e-9));
+  // predicted separation: ignition time + burn time + coast + half the circularisation burn
+  const range_math::BurnSample s0{0, 8000, r, vp};
+  const double ra = range_math::apogee_radius(r, vp);
+  const double dv2 = std::sqrt(kMu / ra) - norm(cross(r, vp)) / ra;
+  CHECK(range_math::predicted_separation(100, s0, eng) ==
+        doctest::Approx(100 + range_math::time_to_apogee(r, vp) + 0.5 * 8000 * (1 - std::exp(-dv2 / eng.ve)) / eng.mdot()));
+}
+
+TEST_CASE("table covers defaults") {
+  const std::optional<TargetRange> a = circular_range(RocketId::A, 300);
+  REQUIRE(a);
+  MESSAGE("A 300 kg circular " << a->alt_min_km << " .. " << a->alt_max_km << " km");
+  CHECK_FALSE(a->empty());
+  CHECK(a->alt_min_km < 500);
+  CHECK(a->alt_max_km > 500);
+  CHECK(a->payload_min_kg == 100);
+  CHECK(a->payload_max_kg == 600);
+
+  const std::optional<TargetRange> b = circular_range(RocketId::B, 5000);
+  REQUIRE(b);
+  MESSAGE("B 5,000 kg circular " << b->alt_min_km << " .. " << b->alt_max_km << " km");
+  CHECK(b->alt_min_km < 400);
+  CHECK(b->alt_max_km > 400);
+  CHECK(b->payload_min_kg == 1000);
+  CHECK(b->payload_max_kg == 6000);
+
+  const std::optional<ApogeeRange> g = apogee_range(RocketId::B, 1500);
+  REQUIRE(g);
+  MESSAGE("B 1,500 kg apogee " << g->apo_min_km << " .. " << g->apo_max_km << " km");
+  CHECK(g->apo_min_km < 35786);
+  CHECK(g->apo_max_km > 35786);
+
+  // the defaults pass the whole check
+  CHECK(validate_inputs(MissionInputs{}) == "");
+  CHECK(validate_inputs(rocket_b(5000)) == "");
+  CHECK(validate_inputs(gto()) == "");
+}
+
+TEST_CASE("ranges interpolate linearly between grid payloads") {
+  for (RocketId id : {RocketId::A, RocketId::B}) {
+    const double step = id == RocketId::A ? 100 : 1000;
+    for (int k = 1; k < 6; ++k) {
+      const double p0 = step * k, p1 = step * (k + 1);
+      const auto c0 = circular_range(id, p0), c1 = circular_range(id, p1), cm = circular_range(id, 0.25 * p0 + 0.75 * p1);
+      const auto e0 = apogee_range(id, p0), e1 = apogee_range(id, p1), em = apogee_range(id, 0.25 * p0 + 0.75 * p1);
+      REQUIRE((c0 && c1 && cm && e0 && e1 && em));
+      CHECK(cm->alt_min_km == doctest::Approx(0.25 * c0->alt_min_km + 0.75 * c1->alt_min_km));
+      CHECK(cm->alt_max_km == doctest::Approx(0.25 * c0->alt_max_km + 0.75 * c1->alt_max_km));
+      CHECK(em->apo_min_km == doctest::Approx(0.25 * e0->apo_min_km + 0.75 * e1->apo_min_km));
+      CHECK(em->apo_max_km == doctest::Approx(0.25 * e0->apo_max_km + 0.75 * e1->apo_max_km));
+      // heavier payload: the last stage ignites lower and slower, with less dv
+      CHECK(c1->alt_min_km < c0->alt_min_km);
+      CHECK(e1->apo_max_km <= e0->apo_max_km);
+    }
+  }
+}
+
+TEST_CASE("validate rejects low target") {
+  MissionInputs in;  // A 300 kg
+  in.alt_km = 200;
+  const std::string why = validate_inputs(in);
+  MESSAGE(why);
+  CHECK_FALSE(why.empty());
+
+  const std::optional<TargetRange> a = circular_range(RocketId::A, 300);
+  REQUIRE(a);
+  in.alt_km = a->alt_max_km + 10;  // and above the range
+  CHECK_FALSE(validate_inputs(in).empty());
+  in.alt_km = a->alt_max_km - 10;
+  CHECK(validate_inputs(in).empty());
+
+  MissionInputs e = gto();
+  const std::optional<ApogeeRange> g = apogee_range(RocketId::B, 1500);
+  REQUIRE(g);
+  e.apogee_km = g->apo_min_km - 10;
+  e.perigee_km = 150;
+  CHECK_FALSE(validate_inputs(e).empty());
+  e.apogee_km = g->apo_max_km + 10;
+  CHECK_FALSE(validate_inputs(e).empty());
+}
+
+TEST_CASE("validate rejects inclination below latitude") {
+  MissionInputs in;
+  in.site_lat_deg = 35;
+  in.incl_deg = 30;
+  const std::string why = validate_inputs(in);
+  MESSAGE(why);
+  CHECK_FALSE(why.empty());
+  in.incl_deg = 151;  // above 180 - 35
+  CHECK_FALSE(validate_inputs(in).empty());
+}
+
+TEST_CASE("validate rejects payload outside grid") {
+  for (double p : {50.0, 99.0, 601.0, 700.0}) {
+    MissionInputs in;
+    in.payload_kg = p;
+    CAPTURE(p);
+    CHECK_FALSE(validate_inputs(in).empty());
+    CHECK_FALSE(circular_range(RocketId::A, p));
+    CHECK_FALSE(apogee_range(RocketId::A, p));
+  }
+  for (double p : {500.0, 999.0, 6001.0, 7000.0}) {
+    CAPTURE(p);
+    const std::string why = validate_inputs(rocket_b(p));
+    CHECK_FALSE(why.empty());
+    CHECK_FALSE(circular_range(RocketId::B, p));
+  }
+  MESSAGE(validate_inputs(rocket_b(7000)));
+  CHECK_FALSE(circular_range(RocketId::A, std::numeric_limits<double>::quiet_NaN()));
+  // grid ends are inside
+  CHECK(circular_range(RocketId::A, 100));
+  CHECK(circular_range(RocketId::A, 600));
+  CHECK(apogee_range(RocketId::B, 1000));
+  CHECK(apogee_range(RocketId::B, 6000));
+}
+
+TEST_CASE("validate rejects elliptical perigee rules") {
+  MissionInputs in = gto();
+  in.perigee_km = 140;  // below 150 km
+  const std::string low = validate_inputs(in);
+  MESSAGE(low);
+  CHECK_FALSE(low.empty());
+  in.perigee_km = 150;
+  CHECK(validate_inputs(in).empty());
+  in.perigee_km = in.apogee_km;  // perigee must be below the apogee
+  const std::string equal = validate_inputs(in);
+  MESSAGE(equal);
+  CHECK_FALSE(equal.empty());
+  in.perigee_km = in.apogee_km + 100;
+  CHECK_FALSE(validate_inputs(in).empty());
+}
+
+TEST_CASE("validate rejects empty ranges") {
+  // A 600 kg cannot reach a circular orbit with the temporary guidance (estimate).
+  const std::optional<TargetRange> heavy = circular_range(RocketId::A, 600);
+  REQUIRE(heavy);
+  CHECK(heavy->empty());
+  MissionInputs in;
+  in.payload_kg = 600;
+  in.alt_km = 300;
+  const std::string why = validate_inputs(in);
+  MESSAGE(why);
+  CHECK_FALSE(why.empty());
+
+  // A's last stage ignites near 100 km climbing at about 30 deg: an apogee-only cutoff leaves
+  // a sub-orbital perigee, so A has no elliptical target at any grid payload.
+  for (double p : {100.0, 300.0, 600.0}) {
+    CAPTURE(p);
+    const std::optional<ApogeeRange> e = apogee_range(RocketId::A, p);
+    REQUIRE(e);
+    CHECK(e->empty());
+  }
+  MissionInputs ell;
+  ell.kind = TargetKind::Elliptical;  // A 300 kg, 250 x 35,786 km
+  const std::string why_ell = validate_inputs(ell);
+  MESSAGE(why_ell);
+  CHECK_FALSE(why_ell.empty());
+}
+
+TEST_CASE("validate includes the basic mission checks") {
+  MissionInputs in;
+  in.month = 2;
+  in.day = 30;
+  CHECK_FALSE(validate_inputs(in).empty());
+  MissionInputs nan_alt;
+  nan_alt.alt_km = std::numeric_limits<double>::quiet_NaN();
+  CHECK_FALSE(validate_inputs(nan_alt).empty());
+  MissionInputs days;
+  days.orbit_days = 0;
+  CHECK_FALSE(validate_inputs(days).empty());
+}
+
+TEST_SUITE("slow") {
+  TEST_CASE("range edge flies") {
+    // A 300 kg, 10 km inside each limit of its circular range (6DOF, temporary guidance)
+    const std::optional<TargetRange> a = circular_range(RocketId::A, 300);
+    REQUIRE(a);
+    for (double alt : {a->alt_max_km - 10, a->alt_min_km + 10}) {
+      MissionInputs in;  // A 300 kg
+      in.alt_km = alt;
+      in.orbit_days = 1;
+      CAPTURE(alt);
+      REQUIRE(validate_inputs(in).empty());
+      MissionProgress p;
+      std::atomic<bool> cancel{false};
+      const MissionResult r = run_mission(in, kData, p, cancel);
+      REQUIRE(r.error_ko.empty());
+      const InsertionSummary& ins = r.insertion;
+      MESSAGE("A 300 kg, target " << in.alt_km << " km (range " << a->alt_min_km << " .. " << a->alt_max_km
+                                  << "): perigee " << ins.perigee_km << " km, apogee " << ins.apogee_km
+                                  << " km, inclination " << ins.incl_deg << " deg, propellant left "
+                                  << r.ascent.back().prop_kg << " kg, separation t " << ins.sep_time << " s");
+      CHECK(ins.reached_orbit);
+      CHECK(ins.target_met);
+    }
+  }
+
+  TEST_CASE("mission B GTO default reaches orbit") {
+    MissionInputs in = gto();
+    in.orbit_days = 1;
+    REQUIRE(validate_inputs(in).empty());
+    MissionProgress p;
+    std::atomic<bool> cancel{false};
+    const MissionResult r = run_mission(in, kData, p, cancel);
+    REQUIRE(r.error_ko.empty());
+    const InsertionSummary& ins = r.insertion;
+    MESSAGE("B 1,500 kg, 250 x 35,786 km: perigee " << ins.perigee_km << " km, apogee " << ins.apogee_km
+                                                    << " km, inclination " << ins.incl_deg
+                                                    << " deg, separation t " << ins.sep_time
+                                                    << " s, propellant left " << r.ascent.back().prop_kg << " kg");
+    CHECK(ins.reached_orbit);
+    CHECK(ins.target_met);
+    CHECK(std::fabs(ins.incl_deg - in.incl_deg) <= 0.3);
+    CHECK_FALSE(r.orbit.reentered);
+  }
 }

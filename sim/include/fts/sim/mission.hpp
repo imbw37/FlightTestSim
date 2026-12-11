@@ -89,6 +89,13 @@ struct MissionProgress {
   std::atomic<double> fraction{0}, sim_time{0}, mean_alt_km{0}, f107{0};
 };
 
+// Checks that keep the computation well defined: finite values, payload > 0, |latitude| < 90,
+// the inclination reachable from the latitude (|lat| <= i <= 180 - |lat|), a valid date, local
+// solar time in [0, 24), target altitudes > 0 (apogee >= perigee), satellite values >= 0,
+// solar values and orbit days. Empty: valid; otherwise the first problem in Korean.
+// run_mission applies it; validate_inputs (ranges.hpp) adds the temporary guidance's ranges.
+std::string check_mission_inputs(const MissionInputs& in);
+
 // Never throws. data_dir is the folder that holds gravity/EGM2008_120.gfc. Invalid inputs,
 // missing data or an exception inside the computation fill error_ko (Korean) and return.
 // An ascent that does not reach orbit still returns a playable result: the orbit run starts

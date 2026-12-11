@@ -11,10 +11,13 @@
 // on its first call (the ignition frame) and ends the flight. The ascent up to that point
 // does not depend on the target (fixed kick angle; the launch azimuth uses only the
 // inclination and the provisional azimuth speed), so one flight serves both target kinds.
+// The rules applied to that state are written into the table's comment (see write_header).
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <exception>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -30,10 +33,12 @@ using namespace fts::sim;
 namespace {
 
 constexpr double kReq = range_math::kEquatorialRadius;
-constexpr double kLowerMargin = 20e3;           // m above the apogee at last-stage ignition
-constexpr double kBudgetFraction = 0.9;         // of the last stage's dv_avail
-constexpr double kCircularCap = 50000e3;        // m, search limits
-constexpr double kApogeeCap = 100000e3;         // m
+constexpr double kLowerMargin = 20e3;        // m above the apogee at last-stage ignition (plan)
+constexpr double kBudgetFraction = 0.95;     // of the last stage's dv_avail (plan: 0.9, see header)
+constexpr double kSeparationLimit = 2700.0;  // s since lift-off: d3 FlightConfig::t_max 3,000 s - 10 %
+constexpr double kMinPerigee = 150e3;        // m, elliptical cutoff perigee (the inputs' perigee floor)
+constexpr double kCircularCap = 50000e3;     // m, search limits
+constexpr double kApogeeCap = 100000e3;      // m
 
 struct GridPoint {
   RocketId rocket;
@@ -44,7 +49,7 @@ struct Ignition {
   bool captured = false;
   double t = 0, mass = 0, prop = 0;
   Vec3 r, v;
-  bool fairing = false;  // still attached at ignition (counted in the mass)
+  bool fairing = false;  // still attached at ignition
 };
 
 Ignition fly_to_last_stage(const MissionInputs& in, const std::string& gravity_file) {
@@ -75,17 +80,21 @@ Ignition fly_to_last_stage(const MissionInputs& in, const std::string& gravity_f
 struct Row {
   GridPoint p;
   Ignition ig;
-  double dv_avail = 0;
-  double alt_min = 0, alt_max = 0, apo_min = 0, apo_max = 0;  // km
-  double h_dv_min = 0;  // km, smallest affordable circular altitude (diagnostic)
+  double m0 = 0;        // kg, ignition mass without a still-attached fairing
+  double dv_avail = 0;  // m/s
+  double dv_with_fairing = 0;
+  double apo0 = 0;                                            // km, apogee at ignition
+  double alt_min = 0, alt_max = 0, apo_min = 0, apo_max = 0;  // km, table values
+  double alt_max_fuel = 0, alt_max_time = 0, apo_min_perigee = 0;  // km, the limits behind them (NaN: none)
 };
 
 std::string with_commas(double x, int decimals = 0) {
+  if (!std::isfinite(x)) return std::isnan(x) ? "none" : "inf";
   char buf[64];
   std::snprintf(buf, sizeof buf, "%.*f", decimals, std::fabs(x));
   std::string s = buf;
   const size_t dot = s.find('.');
-  size_t end = dot == std::string::npos ? s.size() : dot;
+  const size_t end = dot == std::string::npos ? s.size() : dot;
   for (size_t i = end; i > 3; i -= 3) s.insert(i - 3, ",");
   return (x < 0 ? "-" : "") + s;
 }
@@ -97,6 +106,88 @@ std::string today_utc() {
   std::snprintf(buf, sizeof buf, "%04d-%02u-%02u", static_cast<int>(ymd.year()), static_cast<unsigned>(ymd.month()),
                 static_cast<unsigned>(ymd.day()));
   return buf;
+}
+
+const char* name(RocketId r) { return r == RocketId::A ? "A" : "B"; }
+
+Row measure(const GridPoint& p, const std::string& gravity_file) {
+  MissionInputs in;
+  in.rocket = p.rocket;
+  in.payload_kg = p.payload_kg;
+  Row row{p, fly_to_last_stage(in, gravity_file)};
+  const Ignition& ig = row.ig;
+  if (!ig.captured) throw std::runtime_error("the last stage did not ignite");
+  const d3::VehicleSpec vehicle = p.rocket == RocketId::A ? d3::rocket_a() : d3::rocket_b();
+  const d3::StageSpec& last = vehicle.stages.back();
+  const range_math::Engine eng{last.thrust_vac, last.isp_vac * c::G0};
+  row.m0 = ig.mass - (ig.fairing ? vehicle.fairing_mass : 0.0);
+  const double m_dry = row.m0 - ig.prop;
+  row.dv_avail = eng.ve * std::log(row.m0 / m_dry);
+  row.dv_with_fairing = eng.ve * std::log(ig.mass / (ig.mass - ig.prop));
+  const double budget = kBudgetFraction * row.dv_avail;
+  const double apo0 = range_math::apogee_radius(ig.r, ig.v) - kReq;
+  row.apo0 = apo0 / 1e3;
+
+  // circular: fuel and separation-time limits
+  const std::vector<range_math::BurnSample> burn =
+      range_math::first_burn(ig.r, ig.v, row.m0, m_dry, eng, kReq + kApogeeCap);
+  row.alt_max_fuel = range_math::max_circular_altitude(ig.r, ig.v, budget, kCircularCap) / 1e3;
+  row.alt_max_time = range_math::max_circular_altitude_by_time(burn, ig.t, eng, kSeparationLimit) / 1e3;
+  row.alt_min = (apo0 + kLowerMargin) / 1e3;
+  row.alt_max = std::min(row.alt_max_fuel, row.alt_max_time);  // NaN when either has none
+  if (std::isnan(row.alt_max)) row.alt_max = row.apo0;         // no circular target: below alt_min
+
+  // elliptical: fuel limit and the cutoff perigee
+  row.apo_max = range_math::max_apogee_altitude(ig.r, ig.v, budget, kApogeeCap) / 1e3;
+  row.apo_min_perigee = range_math::min_apogee_for_perigee(burn, kReq + kMinPerigee) / 1e3;
+  // perigee never reaches 150 km: no elliptical target, apo_min = apo_max + 1 km (empty)
+  const double perigee_bound = std::isnan(row.apo_min_perigee) ? row.apo_max + 1.0 : row.apo_min_perigee;
+  row.apo_min = std::max(row.alt_min, perigee_bound);
+  return row;
+}
+
+void write_header(std::FILE* f, const std::string& commit) {
+  const MissionInputs d;
+  std::fprintf(
+      f,
+      "// Target range table of the temporary guidance (design 6.1, plan Task 5).\n"
+      "// GENERATED by fts_make_ranges (sim/tools/make_ranges.cpp); do not edit by hand.\n"
+      "//\n"
+      "// Provenance\n"
+      "//   Measured %s (UTC) on commit %s: its temporary guidance (sim/src/temp_guidance.cpp) and\n"
+      "//   launch-azimuth speed (A 2,013.6 / B 2,230.9 m/s, sim/src/provisional.cpp); provisional\n"
+      "//   control values from D3 commit af8f9f1 (plan Global Constraints). No disturbances.\n"
+      "//   Default launch conditions: %.1f deg N, %.1f deg E, %d/%d (month/day), local solar time\n"
+      "//   %.2f h, target inclination %.1f deg, F10.7 %.0f..%.0f, Ap %.0f. At other sites and\n"
+      "//   inclinations the ranges are approximate (design 6.1).\n"
+      "// Method\n"
+      "//   One 6DOF flight per grid payload up to the last stage's first ignition, giving (r0, v0)\n"
+      "//   and the stack mass. m0 = that mass without the fairing when it is still attached (A: it\n"
+      "//   separates 6.6 s into the burn; counting it understates dv_avail by ~530 m/s, 10 %%).\n"
+      "//   dv_avail = Isp_vac g0 ln(m0 / (m0 - m_prop_last)). Models (sim/tools/range_math.hpp):\n"
+      "//   - impulsive: dv1(h) = speed change along v0 (flight-path angle kept) putting the apogee at\n"
+      "//     6,378,137 m + h (bisection on the speed); dv2(h) = from that apogee speed to the circular\n"
+      "//     speed there;\n"
+      "//   - finite first burn: point mass, thrust along v, from the ignition state (separation time\n"
+      "//     and cutoff perigee; within 2 s and 0.5 km of the 6DOF flights checked).\n"
+      "// Margin rules\n"
+      "//   alt_min = two-body apogee altitude at ignition + %.0f km.\n"
+      "//   alt_max = min(largest h with dv1 + dv2 <= %.2f dv_avail (scan + bisection, cap %s km),\n"
+      "//                 largest h whose predicted separation is <= %s s (d3 t_max 3,000 s)).\n"
+      "//             No circular target: alt_max = the apogee at ignition (below alt_min).\n"
+      "//   apo_min = max(alt_min, smallest apogee whose first-burn cutoff has perigee >= %.0f km).\n"
+      "//             Never reached (the burn ends still climbing, e.g. A): apo_max + 1 km (empty).\n"
+      "//   apo_max = largest h_a with dv1 <= %.2f dv_avail (bisection, cap %s km).\n"
+      "//   Plan Task 5 had 0.90 and no time or perigee rule. With 0.90 the default A 300 kg / 500 km\n"
+      "//   (0.904 dv_avail) is outside; 6DOF flights at the %.2f edges keep ~5.5 %% of dv_avail\n"
+      "//   (A 300 kg 905 km: 57 kg left; B 5,000 kg 1,008 km: 224 kg left, separation 2,720 s).\n"
+      "//   Between grid payloads all four values are interpolated linearly; a range is empty when\n"
+      "//   its minimum exceeds its maximum.\n"
+      "// Columns: rocket, payload [kg], alt_min, alt_max, apo_min, apo_max [km]\n",
+      today_utc().c_str(), commit.c_str(), d.site_lat_deg, d.site_lon_deg, d.month, d.day, d.local_solar_hour,
+      d.incl_deg, d.solar.f_min, d.solar.f_max, d.solar.ap, kLowerMargin / 1e3, kBudgetFraction,
+      with_commas(kCircularCap / 1e3).c_str(), with_commas(kSeparationLimit).c_str(), kMinPerigee / 1e3, kBudgetFraction,
+      with_commas(kApogeeCap / 1e3).c_str(), kBudgetFraction);
 }
 
 }  // namespace
@@ -115,50 +206,24 @@ int main(int argc, char** argv) {
   for (int k = 1; k <= 6; ++k) grid.push_back({RocketId::A, 100.0 * k});
   for (int k = 1; k <= 6; ++k) grid.push_back({RocketId::B, 1000.0 * k});
 
-  const MissionInputs defaults;
   std::vector<Row> rows;
-  try {
-    for (const GridPoint& p : grid) {
-      MissionInputs in;
-      in.rocket = p.rocket;
-      in.payload_kg = p.payload_kg;
-      const auto t0 = std::chrono::steady_clock::now();
-      Row row{p, fly_to_last_stage(in, gravity_file)};
-      const double cpu = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-      const Ignition& ig = row.ig;
-      if (!ig.captured) {
-        std::fprintf(stderr, "%s %.0f kg: the last stage did not ignite\n", p.rocket == RocketId::A ? "A" : "B",
-                     p.payload_kg);
-        return 1;
-      }
-      const d3::StageSpec last = (p.rocket == RocketId::A ? d3::rocket_a() : d3::rocket_b()).stages.back();
-      row.dv_avail = last.isp_vac * c::G0 * std::log(ig.mass / (ig.mass - ig.prop));
-      const double budget = kBudgetFraction * row.dv_avail;
-      const double apo0 = range_math::apogee_radius(ig.r, ig.v) - kReq;
-      row.alt_min = row.apo_min = (apo0 + kLowerMargin) / 1e3;
-      row.alt_max = range_math::max_circular_altitude(ig.r, ig.v, budget, kCircularCap) / 1e3;
-      row.apo_max = range_math::max_apogee_altitude(ig.r, ig.v, budget, kApogeeCap) / 1e3;
-      row.h_dv_min = range_math::min_circular_altitude(ig.r, ig.v, budget, kCircularCap) / 1e3;
-      if (!std::isfinite(row.alt_max) || !std::isfinite(row.apo_max)) {
-        std::fprintf(stderr, "%s %.0f kg: no affordable target (circular %.1f, apogee %.1f km)\n",
-                     p.rocket == RocketId::A ? "A" : "B", p.payload_kg, row.alt_max, row.apo_max);
-        return 1;
-      }
-      const Elements el = rv_to_elements({ig.r, ig.v}, c::GM_EARTH);
-      std::printf(
-          "%s %5.0f kg: ignition t %.1f s, alt %.1f km, speed %.1f m/s, gamma %.2f deg, i %.3f deg, apogee %.1f km, "
-          "m0 %.1f kg (fairing %s), prop %.1f kg, dv_avail %.1f m/s -> circular %.1f..%.1f km (dv-feasible from "
-          "%.1f), apogee %.1f..%.1f km [%.1f s]\n",
-          p.rocket == RocketId::A ? "A" : "B", p.payload_kg, ig.t, (norm(ig.r) - kReq) / 1e3, norm(ig.v),
-          std::asin(dot(ig.r, ig.v) / (norm(ig.r) * norm(ig.v))) / c::DEG, el.i / c::DEG, apo0 / 1e3, ig.mass,
-          ig.fairing ? "on" : "off", ig.prop, row.dv_avail, row.alt_min, row.alt_max, row.h_dv_min, row.apo_min,
-          row.apo_max, cpu);
-      std::fflush(stdout);
-      rows.push_back(row);
+  for (const GridPoint& p : grid) {
+    const auto t0 = std::chrono::steady_clock::now();
+    try {
+      rows.push_back(measure(p, gravity_file));
+    } catch (const std::exception& e) {
+      std::fprintf(stderr, "%s %.0f kg: %s\n", name(p.rocket), p.payload_kg, e.what());
+      return 1;
     }
-  } catch (const std::exception& e) {
-    std::fprintf(stderr, "error: %s\n", e.what());
-    return 1;
+    const double cpu = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    const Row& r = rows.back();
+    std::printf(
+        "%s %5.0f kg: ignition t %.1f s, apogee %.1f km, m0 %.1f kg (fairing %s), dv_avail %.1f m/s (with fairing "
+        "%.1f) -> circular %.1f..%.1f km (fuel %s, time %s), apogee %.1f..%.1f km (perigee rule %s) [%.1f s]\n",
+        name(p.rocket), p.payload_kg, r.ig.t, r.apo0, r.m0, r.ig.fairing ? "on" : "off", r.dv_avail, r.dv_with_fairing,
+        r.alt_min, r.alt_max, with_commas(r.alt_max_fuel, 1).c_str(), with_commas(r.alt_max_time, 1).c_str(), r.apo_min,
+        r.apo_max, with_commas(r.apo_min_perigee, 1).c_str(), cpu);
+    std::fflush(stdout);
   }
 
   std::FILE* f = std::fopen(out_path.c_str(), "w");
@@ -166,42 +231,20 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "cannot write %s\n", out_path.c_str());
     return 1;
   }
-  std::fprintf(f,
-               "// Target range table of the temporary guidance (design 6.1, plan Task 5).\n"
-               "// GENERATED by fts_make_ranges (sim/tools/make_ranges.cpp); do not edit by hand.\n"
-               "//\n"
-               "// Provenance\n"
-               "//   measured %s (UTC) on commit %s: its temporary guidance (sim/src/temp_guidance.cpp) and\n"
-               "//   launch-azimuth speed (A 2,013.6 / B 2,230.9 m/s, sim/src/provisional.cpp); provisional\n"
-               "//   control values from D3 commit af8f9f1 (plan Global Constraints). No disturbances.\n"
-               "//   Default launch conditions: %.1f deg N, %.1f deg E, %d/%d (month/day), local solar time\n"
-               "//   %.2f h, target inclination %.1f deg, F10.7 %.0f..%.0f, Ap %.0f. Other sites and\n"
-               "//   inclinations: the ranges are approximate (design 6.1).\n"
-               "// Method: one 6DOF flight per grid payload up to the last stage's first ignition; from that\n"
-               "//   state (r0, v0, stack mass m0) and dv_avail = Isp_vac g0 ln(m0 / (m0 - m_prop_last)), with an\n"
-               "//   impulsive two-body model (sim/tools/range_math.hpp):\n"
-               "//   - alt_min = apo_min = two-body apogee altitude at ignition + %.0f km;\n"
-               "//   - alt_max: largest h with dv1(h) + dv2(h) <= %.1f dv_avail (scan + bisection, cap %s km);\n"
-               "//   - apo_max: largest h_a with dv1(h_a) <= %.1f dv_avail (bisection, cap %s km);\n"
-               "//   - dv1(h): speed change along v0 (flight-path angle kept) that puts the apogee at\n"
-               "//     6,378,137 m + h (bisection on the speed); dv2(h): from that apogee speed to the\n"
-               "//     circular speed there. Between grid payloads the ranges are interpolated linearly.\n"
-               "//   m0 includes the fairing when it is still attached at ignition (column comment).\n"
-               "// Columns: rocket, payload [kg], alt_min, alt_max, apo_min, apo_max [km]\n",
-               today_utc().c_str(), commit.c_str(), defaults.site_lat_deg, defaults.site_lon_deg, defaults.month,
-               defaults.day, defaults.local_solar_hour, defaults.incl_deg, defaults.solar.f_min, defaults.solar.f_max,
-               defaults.solar.ap, kLowerMargin / 1e3, kBudgetFraction, with_commas(kCircularCap / 1e3).c_str(),
-               kBudgetFraction, with_commas(kApogeeCap / 1e3).c_str());
+  write_header(f, commit);
   for (const Row& r : rows) {
     const Ignition& ig = r.ig;
+    const Elements el = rv_to_elements({ig.r, ig.v}, c::GM_EARTH);
     std::fprintf(f,
-                 "{RocketId::%s, %.0f, %.1f, %.1f, %.1f, %.1f},  // ignition t %.1f s, %.1f km, %s m/s, gamma %.2f deg; "
-                 "m0 %s kg (fairing %s), prop %s kg, dv_avail %s m/s; affordable circular from %.1f km\n",
-                 r.p.rocket == RocketId::A ? "A" : "B", r.p.payload_kg, r.alt_min, r.alt_max, r.apo_min, r.apo_max,
-                 ig.t, (norm(ig.r) - kReq) / 1e3, with_commas(norm(ig.v), 1).c_str(),
-                 std::asin(dot(ig.r, ig.v) / (norm(ig.r) * norm(ig.v))) / c::DEG, with_commas(ig.mass, 1).c_str(),
-                 ig.fairing ? "on" : "off", with_commas(ig.prop, 1).c_str(), with_commas(r.dv_avail, 1).c_str(),
-                 r.h_dv_min);
+                 "{RocketId::%s, %.0f, %.1f, %.1f, %.1f, %.1f},  // ignition t %.1f s, %.1f km, %s m/s, gamma %.2f deg, "
+                 "i %.2f deg, apogee %.1f km; m0 %s kg (fairing %s at ignition), dv_avail %s m/s; circular limits: "
+                 "fuel %s, time %s km; elliptical perigee rule %s km\n",
+                 name(r.p.rocket), r.p.payload_kg, r.alt_min, r.alt_max, r.apo_min, r.apo_max, ig.t,
+                 (norm(ig.r) - kReq) / 1e3, with_commas(norm(ig.v), 1).c_str(),
+                 std::asin(dot(ig.r, ig.v) / (norm(ig.r) * norm(ig.v))) / c::DEG, el.i / c::DEG, r.apo0,
+                 with_commas(r.m0, 1).c_str(), ig.fairing ? "on" : "off", with_commas(r.dv_avail, 1).c_str(),
+                 with_commas(r.alt_max_fuel, 1).c_str(), with_commas(r.alt_max_time, 1).c_str(),
+                 with_commas(r.apo_min_perigee, 1).c_str());
   }
   std::fclose(f);
   std::printf("wrote %s\n", out_path.c_str());
