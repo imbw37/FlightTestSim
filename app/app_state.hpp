@@ -11,10 +11,21 @@
 #include <vector>
 
 #include "fts/sim/mission.hpp"
+#include "fts/sim/playback.hpp"
+#include "scene.hpp"
 
 namespace fts::app {
 
 enum class Screen { Setup, Progress, Playback };
+
+// The playback screen (ui_playback.cpp), set up from AppState::result on its first frame.
+struct PlaybackState {
+  bool ready = false;
+  sim::PlaybackClock clock;
+  std::vector<sim::TimeMark> marks;  // on the time bar
+  SceneData scene;
+  SceneView view;
+};
 
 // One mission computation on one std::jthread (physics, NRLMSISE-00 included, runs only there).
 class MissionRunner {
@@ -59,6 +70,7 @@ struct AppState {
   bool ask_partial = false;     // orbit run cancelled: ask 지금까지 결과로 재생 / 설정으로
   sim::MissionResult result;    // the finished (or cancelled-in-orbit) mission
   std::string run_error;        // error of the last run, shown on the setup screen
+  PlaybackState playback;       // reset with the result
 };
 
 // Starts the mission with the current inputs on the worker and shows the progress screen.
@@ -71,8 +83,11 @@ void update(AppState& app);
 void play_partial(AppState& app);
 void back_to_setup(AppState& app);
 
-// Screens (ui_setup.cpp, ui_progress.cpp). `top` is the banner height [px].
+// Screens (ui_setup.cpp, ui_progress.cpp, ui_playback.cpp). `top` is the banner height [px].
 void draw_setup(AppState& app, float top);
 void draw_progress(AppState& app, float top);
+void draw_playback(AppState& app, float top);
+// Auto-demo: the playback paused at world time t with camera `camera` in its default view.
+void playback_show(AppState& app, double t, SceneCamera camera);
 
 }  // namespace fts::app

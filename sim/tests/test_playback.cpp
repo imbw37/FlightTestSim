@@ -324,6 +324,7 @@ TEST_CASE("ascent pose interpolates between samples") {
     a.r = r0 + v0 * a.t + 0.5 * a.t * a.t * acc;
     a.v = v0 + a.t * acc;
     a.stage = i < 6 ? 0 : 1;
+    a.prop_kg = static_cast<float>(i < 6 ? 1000 - 100 * i : 2000 - 100 * i);
     samples.push_back(a);
   }
   samples[1].q = {1, 0, 0, 0};
@@ -336,6 +337,8 @@ TEST_CASE("ascent pose interpolates between samples") {
   }
   CHECK(ascent_pose_at(samples, 0.55).stage == 0);
   CHECK(ascent_pose_at(samples, 0.65).stage == 1);
+  CHECK(ascent_pose_at(samples, 0.25).prop_kg == doctest::Approx(750.0));  // linear within a stage
+  CHECK(ascent_pose_at(samples, 0.55).prop_kg == doctest::Approx(500.0));  // the earlier sample's at a separation
   CHECK(distance(ascent_pose_at(samples, -1).r, samples.front().r) == 0.0);
   CHECK(distance(ascent_pose_at(samples, 5).r, samples.back().r) == 0.0);
 

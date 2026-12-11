@@ -129,7 +129,7 @@ AscentPose ascent_pose_at(const std::vector<AscentSample>& samples, double t) {
   if (samples.empty()) return {};
   const std::size_t i = find_index(samples, t);
   const AscentSample& a = samples[i];
-  if (i + 1 >= samples.size() || !(t > a.t)) return {a.r, a.v, a.q, a.stage};
+  if (i + 1 >= samples.size() || !(t > a.t)) return {a.r, a.v, a.q, a.stage, a.prop_kg};
   const AscentSample& b = samples[i + 1];  // b.t > t > a.t
   const double h = b.t - a.t, s = (t - a.t) / h, s2 = s * s, s3 = s2 * s;
   AscentPose p;
@@ -140,6 +140,7 @@ AscentPose ascent_pose_at(const std::vector<AscentSample>& samples, double t) {
   const double sign = a.q.w * b.q.w + a.q.x * b.q.x + a.q.y * b.q.y + a.q.z * b.q.z < 0 ? -1.0 : 1.0;
   p.q = d3::normalized(d3::qadd(d3::qscale(a.q, 1 - s), d3::qscale(b.q, sign * s)));
   p.stage = a.stage;
+  p.prop_kg = a.stage == b.stage ? (1 - s) * a.prop_kg + s * b.prop_kg : a.prop_kg;
   return p;
 }
 

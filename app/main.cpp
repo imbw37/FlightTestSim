@@ -17,6 +17,7 @@
 
 #include "app_state.hpp"
 #include "fts/sim/app_logic.hpp"
+#include "fts/sim/playback.hpp"
 #include "fts/sim/ranges.hpp"
 #include "imgui.h"
 #include "implot.h"
@@ -24,11 +25,12 @@
 #include "raylib.h"
 #include "rlImGui.h"
 #include "rlgl.h"
+#include "scene.hpp"
 #include "ui_common.hpp"
 
 namespace fs = std::filesystem;
-using namespace fts;
-using namespace fts::app;
+namespace sim = fts::sim;
+using namespace fts::app;  // (no `using namespace fts`: its namespace `app` would clash with the variables)
 
 namespace {
 
@@ -84,25 +86,6 @@ void fit_window(float scale) {
   SetWindowPosition(static_cast<int>(origin.x) + (mw - w) / 2, static_cast<int>(origin.y) + (mh - h) / 2);
 }
 
-// Placeholder until the 3D playback screen: the insertion orbit and a way back.
-void draw_playback(AppState& app, float top) {
-  if (begin_screen("##playback", top)) {
-    const sim::InsertionSummary& ins = app.result.insertion;
-    ImGui::SeparatorText("재생");
-    if (ins.reached_orbit)
-      ImGui::Text("투입 궤도: 근지점 %.1f km × 원지점 %.1f km, 경사각 %.2f°", ins.perigee_km, ins.apogee_km,
-                  ins.incl_deg);
-    else
-      error_text("궤도에 들어가지 못했습니다(목표 미달).");
-    if (ins.reached_orbit && !ins.target_met) error_text("목표 미달");
-    if (app.result.cancelled) ImGui::TextUnformatted("궤도 계산을 도중에 취소한 결과입니다.");
-    ImGui::TextUnformatted("3D 재생 화면은 준비 중입니다.");
-    ImGui::Spacing();
-    if (ImGui::Button("설정으로")) back_to_setup(app);
-  }
-  end_screen();
-}
-
 // The frame drawn so far as a PNG, written through the path (no narrow file API).
 bool save_screenshot(const fs::path& file) {
   rlDrawRenderBatchActive();
@@ -128,8 +111,9 @@ std::string start_blocked(const AppState& app) {
 }
 
 // --auto-demo: the setup screen with the initial inputs -> 01_setup.png, start, the progress
-// screen in mid-ascent -> 02_progress.png, then wait for the result. The playback captures
-// (03_ascent.png, 04_orbit.png) come with the 3D playback screen.
+// screen in mid-ascent -> 02_progress.png, wait for the result, then the playback paused in
+// mid-ascent with the follow camera -> 03_ascent.png and one day after the separation (the
+// end of a shorter result) with the whole-Earth camera -> 04_orbit.png.
 class AutoDemo {
  public:
   explicit AutoDemo(fs::path out) : out_(std::move(out)) {}
@@ -138,7 +122,9 @@ class AutoDemo {
   bool capture_next(const AppState& app) {
     switch (step_) {
       case Step::Setup:
-        return ++frames_ >= kSettleFrames;  // a few frames for the tables to settle
+      case Step::Ascent:
+      case Step::Orbit:
+        return ++frames_ >= kSettleFrames;  // a few frames for the layout to settle
       case Step::Progress: {
         const sim::MissionProgress& p = app.runner.progress();
         return !app.runner.active() || p.stage.load() >= 2 || (p.stage.load() == 1 && p.fraction.load() >= 0.5);
@@ -151,7 +137,7 @@ class AutoDemo {
   // After the frame is drawn (before EndDrawing): the capture and the next step.
   void after_frame(AppState& app, bool capture) {
     if (capture) {
-      const fs::path file = out_ / (step_ == Step::Setup ? "01_setup.png" : "02_progress.png");
+      const fs::path file = out_ / capture_name();
       if (!save_screenshot(file)) return fail("cannot write " + sim::path_utf8(file));
       std::printf("saved %s\n", sim::path_utf8(file).c_str());
       std::fflush(stdout);
@@ -171,7 +157,13 @@ class AutoDemo {
         if (!app.run_error.empty()) return fail("mission failed: " + app.run_error);
         if (app.screen != Screen::Playback) return fail("mission did not finish");
         std::printf("mission finished (%.1f s)\n", app.run_wall_s);
-        step_ = Step::Done;
+        show(app, Step::Ascent);
+        break;
+      case Step::Ascent:
+        if (capture) show(app, Step::Orbit);
+        break;
+      case Step::Orbit:
+        if (capture) step_ = Step::Done;
         break;
       case Step::Done:
         break;
@@ -182,8 +174,30 @@ class AutoDemo {
   int exit_code() const { return ok_ && finished() ? 0 : 1; }
 
  private:
-  enum class Step { Setup, Progress, Wait, Done };
+  enum class Step { Setup, Progress, Wait, Ascent, Orbit, Done };
   static constexpr int kSettleFrames = 5;
+
+  const char* capture_name() const {
+    switch (step_) {
+      case Step::Setup:
+        return "01_setup.png";
+      case Step::Progress:
+        return "02_progress.png";
+      case Step::Ascent:
+        return "03_ascent.png";
+      default:
+        return "04_orbit.png";
+    }
+  }
+
+  // The playback at the step's moment: mid-ascent, or a day after the separation.
+  void show(AppState& app, Step step) {
+    const sim::Timeline tl = sim::make_timeline(app.result);
+    step_ = step;
+    frames_ = 0;
+    if (step == Step::Ascent) playback_show(app, tl.t_launch + 0.5 * (tl.t_sep - tl.t_launch), SceneCamera::Follow);
+    else playback_show(app, std::min(tl.t_sep + 86400.0, tl.t_end), SceneCamera::Earth);
+  }
 
   void fail(const std::string& why) {
     std::fprintf(stderr, "FlightTestSim --auto-demo: %s\n", why.c_str());
@@ -221,7 +235,9 @@ int main(int argc, char** argv) {
   }
 
   SetTraceLogLevel(LOG_WARNING);
-  SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
+  // ALWAYS_RUN: raylib would otherwise block in glfwWaitEvents() while minimised (update()
+  // and a close request would wait for the restore); the loop below skips drawing instead.
+  SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT | FLAG_WINDOW_ALWAYS_RUN);
   InitWindow(kWidth, kHeight, kTitle);
   if (!IsWindowReady()) {
     std::fprintf(stderr, "FlightTestSim: cannot open a window\n");
@@ -270,6 +286,7 @@ int main(int argc, char** argv) {
   }
 
   const int code = demo ? demo->exit_code() : 0;
+  unload_scene();  // GPU resources, while the GL context lives
   ImPlot::DestroyContext();
   rlImGuiShutdown();
   CloseWindow();

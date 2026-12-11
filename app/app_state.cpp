@@ -42,6 +42,7 @@ void start_mission(AppState& app) {
   app.run_wall_s = 0;
   app.ask_partial = false;
   app.result = {};
+  app.playback = {};
   app.runner.start(app.inputs, *app.data_dir);
   app.screen = Screen::Progress;
 }
@@ -74,6 +75,7 @@ void play_partial(AppState& app) {
 void back_to_setup(AppState& app) {
   app.ask_partial = false;
   app.result = {};
+  app.playback = {};
   app.screen = Screen::Setup;
 }
 

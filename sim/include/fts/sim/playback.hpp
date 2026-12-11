@@ -80,12 +80,14 @@ std::size_t find_index(const std::vector<AscentSample>& samples, double t);
 
 // The vehicle between the 10 Hz ascent samples: position and velocity from the cubic Hermite
 // curve through r, v of the two neighbouring samples, the attitude normalised-linearly
-// interpolated, the stage of the earlier sample. Clamped to the first and the last sample;
-// a default pose when there are no samples.
+// interpolated, the stage of the earlier sample and its propellant linearly interpolated
+// within that stage. Clamped to the first and the last sample; a default pose when there are
+// no samples.
 struct AscentPose {
-  Vec3 r, v;    // ECI [m], [m/s]
-  d3::Quat q;   // body -> ECI, body x along the axis towards the nose
-  int stage = 0;
+  Vec3 r, v;           // ECI [m], [m/s]
+  d3::Quat q;          // body -> ECI, body x along the axis towards the nose
+  int stage = 0;       // bottom stage, 0 = stage 1
+  double prop_kg = 0;  // propellant left in the bottom stage
 };
 AscentPose ascent_pose_at(const std::vector<AscentSample>& samples, double t);
 
