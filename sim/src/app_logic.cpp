@@ -1,0 +1,79 @@
+#include "fts/sim/app_logic.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <system_error>
+
+namespace fts::sim {
+
+namespace fs = std::filesystem;
+
+std::vector<fs::path> data_dir_candidates(const fs::path& exe_dir, const fs::path& cwd) {
+  std::vector<fs::path> out;
+  const auto add = [&out](const fs::path& p) {
+    const fs::path n = p.lexically_normal();
+    if (std::find(out.begin(), out.end(), n) == out.end()) out.push_back(n);
+  };
+  if (!exe_dir.empty()) {
+    add(exe_dir / "data");
+    add(exe_dir / ".." / "data");
+  }
+  if (!cwd.empty()) add(cwd / "data");
+  return out;
+}
+
+std::optional<fs::path> find_data_dir(const fs::path& exe_dir, const fs::path& cwd) {
+  for (const fs::path& dir : data_dir_candidates(exe_dir, cwd)) {
+    std::error_code ec;
+    if (fs::is_regular_file(dir / "gravity" / "EGM2008_120.gfc", ec)) return dir;
+  }
+  return std::nullopt;
+}
+
+namespace {
+fs::path working_dir() {
+  std::error_code ec;
+  fs::path p = fs::current_path(ec);
+  return ec ? fs::path{} : p;
+}
+}  // namespace
+
+std::vector<fs::path> data_dir_candidates(const fs::path& exe_dir) {
+  return data_dir_candidates(exe_dir, working_dir());
+}
+
+std::optional<fs::path> find_data_dir(const fs::path& exe_dir) { return find_data_dir(exe_dir, working_dir()); }
+
+std::string path_utf8(const fs::path& p) {
+  const std::u8string s = p.u8string();
+  return std::string(s.begin(), s.end());
+}
+
+bool window_drawable(int w, int h) { return w > 0 && h > 0; }
+
+void apply_rocket_defaults(MissionInputs& in, RocketId rocket, TargetKind kind) {
+  in.rocket = rocket;
+  in.kind = kind;
+  if (rocket == RocketId::A) in.payload_kg = 300;
+  else in.payload_kg = kind == TargetKind::Elliptical ? 1500 : 5000;
+}
+
+std::optional<double> remaining_time_s(double elapsed_s, double fraction) {
+  if (!(fraction > 0)) return std::nullopt;
+  if (fraction >= 1) return 0.0;
+  return elapsed_s * (1 - fraction) / fraction;
+}
+
+std::string clock_text(double seconds) {
+  constexpr double kMax = 1e9;  // keeps the conversion defined for any estimate
+  const long long s = seconds > 0 ? static_cast<long long>(std::floor(std::min(seconds, kMax))) : 0;
+  char buf[48];
+  if (s >= 3600)
+    std::snprintf(buf, sizeof buf, "%lld:%02lld:%02lld", s / 3600, s / 60 % 60, s % 60);
+  else
+    std::snprintf(buf, sizeof buf, "%lld:%02lld", s / 60, s % 60);
+  return buf;
+}
+
+}  // namespace fts::sim

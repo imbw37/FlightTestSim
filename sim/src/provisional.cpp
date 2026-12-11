@@ -33,7 +33,7 @@ constexpr Provisional kA{1.6892, 0.0729, 2.573, 12.52, 2013.6};
 constexpr Provisional kB{1.5160, 0.0669, 4.917, 18.93, 2230.9};
 }  // namespace
 
-fts::d3::WorldConfig world_config(const MissionInputs& in, const std::string& gravity_file) {
+fts::d3::WorldConfig world_config(const MissionInputs& in, const std::filesystem::path& gravity_file) {
   fts::d3::WorldConfig c;
   c.site.lat = in.site_lat_deg * kDeg;
   c.site.lon = in.site_lon_deg * kDeg;

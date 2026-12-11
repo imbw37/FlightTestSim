@@ -91,6 +91,7 @@ void check_default_mission(const MissionInputs& in, const MissionResult& r, cons
 
   CHECK(p.stage.load() == 3);
   CHECK(p.fraction.load() == doctest::Approx(1.0));
+  CHECK(p.ascent_end_time.load() == ins.sep_time);
   // live progress: the last daily mean
   REQUIRE_FALSE(r.orbit.daily.empty());
   CHECK(p.mean_alt_km.load() == r.orbit.daily.back().mean_alt_km);
@@ -150,6 +151,7 @@ TEST_CASE("vehicle that cannot lift off ends at ground contact") {
   CHECK(has_event(r, "재진입"));
   CHECK_FALSE(has_event(r, "위성 분리"));
   CHECK(p.stage.load() == 3);
+  CHECK(p.ascent_end_time.load() == r.insertion.sep_time);
 }
 
 TEST_SUITE("slow") {
@@ -201,6 +203,7 @@ TEST_SUITE("slow") {
     CHECK(r.error_ko.empty());
     CHECK(r.orbit.snapshots.empty());
     CHECK(p.stage.load() == 3);
+    CHECK(p.ascent_end_time.load() == 0.0);  // the orbit stage never started
   }
 
   TEST_CASE("mission cancel during orbit keeps the ascent") {

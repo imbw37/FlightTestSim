@@ -5,6 +5,7 @@
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
+#include <string>
 
 #include "fts/constants.hpp"
 
@@ -27,9 +28,12 @@ double norm_factor(int n, int m) {
 }
 }  // namespace
 
-GravityField GravityField::load_gfc(const std::string& path, int nmax) {
+GravityField GravityField::load_gfc(const std::filesystem::path& path, int nmax) {
   std::ifstream f(path);
-  if (!f) throw std::runtime_error("cannot open gravity file: " + path);
+  if (!f) {
+    const std::u8string name = path.u8string();  // UTF-8 message text
+    throw std::runtime_error("cannot open gravity file: " + std::string(name.begin(), name.end()));
+  }
   return parse_gfc(f, nmax);
 }
 

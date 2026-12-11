@@ -16,6 +16,7 @@
 #include "fts/elements.hpp"
 #include "fts/ephemeris.hpp"
 #include "fts/gravity.hpp"
+#include "fts/sim/app_logic.hpp"  // path_utf8
 #include "fts/sim/provisional.hpp"
 #include "fts/sim/temp_guidance.hpp"
 #include "fts/time_frames.hpp"
@@ -215,14 +216,14 @@ std::string check_mission_inputs(const MissionInputs& in) {
 
 namespace {
 
-void run(const MissionInputs& in, const std::string& data_dir, MissionProgress& prog, const std::atomic<bool>& cancel,
-         MissionResult& res) {
+void run(const MissionInputs& in, const std::filesystem::path& data_dir, MissionProgress& prog,
+         const std::atomic<bool>& cancel, MissionResult& res) {
   res.error_ko = check_mission_inputs(in);
   if (!res.error_ko.empty()) return;
-  const std::string gravity_file = data_dir + "/gravity/EGM2008_120.gfc";
+  const std::filesystem::path gravity_file = data_dir / "gravity" / "EGM2008_120.gfc";
   std::error_code ec;
-  if (!std::filesystem::is_regular_file(std::filesystem::path(gravity_file), ec)) {
-    res.error_ko = "중력장 자료 파일을 찾지 못했습니다: " + gravity_file;
+  if (!std::filesystem::is_regular_file(gravity_file, ec)) {
+    res.error_ko = "중력장 자료 파일을 찾지 못했습니다: " + path_utf8(gravity_file);
     return;
   }
 
@@ -286,6 +287,7 @@ void run(const MissionInputs& in, const std::string& data_dir, MissionProgress& 
   prog.fraction = 0.0;
   prog.mean_alt_km = res.insertion.reached_orbit ? res.insertion.a_km - kEquatorialRadius / 1e3 : 0.0;
   prog.f107 = in.solar.f107(t_sep);
+  prog.ascent_end_time = t_sep;
   prog.stage = 2;
   const auto t_orbit = Clock::now();
   const GravityField gravity = GravityField::load_gfc(gravity_file, sc.gravity_degree);
@@ -306,14 +308,15 @@ void run(const MissionInputs& in, const std::string& data_dir, MissionProgress& 
 }
 }  // namespace
 
-MissionResult run_mission(const MissionInputs& in, const std::string& data_dir, MissionProgress& progress,
-                          const std::atomic<bool>& cancel) {
+MissionResult run_mission(const MissionInputs& in, const std::filesystem::path& data_dir,
+                          MissionProgress& progress, const std::atomic<bool>& cancel) {
   MissionResult res;
   progress.stage = 0;
   progress.fraction = 0.0;
   progress.sim_time = 0.0;
   progress.mean_alt_km = 0.0;
   progress.f107 = 0.0;
+  progress.ascent_end_time = 0.0;
   try {
     run(in, data_dir, progress, cancel, res);
   } catch (const std::exception& e) {

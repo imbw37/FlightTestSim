@@ -167,4 +167,19 @@ std::string validate_inputs(const MissionInputs& in) {
   return {};
 }
 
+std::string reachable_range_text(const MissionInputs& in) {
+  const std::optional<TargetRange> c = circular_range(in.rocket, in.payload_kg);
+  const std::optional<ApogeeRange> e = apogee_range(in.rocket, in.payload_kg);
+  if (!c || !e) {
+    const std::span<const RangeRow> rows = rows_of(in.rocket);
+    return "탑재 질량 범위: " + shown(rows.front().payload_kg, rows.back().payload_kg) + " kg";
+  }
+  if (in.kind == TargetKind::Circular) {
+    if (c->empty()) return "이 로켓·탑재로는 원궤도 목표에 갈 수 없습니다(추정)";
+    return "이 로켓·탑재로 갈 수 있는 고도(추정): " + shown(c->shown_min_km(), c->shown_max_km()) + " km";
+  }
+  if (e->empty()) return "이 로켓·탑재로는 타원 목표에 갈 수 없습니다(추정)";
+  return "이 로켓·탑재로 갈 수 있는 원지점 고도(추정): " + shown(e->shown_min_km(), e->shown_max_km()) + " km";
+}
+
 }  // namespace fts::sim

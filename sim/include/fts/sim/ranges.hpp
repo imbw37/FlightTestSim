@@ -61,4 +61,12 @@ std::optional<ApogeeRange> apogee_range(RocketId rocket, double payload_kg);
 // takes not to read as inside them (914.4 km against 281 ~ 914 km).
 std::string validate_inputs(const MissionInputs& in);
 
+// The setup screen's range line for the inputs' rocket, payload and kind of target. Numbers are
+// the shown bounds, formatted as validate_inputs prints them:
+//   circular    "이 로켓·탑재로 갈 수 있는 고도(추정): 281 ~ 914 km"
+//   elliptical  "이 로켓·탑재로 갈 수 있는 원지점 고도(추정): 18,525 ~ 65,402 km"
+//   empty range "이 로켓·탑재로는 원궤도 목표에 갈 수 없습니다(추정)" (타원 목표 likewise)
+//   payload outside the grid or not a number: the grid, "탑재 질량 범위: 100 ~ 600 kg"
+std::string reachable_range_text(const MissionInputs& in);
+
 }  // namespace fts::sim

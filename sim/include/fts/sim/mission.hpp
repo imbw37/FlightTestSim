@@ -14,6 +14,7 @@
 // make_world_epoch for the inputs' date, local solar time and longitude). The orbit run
 // starts at the separation time (OrbitScenario::t0) with the launch epoch.
 #include <atomic>
+#include <filesystem>
 #include <string>
 #include <utility>
 #include <vector>
@@ -84,9 +85,11 @@ struct MissionResult {
 //     start, then the mean altitude of each completed daily mean (run_orbit's on_day).
 //   f107: ascent, the solar cycle's F10.7 at sim_time; orbit, F10.7 at the separation, then
 //     the daily mean's F10.7.
+//   ascent_end_time: world time [s] of the ascent's final state (the separation), set before
+//     stage becomes 2; 0 until then (sim_time lags the ascent by up to 1 s of flight).
 struct MissionProgress {
   std::atomic<int> stage{0};
-  std::atomic<double> fraction{0}, sim_time{0}, mean_alt_km{0}, f107{0};
+  std::atomic<double> fraction{0}, sim_time{0}, mean_alt_km{0}, f107{0}, ascent_end_time{0};
 };
 
 // Checks that keep the computation well defined: finite values, payload > 0, |latitude| < 90,
@@ -96,7 +99,8 @@ struct MissionProgress {
 // run_mission applies it; validate_inputs (ranges.hpp) adds the temporary guidance's ranges.
 std::string check_mission_inputs(const MissionInputs& in);
 
-// Never throws. data_dir is the folder that holds gravity/EGM2008_120.gfc. Invalid inputs,
+// Never throws. data_dir is the folder that holds gravity/EGM2008_120.gfc; it stays a
+// std::filesystem::path to the file stream (Hangul folders on Windows). Invalid inputs,
 // missing data or an exception inside the computation fill error_ko (Korean) and return.
 // An ascent that does not reach orbit still returns a playable result: the orbit run starts
 // from the final ascent state and ends at once or at reentry ("재진입"). The final state is
@@ -105,7 +109,7 @@ std::string check_mission_inputs(const MissionInputs& in);
 // 1,000 frames after 10 s of flight). Either is labelled "비행 종료(궤도 미달)".
 // The ascent is stepped here (Flight::step_frame) rather than with Flight::run() so that the
 // cancel flag and the progress are handled every 1,000 control frames (1 s of flight).
-MissionResult run_mission(const MissionInputs& in, const std::string& data_dir, MissionProgress& progress,
-                          const std::atomic<bool>& cancel);
+MissionResult run_mission(const MissionInputs& in, const std::filesystem::path& data_dir,
+                          MissionProgress& progress, const std::atomic<bool>& cancel);
 
 }  // namespace fts::sim

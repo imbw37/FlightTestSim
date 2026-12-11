@@ -387,6 +387,61 @@ TEST_CASE("messages never show a rejected value inside the shown range") {
   CHECK(validate_inputs(fractional).find("탑재 300.25 kg") != std::string::npos);
 }
 
+TEST_CASE("range line shows the bounds validate_inputs prints") {
+  // The setup screen's line and the start-button message print the same shown bounds.
+  const auto ends_with = [](const std::string& s, const std::string& tail) {
+    return s.size() >= tail.size() && s.compare(s.size() - tail.size(), tail.size(), tail) == 0;
+  };
+  // "(추정 a ~ b km)" in a validate_inputs message -> "a ~ b km"
+  const auto bounds_in = [](const std::string& why) {
+    const size_t open = why.find("(추정 "), close = why.find(" km)");
+    REQUIRE(open != std::string::npos);
+    REQUIRE(close != std::string::npos);
+    const size_t from = open + std::string("(추정 ").size();
+    return why.substr(from, close - from) + " km";
+  };
+
+  MissionInputs a;  // A 300 kg, circular
+  const std::optional<TargetRange> c = circular_range(RocketId::A, 300);
+  REQUIRE(c);
+  a.alt_km = c->shown_max_km() + 1;
+  std::string line = reachable_range_text(a);
+  CHECK(line.rfind("이 로켓·탑재로 갈 수 있는 고도(추정): ", 0) == 0);
+  CHECK(ends_with(line, bounds_in(validate_inputs(a))));
+
+  MissionInputs g = gto();  // B 1,500 kg, elliptical: thousands separators as in the message
+  const std::optional<ApogeeRange> e = apogee_range(RocketId::B, 1500);
+  REQUIRE(e);
+  g.apogee_km = e->shown_max_km() + 1;
+  line = reachable_range_text(g);
+  CHECK(line.rfind("이 로켓·탑재로 갈 수 있는 원지점 고도(추정): ", 0) == 0);
+  CHECK(ends_with(line, bounds_in(validate_inputs(g))));
+  CHECK(line.find(',') != std::string::npos);
+
+  MissionInputs interpolated = rocket_b(2500);  // between grid payloads
+  const std::optional<TargetRange> ci = circular_range(RocketId::B, 2500);
+  REQUIRE(ci);
+  interpolated.alt_km = ci->shown_min_km() - 1;
+  CHECK(ends_with(reachable_range_text(interpolated), bounds_in(validate_inputs(interpolated))));
+
+  // No reachable target of the kind: words instead of numbers.
+  MissionInputs ell;  // A has no elliptical target at any payload
+  ell.kind = TargetKind::Elliptical;
+  CHECK(reachable_range_text(ell) == "이 로켓·탑재로는 타원 목표에 갈 수 없습니다(추정)");
+  MissionInputs heavy;
+  heavy.payload_kg = 600;  // A 600 kg: no circular target
+  CHECK(reachable_range_text(heavy) == "이 로켓·탑재로는 원궤도 목표에 갈 수 없습니다(추정)");
+
+  // Payload outside the grid (or not a number): the grid.
+  heavy.payload_kg = 700;
+  CHECK(reachable_range_text(heavy) == "탑재 질량 범위: 100 ~ 600 kg");
+  MissionInputs light = rocket_b(500);
+  light.kind = TargetKind::Elliptical;
+  CHECK(reachable_range_text(light) == "탑재 질량 범위: 1,000 ~ 6,000 kg");
+  light.payload_kg = std::numeric_limits<double>::quiet_NaN();
+  CHECK(reachable_range_text(light) == "탑재 질량 범위: 1,000 ~ 6,000 kg");
+}
+
 TEST_CASE("validate includes the basic mission checks") {
   MissionInputs in;
   in.month = 2;
