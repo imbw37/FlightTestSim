@@ -12,9 +12,14 @@
 //     perigee >= 150 km) to the apogee where the first burn has spent 0.95 dv_avail.
 // Between grid payloads the limits are interpolated linearly. At other sites and inclinations
 // the ranges are approximate: a mission inside them can still end as "목표 미달".
-// Altitudes are measured from the equatorial radius 6,378,137 m. A range is empty (no target
-// of that kind is reachable with the payload, estimate) when its minimum exceeds its maximum;
-// both bounds are finite either way.
+// Altitudes are measured from the equatorial radius 6,378,137 m.
+//
+// One rule for the screen and the check: the bounds are shown and checked rounded inwards to
+// whole km (shown_min_km / shown_max_km). validate_inputs accepts exactly the targets between
+// them, and empty() (no whole km left: no target of that kind is reachable with the payload,
+// estimate) is exactly when validate_inputs answers "... 갈 수 없습니다(추정)". The raw
+// interpolated bounds are always finite.
+#include <cmath>
 #include <optional>
 #include <string>
 
@@ -26,13 +31,17 @@ namespace fts::sim {
 // is the rocket's grid.
 struct TargetRange {
   double payload_min_kg, payload_max_kg;
-  double alt_min_km, alt_max_km;
-  bool empty() const { return !(alt_min_km <= alt_max_km); }
+  double alt_min_km, alt_max_km;  // interpolated limits
+  double shown_min_km() const { return std::ceil(alt_min_km); }
+  double shown_max_km() const { return std::floor(alt_max_km); }
+  bool empty() const { return !(shown_min_km() <= shown_max_km()); }
 };
 // Elliptical target: apogee altitudes [km] reachable with this payload.
 struct ApogeeRange {
-  double apo_min_km, apo_max_km;
-  bool empty() const { return !(apo_min_km <= apo_max_km); }
+  double apo_min_km, apo_max_km;  // interpolated limits
+  double shown_min_km() const { return std::ceil(apo_min_km); }
+  double shown_max_km() const { return std::floor(apo_max_km); }
+  bool empty() const { return !(shown_min_km() <= shown_max_km()); }
 };
 
 // nullopt when the payload is outside the rocket's grid (or not a number).
@@ -45,11 +54,11 @@ std::optional<ApogeeRange> apogee_range(RocketId rocket, double payload_kg);
 //     inclination reachable from the latitude (|lat| <= i <= 180 - |lat|), date, local
 //     solar time, target altitudes > 0, satellite and solar values, orbit days;
 //   - payload within the rocket's grid;
-//   - circular: the range is not empty and holds the altitude;
-//   - elliptical: perigee < apogee, perigee >= 150 km, the range is not empty and holds the
-//     apogee.
-// A range narrower than 1 km between its rounded bounds counts as empty (the screen shows the
-// bounds rounded inwards).
+//   - circular: the range is not empty and shown_min_km <= altitude <= shown_max_km;
+//   - elliptical: perigee < apogee, perigee >= 150 km, the range is not empty and
+//     shown_min_km <= apogee <= shown_max_km.
+// Messages print the range's shown bounds and the user's value with as many decimals as it
+// takes not to read as inside them (914.4 km against 281 ~ 914 km).
 std::string validate_inputs(const MissionInputs& in);
 
 }  // namespace fts::sim

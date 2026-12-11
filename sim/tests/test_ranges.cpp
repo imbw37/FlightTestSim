@@ -5,6 +5,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "fts/constants.hpp"
 #include "fts/sim/mission.hpp"
@@ -267,6 +268,123 @@ TEST_CASE("validate rejects empty ranges") {
   const std::string why_ell = validate_inputs(ell);
   MESSAGE(why_ell);
   CHECK_FALSE(why_ell.empty());
+}
+
+TEST_CASE("shown bounds and empty() agree with validate_inputs") {
+  // One rule everywhere: validate_inputs accepts exactly the inward-rounded (whole km) bounds,
+  // and empty() means it answers "갈 수 없습니다" for every target of that kind.
+  const auto cannot = [](const std::string& why) { return why.find("갈 수 없습니다") != std::string::npos; };
+  struct P {
+    RocketId id;
+    double kg;
+  };
+  std::vector<P> payloads;
+  for (int k = 1; k <= 6; ++k) payloads.push_back({RocketId::A, 100.0 * k});
+  for (int k = 1; k <= 6; ++k) payloads.push_back({RocketId::B, 1000.0 * k});
+  for (double kg : {150.0, 250.0, 350.0, 420.0, 450.0, 463.0, 470.0, 550.0})
+    payloads.push_back({RocketId::A, kg});
+  for (double kg : {1500.0, 2500.0, 3500.0, 4500.0, 5500.0, 5900.0, 5979.0})
+    payloads.push_back({RocketId::B, kg});
+  for (const P& p : payloads) {
+    CAPTURE(p.kg);
+    MissionInputs in;
+    in.rocket = p.id;
+    in.payload_kg = p.kg;
+    const std::optional<TargetRange> c = circular_range(p.id, p.kg);
+    REQUIRE(c);
+    CHECK(c->shown_min_km() == std::ceil(c->alt_min_km));
+    CHECK(c->shown_max_km() == std::floor(c->alt_max_km));
+    CHECK(c->empty() == !(c->shown_min_km() <= c->shown_max_km()));
+    in.kind = TargetKind::Circular;
+    if (c->empty()) {
+      in.alt_km = 500;
+      CHECK(cannot(validate_inputs(in)));
+    } else {
+      for (double alt : {c->shown_min_km(), c->shown_max_km()}) {
+        in.alt_km = alt;
+        CHECK(validate_inputs(in) == "");
+      }
+      for (double alt : {c->shown_min_km() - 1, c->shown_max_km() + 1, c->shown_min_km() - 0.3,
+                         c->shown_max_km() + 0.3}) {
+        in.alt_km = alt;
+        const std::string why = validate_inputs(in);
+        CHECK_FALSE(why.empty());
+        CHECK_FALSE(cannot(why));
+      }
+    }
+    const std::optional<ApogeeRange> e = apogee_range(p.id, p.kg);
+    REQUIRE(e);
+    CHECK(e->shown_min_km() == std::ceil(e->apo_min_km));
+    CHECK(e->shown_max_km() == std::floor(e->apo_max_km));
+    in.kind = TargetKind::Elliptical;
+    in.perigee_km = 150;
+    if (e->empty()) {
+      in.apogee_km = 35786;
+      CHECK(cannot(validate_inputs(in)));
+    } else {
+      for (double apo : {e->shown_min_km(), e->shown_max_km()}) {
+        in.apogee_km = apo;
+        CHECK(validate_inputs(in) == "");
+      }
+      for (double apo : {e->shown_min_km() - 1, e->shown_max_km() + 1}) {
+        in.apogee_km = apo;
+        const std::string why = validate_inputs(in);
+        CHECK_FALSE(why.empty());
+        CHECK_FALSE(cannot(why));
+      }
+    }
+  }
+  // Interpolated ranges narrower than a whole km are empty, as validate_inputs says:
+  // A 463 kg 250.2 .. 250.9 km, B 5,979 kg 291.4 .. 291.7 km.
+  const std::optional<TargetRange> a463 = circular_range(RocketId::A, 463), b5979 = circular_range(RocketId::B, 5979);
+  REQUIRE((a463 && b5979));
+  CHECK(a463->alt_min_km <= a463->alt_max_km);
+  CHECK(a463->empty());
+  CHECK(b5979->alt_min_km <= b5979->alt_max_km);
+  CHECK(b5979->empty());
+}
+
+TEST_CASE("messages never show a rejected value inside the shown range") {
+  const std::optional<TargetRange> a = circular_range(RocketId::A, 300);
+  REQUIRE(a);
+  MissionInputs in;  // A 300 kg
+  in.alt_km = a->shown_max_km() + 0.4;  // 914.4 km: "914 km" would read as inside 281 ~ 914
+  std::string why = validate_inputs(in);
+  MESSAGE(why);
+  CHECK(why.find("914.4 km는") != std::string::npos);
+  in.alt_km = a->shown_max_km() + 0.04;
+  CHECK(validate_inputs(in).find("914.04 km는") != std::string::npos);
+  in.alt_km = a->shown_min_km() - 0.3;  // 280.7 km against a shown minimum of 281
+  CHECK(validate_inputs(in).find("280.7 km는") != std::string::npos);
+  in.alt_km = 200;
+  CHECK(validate_inputs(in).find("200 km는") != std::string::npos);
+
+  MissionInputs g = gto();
+  const std::optional<ApogeeRange> e = apogee_range(RocketId::B, 1500);
+  REQUIRE(e);
+  g.apogee_km = e->shown_max_km() + 0.5;
+  why = validate_inputs(g);
+  MESSAGE(why);
+  CHECK(why.find(".5 km는") != std::string::npos);
+
+  MissionInputs heavy;  // payload just above A's grid
+  heavy.payload_kg = 600.4;
+  why = validate_inputs(heavy);
+  MESSAGE(why);
+  CHECK(why.find("600.4 kg은") != std::string::npos);
+  CHECK(why.find("(100 ~ 600 kg)") != std::string::npos);
+
+  MissionInputs huge;  // no truncation for huge numbers
+  huge.payload_kg = 1e300;
+  why = validate_inputs(huge);
+  MESSAGE(why);
+  CHECK(why.find("1e+300 kg은") != std::string::npos);
+  CHECK(why.find("밖입니다") != std::string::npos);
+
+  MissionInputs fractional;  // a valid fractional payload is described as entered
+  fractional.payload_kg = 300.25;
+  fractional.alt_km = 200;
+  CHECK(validate_inputs(fractional).find("탑재 300.25 kg") != std::string::npos);
 }
 
 TEST_CASE("validate includes the basic mission checks") {
