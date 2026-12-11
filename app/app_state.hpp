@@ -1,0 +1,78 @@
+#pragma once
+// State of the demo app: the current screen, the inputs, the data folder and the one worker
+// thread that runs the mission. The screen thread never calls physics; it reads the atomics
+// of MissionProgress and takes the result after the worker has finished.
+#include <atomic>
+#include <chrono>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "fts/sim/mission.hpp"
+
+namespace fts::app {
+
+enum class Screen { Setup, Progress, Playback };
+
+// One mission computation on one std::jthread (physics, NRLMSISE-00 included, runs only there).
+class MissionRunner {
+ public:
+  MissionRunner() = default;
+  ~MissionRunner();  // cancels a running computation and waits for it
+  MissionRunner(const MissionRunner&) = delete;
+  MissionRunner& operator=(const MissionRunner&) = delete;
+
+  // Starts run_mission on the worker. Only when !active().
+  void start(const sim::MissionInputs& in, const std::filesystem::path& data_dir);
+  bool active() const { return worker_.joinable(); }  // started and the result not yet taken
+  bool finished() const { return done_.load(std::memory_order_acquire); }
+  void cancel() { cancel_.store(true); }
+  bool cancel_requested() const { return cancel_.load(); }
+  // After finished(): joins the worker and hands over the result.
+  sim::MissionResult take_result();
+
+  const sim::MissionProgress& progress() const { return progress_; }
+  double elapsed_s() const;  // wall-clock seconds since start()
+
+ private:
+  sim::MissionProgress progress_;
+  std::atomic<bool> cancel_{false};
+  std::atomic<bool> done_{false};
+  sim::MissionResult result_;  // written by the worker, read after done_ (acquire)
+  std::chrono::steady_clock::time_point started_{};
+  std::jthread worker_;  // declared last: joined before the members it uses are destroyed
+};
+
+struct AppState {
+  Screen screen = Screen::Setup;
+  sim::MissionInputs inputs;
+  std::optional<std::filesystem::path> data_dir;      // nullopt: start is blocked
+  std::vector<std::filesystem::path> data_searched;   // the folders searched (for the message)
+  std::string font_name;                              // the screen font in use (info window)
+  bool show_info = false;
+
+  MissionRunner runner;
+  double ascent_wall_s = -1;    // wall-clock seconds of the ascent, once the orbit stage is seen
+  double run_wall_s = 0;        // wall-clock seconds of the whole run, once the result is taken
+  bool ask_partial = false;     // orbit run cancelled: ask 지금까지 결과로 재생 / 설정으로
+  sim::MissionResult result;    // the finished (or cancelled-in-orbit) mission
+  std::string run_error;        // error of the last run, shown on the setup screen
+};
+
+// Starts the mission with the current inputs on the worker and shows the progress screen.
+void start_mission(AppState& app);
+// Once per frame: records the ascent's wall time and, when the worker has finished, takes the
+// result: an error or a cancel during the ascent returns to the setup screen, a cancel during
+// the orbit run asks what to do, a finished mission goes to playback.
+void update(AppState& app);
+// The answer to the question after a cancel during the orbit run.
+void play_partial(AppState& app);
+void back_to_setup(AppState& app);
+
+// Screens (ui_setup.cpp, ui_progress.cpp). `top` is the banner height [px].
+void draw_setup(AppState& app, float top);
+void draw_progress(AppState& app, float top);
+
+}  // namespace fts::app
