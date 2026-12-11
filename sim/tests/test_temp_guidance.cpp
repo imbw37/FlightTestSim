@@ -291,3 +291,32 @@ TEST_CASE("point-mass flights reach near-circular target orbits") {
     CHECK(std::fabs(el.i / c::DEG - 51.6) <= 0.3);  // plane corrected in the circularisation burn
   }
 }
+
+TEST_CASE("circularisation from above the target radius nulls the radial rate") {
+  // 6DOF B 1,000 kg, 3,103.5 km (the range table's time edge): during the 2,165 s coast the
+  // osculating apogee drifted 6 km above r_t, and the circularisation starts there. The cubic
+  // radius profile then asked for about -18 m/s^2 (6 d2 / T^2 with d2 = -7 km, T = 48 s),
+  // dived at the pitch limit and was cut off at a >= r_t with v_r = -175 m/s: 2,847 x 3,360 km.
+  // Here: the same stage and mass, central gravity, a 51.6 deg orbit whose apogee is 6 km above
+  // r_t (perigee and semi-major axis as in that flight), 300 s before the apogee.
+  MissionInputs in;
+  in.rocket = RocketId::B;
+  in.payload_kg = 1000;
+  in.alt_km = 3103.5;
+  const d3::VehicleSpec b = d3::rocket_b();
+  const d3::StageSpec& st = b.stages.back();
+  const double r_t = kReq + in.alt_km * 1e3;
+  const double r_a = r_t + 6e3, a = kReq - 1933.9e3 + in.alt_km * 1e3 + 6e3;  // a - r_t = -1,934 km
+  const double e = r_a / a - 1.0;
+  const double n = std::sqrt(kMu / (a * a * a));
+  const State6 s = elements_to_rv({a, e, 51.6 * c::DEG, 0.3, 1.2, c::PI - 300.0 * n}, kMu);
+  REQUIRE(apogee_radius(s.r, s.v) == doctest::Approx(r_a));
+  const double mass = 4874.5, prop = 3174.5;
+  const auto res = fly_point_mass(make_temp_guidance(in, b), st, s.r, s.v, mass, prop, 2347.2, 2347.2 + 2000);
+  REQUIRE(res.finished);
+  const Elements el = rv_to_elements({res.r, res.v}, kMu);
+  const double peri = (el.a * (1 - el.e) - kReq) / 1e3, apo = (el.a * (1 + el.e) - kReq) / 1e3;
+  MESSAGE("from 6 km above r_t: " << peri << " x " << apo << " km, prop left " << res.prop << " kg");
+  CHECK(std::fabs(peri - in.alt_km) < 20.0);
+  CHECK(std::fabs(apo - in.alt_km) < 20.0);
+}

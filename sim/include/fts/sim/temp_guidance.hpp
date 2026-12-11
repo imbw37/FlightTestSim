@@ -40,7 +40,10 @@
 //        reach r_t with zero radial velocity at the predicted burnout. The radial
 //        acceleration is linear in time over the time-to-go T (the radial channel of
 //        linear-tangent/PEG-style guidance). Below T = 30 s it only nulls the radial
-//        velocity. |sin(pitch)| <= 0.7.
+//        velocity. |sin(pitch)| <= 0.7. When the profile asks to dive beyond that limit
+//        (re-ignition a few km above r_t in a short burn: the apogee drifts in a long coast,
+//        6 km for B 1,000 kg at 3,104 km), it only nulls the radial velocity and keeps the
+//        radius error; saturating there left 2,847 x 3,360 km.
 //      - The direction is frozen for the last 4 s of predicted burn time.
 //      - Cut off and finish when the two-body semi-major axis reaches r_t. Without the
 //        pitch (purely horizontal thrust) this cutoff leaves a burn that straddles apogee

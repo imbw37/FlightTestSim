@@ -211,6 +211,14 @@ class TempGuidance {
     const double g_net = -kMu / (k.r * k.r) + k.v_h * k.v_h / k.r;
     const double a_thrust = thrust_ / s.mass;
     double sin_p = (a0 - g_net) / a_thrust;
+    // A dive beyond the pitch limit (the vehicle a few km above r_t in a short burn, e.g. after
+    // the apogee drifted in a long coast) would build a radial rate that the a >= r_t cutoff
+    // leaves in the orbit: then only the radial rate is nulled and the radius error is kept.
+    // Upward demands stay clamped (pushing up at the limit is the best answer to sinking).
+    if (sin_p < -kMaxSinPitch) {
+      a0 = d1 / t_go;
+      sin_p = (a0 - g_net) / a_thrust;
+    }
     if (!std::isfinite(sin_p)) sin_p = 0.0;
     sin_p = std::clamp(sin_p, -kMaxSinPitch, kMaxSinPitch);
     const Vec3 u = std::sqrt(1.0 - sin_p * sin_p) * h_dir + sin_p * k.r_hat;
