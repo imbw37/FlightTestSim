@@ -103,6 +103,13 @@ TEST_CASE("finite first burn follows the rocket equation and two-body timing") {
   CHECK(range_math::time_to_apogee(r, vp) == doctest::Approx(c::PI * std::sqrt(a * a * a / kMu)).epsilon(1e-9));
   const Vec3 va{0, 0.9 * std::sqrt(kMu / r1), 0};  // below circular speed: at the apogee
   CHECK(range_math::time_to_apogee(r, va) == doctest::Approx(0.0).epsilon(1e-9));
+  // elliptical fuel limit: the apogee where the burn has spent the budget
+  const size_t k = trace.size() / 2;
+  const double spent = eng.ve * std::log(8000 / trace[k].mass);
+  CHECK(range_math::max_apogee_by_fuel(trace, 8000, eng, spent) ==
+        doctest::Approx(range_math::apogee_radius(trace[k].r, trace[k].v) - kReq).epsilon(1e-6));
+  CHECK(range_math::max_apogee_by_fuel(trace, 8000, eng, 1e9) ==  // budget beyond the trace: its end
+        doctest::Approx(range_math::apogee_radius(end.r, end.v) - kReq));
   // predicted separation: ignition time + burn time + coast + half the circularisation burn
   const range_math::BurnSample s0{0, 8000, r, vp};
   const double ra = range_math::apogee_radius(r, vp);

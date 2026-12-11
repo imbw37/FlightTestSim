@@ -86,6 +86,7 @@ struct Row {
   double apo0 = 0;                                            // km, apogee at ignition
   double alt_min = 0, alt_max = 0, apo_min = 0, apo_max = 0;  // km, table values
   double alt_max_fuel = 0, alt_max_time = 0, apo_min_perigee = 0;  // km, the limits behind them (NaN: none)
+  double apo_max_impulsive = 0;  // km, plan Task 5's rule (diagnostic)
 };
 
 std::string with_commas(double x, int decimals = 0) {
@@ -137,8 +138,9 @@ Row measure(const GridPoint& p, const std::string& gravity_file) {
   row.alt_max = std::min(row.alt_max_fuel, row.alt_max_time);  // NaN when either has none
   if (std::isnan(row.alt_max)) row.alt_max = row.apo0;         // no circular target: below alt_min
 
-  // elliptical: fuel limit and the cutoff perigee
-  row.apo_max = range_math::max_apogee_altitude(ig.r, ig.v, budget, kApogeeCap) / 1e3;
+  // elliptical: fuel limit (finite burn) and the cutoff perigee
+  row.apo_max = std::min(range_math::max_apogee_by_fuel(burn, row.m0, eng, budget), kApogeeCap) / 1e3;
+  row.apo_max_impulsive = range_math::max_apogee_altitude(ig.r, ig.v, budget, kApogeeCap) / 1e3;
   row.apo_min_perigee = range_math::min_apogee_for_perigee(burn, kReq + kMinPerigee) / 1e3;
   // perigee never reaches 150 km: no elliptical target, apo_min = apo_max + 1 km (empty)
   const double perigee_bound = std::isnan(row.apo_min_perigee) ? row.apo_max + 1.0 : row.apo_min_perigee;
@@ -168,8 +170,9 @@ void write_header(std::FILE* f, const std::string& commit) {
       "//   - impulsive: dv1(h) = speed change along v0 (flight-path angle kept) putting the apogee at\n"
       "//     6,378,137 m + h (bisection on the speed); dv2(h) = from that apogee speed to the circular\n"
       "//     speed there;\n"
-      "//   - finite first burn: point mass, thrust along v, from the ignition state (separation time\n"
-      "//     and cutoff perigee; within 2 s and 0.5 km of the 6DOF flights checked).\n"
+      "//   - finite first burn: point mass, thrust along v (the guidance's first burn), from the\n"
+      "//     ignition state: separation time, cutoff perigee and the elliptical fuel use (6DOF\n"
+      "//     checks: separation within 2 s, GTO perigee within 0.5 km, GTO propellant within 0.4 %%).\n"
       "// Margin rules\n"
       "//   alt_min = two-body apogee altitude at ignition + %.0f km.\n"
       "//   alt_max = min(largest h with dv1 + dv2 <= %.2f dv_avail (scan + bisection, cap %s km),\n"
@@ -177,10 +180,13 @@ void write_header(std::FILE* f, const std::string& commit) {
       "//             No circular target: alt_max = the apogee at ignition (below alt_min).\n"
       "//   apo_min = max(alt_min, smallest apogee whose first-burn cutoff has perigee >= %.0f km).\n"
       "//             Never reached (the burn ends still climbing, e.g. A): apo_max + 1 km (empty).\n"
-      "//   apo_max = largest h_a with dv1 <= %.2f dv_avail (bisection, cap %s km).\n"
-      "//   Plan Task 5 had 0.90 and no time or perigee rule. With 0.90 the default A 300 kg / 500 km\n"
-      "//   (0.904 dv_avail) is outside; 6DOF flights at the %.2f edges keep ~5.5 %% of dv_avail\n"
-      "//   (A 300 kg 905 km: 57 kg left; B 5,000 kg 1,008 km: 224 kg left, separation 2,720 s).\n"
+      "//   apo_max = the apogee where the finite first burn has spent %.2f dv_avail (cap %s km).\n"
+      "// Plan Task 5 had 0.90, the impulsive dv1 for apo_max and no time or perigee rule:\n"
+      "//   - with 0.90 the default A 300 kg / 500 km (0.904 dv_avail) is outside; 6DOF flights at\n"
+      "//     the %.2f circular edges keep ~5.5 %% of dv_avail (A 300 kg 905 km: 57 kg left;\n"
+      "//     B 5,000 kg 1,008 km: 224 kg left, separation 2,720 s);\n"
+      "//   - the impulsive dv1 ignores the burn's gravity loss: 6DOF B 6,000 kg ran dry at 669 km\n"
+      "//     for its impulsive limit of 848 km (row comment: impulsive value).\n"
       "//   Between grid payloads all four values are interpolated linearly; a range is empty when\n"
       "//   its minimum exceeds its maximum.\n"
       "// Columns: rocket, payload [kg], alt_min, alt_max, apo_min, apo_max [km]\n",
@@ -219,10 +225,11 @@ int main(int argc, char** argv) {
     const Row& r = rows.back();
     std::printf(
         "%s %5.0f kg: ignition t %.1f s, apogee %.1f km, m0 %.1f kg (fairing %s), dv_avail %.1f m/s (with fairing "
-        "%.1f) -> circular %.1f..%.1f km (fuel %s, time %s), apogee %.1f..%.1f km (perigee rule %s) [%.1f s]\n",
+        "%.1f) -> circular %.1f..%.1f km (fuel %s, time %s), apogee %.1f..%.1f km (perigee rule %s, impulsive "
+        "max %s) [%.1f s]\n",
         name(p.rocket), p.payload_kg, r.ig.t, r.apo0, r.m0, r.ig.fairing ? "on" : "off", r.dv_avail, r.dv_with_fairing,
         r.alt_min, r.alt_max, with_commas(r.alt_max_fuel, 1).c_str(), with_commas(r.alt_max_time, 1).c_str(), r.apo_min,
-        r.apo_max, with_commas(r.apo_min_perigee, 1).c_str(), cpu);
+        r.apo_max, with_commas(r.apo_min_perigee, 1).c_str(), with_commas(r.apo_max_impulsive, 1).c_str(), cpu);
     std::fflush(stdout);
   }
 
@@ -238,13 +245,13 @@ int main(int argc, char** argv) {
     std::fprintf(f,
                  "{RocketId::%s, %.0f, %.1f, %.1f, %.1f, %.1f},  // ignition t %.1f s, %.1f km, %s m/s, gamma %.2f deg, "
                  "i %.2f deg, apogee %.1f km; m0 %s kg (fairing %s at ignition), dv_avail %s m/s; circular limits: "
-                 "fuel %s, time %s km; elliptical perigee rule %s km\n",
+                 "fuel %s, time %s km; elliptical perigee rule %s, impulsive apo_max %s km\n",
                  name(r.p.rocket), r.p.payload_kg, r.alt_min, r.alt_max, r.apo_min, r.apo_max, ig.t,
                  (norm(ig.r) - kReq) / 1e3, with_commas(norm(ig.v), 1).c_str(),
                  std::asin(dot(ig.r, ig.v) / (norm(ig.r) * norm(ig.v))) / c::DEG, el.i / c::DEG, r.apo0,
                  with_commas(r.m0, 1).c_str(), ig.fairing ? "on" : "off", with_commas(r.dv_avail, 1).c_str(),
                  with_commas(r.alt_max_fuel, 1).c_str(), with_commas(r.alt_max_time, 1).c_str(),
-                 with_commas(r.apo_min_perigee, 1).c_str());
+                 with_commas(r.apo_min_perigee, 1).c_str(), with_commas(r.apo_max_impulsive, 1).c_str());
   }
   std::fclose(f);
   std::printf("wrote %s\n", out_path.c_str());

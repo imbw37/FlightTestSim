@@ -9,7 +9,7 @@
 //   - circular upper limit: dv1 + dv2 <= 0.95 dv_avail (impulsive model) and a predicted
 //     separation <= 2,700 s (the 6DOF flight ends at 3,000 s);
 //   - elliptical: apogee from max(lower limit, the smallest apogee whose cutoff leaves a
-//     perigee >= 150 km) to the largest with dv1 <= 0.95 dv_avail.
+//     perigee >= 150 km) to the apogee where the first burn has spent 0.95 dv_avail.
 // Between grid payloads the limits are interpolated linearly. At other sites and inclinations
 // the ranges are approximate: a mission inside them can still end as "목표 미달".
 // Altitudes are measured from the equatorial radius 6,378,137 m. A range is empty (no target

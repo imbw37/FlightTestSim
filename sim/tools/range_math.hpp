@@ -70,8 +70,9 @@ inline double last_ok(const std::function<bool(double)>& ok, double x0, double x
 }  // namespace detail
 
 // Largest circular altitude h [m] in [apogee altitude, h_cap] with dv1 + dv2 <= budget.
-// The cost first falls with h (a higher apogee is reached with more horizontal speed) and
-// then rises, so the range is scanned in 1 km steps and the last crossing is bisected.
+// The cost need not be monotonic just above the current apogee (dv1 also adds horizontal
+// speed, which dv2 then saves), so the range is scanned in 1 km steps and the last crossing
+// is bisected.
 // NaN when no circular orbit is affordable; h_cap when the budget reaches beyond it.
 inline double max_circular_altitude(const Vec3& r, const Vec3& v, double budget, double h_cap) {
   const auto ok = [&](double h) {
@@ -103,7 +104,9 @@ inline double min_circular_altitude(const Vec3& r, const Vec3& v, double budget,
 }
 
 // Largest apogee altitude h_a [m] in [apogee altitude, h_cap] with dv1 <= budget (dv1 does
-// not decrease with h_a: plain bisection). h_cap when the budget reaches beyond it.
+// not decrease with h_a: plain bisection). h_cap when the budget reaches beyond it. Plan
+// Task 5's elliptical rule; fts_make_ranges keeps it as a diagnostic only (see
+// max_apogee_by_fuel).
 inline double max_apogee_altitude(const Vec3& r, const Vec3& v, double budget, double h_cap) {
   const auto ok = [&](double h) { return dv_raise_apogee(r, v, kEquatorialRadius + h) <= budget; };
   if (ok(h_cap)) return h_cap;
@@ -115,7 +118,7 @@ inline double max_apogee_altitude(const Vec3& r, const Vec3& v, double budget, d
   return lo;
 }
 
-// ---- Finite first burn (timing and the burnout perigee)
+// ---- Finite first burn (timing, the cutoff perigee, the elliptical fuel use)
 // The temporary guidance's first burn thrusts at the velocity's flight-path angle (in the
 // orbit plane: along v) until the apogee reaches the target. A point-mass integration of that
 // burn (central gravity, vacuum thrust along v, RK4) gives what the impulse cannot:
@@ -123,9 +126,10 @@ inline double max_apogee_altitude(const Vec3& r, const Vec3& v, double budget, d
 //     apogee + half the circularisation burn (the guidance re-ignites half a burn before
 //     the apogee). Checked against 6DOF flights within 2 s (A 290-905 km, B 400-1,008 km);
 //   - the perigee at the cutoff of an elliptical target (the guidance finishes there).
-//     6DOF B 1,500 kg GTO: 257.5 km, this model 258 km.
-// The fuel rule stays the impulsive one above (dv1 + dv2): it agrees with the 6DOF within
-// about 1 % of dv_avail.
+//     6DOF B 1,500 kg GTO: 257.5 km, this model 258 km;
+//   - the propellant of an elliptical target (max_apogee_by_fuel); GTO within 0.4 %.
+// The circular fuel rule stays the impulsive one above (dv1 + dv2): it agrees with the 6DOF
+// within about 1 % of dv_avail.
 
 inline double perigee_radius(const Vec3& r, const Vec3& v) {
   const double energy = 0.5 * dot(v, v) - kMu / norm(r);
@@ -225,6 +229,23 @@ inline double max_circular_altitude_by_time(const std::vector<BurnSample>& trace
     return std::isfinite(h1) ? h0 + f * (h1 - h0) : h0;
   }
   return last;
+}
+
+// Elliptical fuel limit: the apogee altitude [m] of the trace where the burn has spent
+// budget = ve ln(m0 / m) (linear between samples); the trace's last apogee when the budget
+// is not spent by then (the trace reached its apogee cap). The guidance's elliptical target
+// is exactly this burn, cut at the apogee, so its gravity loss counts: the impulsive dv1
+// underestimated it (6DOF B 6,000 kg ran dry at 669 km for an impulsive limit of 848 km;
+// B 2,000 kg at its impulsive limit kept 2.1 % instead of 5 %).
+inline double max_apogee_by_fuel(const std::vector<BurnSample>& trace, double m0, const Engine& eng, double budget) {
+  const double m_budget = m0 * std::exp(-budget / eng.ve);
+  for (size_t i = 1; i < trace.size(); ++i) {
+    if (trace[i].mass > m_budget) continue;
+    const double f = (trace[i - 1].mass - m_budget) / (trace[i - 1].mass - trace[i].mass);
+    const double h0 = detail::apogee_altitude(trace[i - 1]), h1 = detail::apogee_altitude(trace[i]);
+    return std::isfinite(h1) ? h0 + f * (h1 - h0) : h0;
+  }
+  return detail::apogee_altitude(trace.back());
 }
 
 // Smallest apogee altitude [m] of the trace at which the perigee is at least r_p_min (linear
