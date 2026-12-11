@@ -24,7 +24,7 @@
 - 의존성 판은 다음으로 고정한다(FetchContent, `GIT_TAG`에 커밋).
   - raylib 5.5 `c1ab645ca298a2801097931d1079b10ff7eb9df8`
   - Dear ImGui v1.91.9 `97428e8ac99e339ce05eee531cf55b77b29ea709`
-  - rlImGui `118221c8a532501a3c2c236b62950877cbefc2b4` (태그 Raylib_5_5)
+  - rlImGui `ceceffd5e8148d4781f5f58cffe1641cf50f8f68` (ImGui 1.91용 마지막 커밋. 처음 적은 118221c(태그 Raylib_5_5)는 ImGui 1.92 텍스처 API를 써서 1.91.9와 빌드되지 않음, Task 6에서 확인)
   - ImPlot `72de27832d1e6299bcc930ce01073d899d420392` (master; v0.16은 ImGui 1.91과 맞지 않을 수 있음)
 - 물리 계산(NRLMSISE-00 포함)은 작업 스레드 하나에서만 돈다. 화면 스레드는 물리 함수를 부르지 않는다.
 - 화면 글은 한국어다. 모든 화면 위 띠의 문구는 정확히 `시연판 — 자세 제어 값 잠정, 유도는 임시(D4에서 교체)`다.
