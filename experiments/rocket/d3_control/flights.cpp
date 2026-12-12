@@ -490,7 +490,9 @@ bool step_flights(const std::filesystem::path& dir) {
         "R_e^2/4), Idot = Idot_t (negative), net variable-mass = jet + Idot", rk.c_str());
     say("| t [s] | q [kPa] | aero | jet | Idot | net variable-mass | It [kg m2] |");
     say("|---|---|---|---|---|---|---|");
-    double t_cross = -1, prev_ratio = 0;
+    double t_first = -1, t_back = -1, max_ratio_atm = 0;
+    bool had_ratio = false;
+    double prev_ratio = 0;
     const std::vector<double> marks = {1, 10, 30, decided(rk).gust_start, 100, 130, 145};
     std::size_t mi = 0;
     while (std::getline(in, line)) {
@@ -500,15 +502,20 @@ bool step_flights(const std::filesystem::path& dir) {
       while (std::getline(ss, x, ',')) v.push_back(std::strtod(x.c_str(), nullptr));
       const double t = v[0], qp = v[3], ca = v[18], cj = v[19], id = v[20], it = v[16];
       const double ratio = ca > 0 ? (cj + id) / ca : 1e9;
-      if (t > 5 && t_cross < 0 && prev_ratio > 0 && prev_ratio < 1 && ratio >= 1 && qp < 20000) t_cross = t;
+      if (had_ratio && t_first < 0 && prev_ratio >= 1 && ratio < 1) t_first = t;  // aero takes over
+      if (had_ratio && t >= decided(rk).gust_start && t_back < 0 && prev_ratio < 1 && ratio >= 1)
+        t_back = t;  // variable-mass terms take over again after max q
+      if (qp >= 1000.0 && ca > 0) max_ratio_atm = std::max(max_ratio_atm, ca / (cj + id));
+      had_ratio = ca > 0;
       prev_ratio = ratio;
       if (mi < marks.size() && t >= marks[mi] - 1e-6) {
         say("| %.1f | %.2f | %.4g | %.4g | %.4g | %.4g | %.4g |", t, qp / 1e3, ca, cj, id, cj + id, it);
         ++mi;
       }
     }
-    say("%s: net variable-mass damping exceeds the aero damping again from t = %.1f s (after max q)", rk.c_str(),
-        t_cross);
+    say("%s: aero damping exceeds the net variable-mass damping from t = %.1f s to t = %.1f s; largest ratio "
+        "aero / net variable-mass where q >= 1 kPa: %.2f",
+        rk.c_str(), t_first, t_back, max_ratio_atm);
   }
   say("F1/F2 %s (all 12 cases per rocket; variants are reported, not judged)", verdict(ok));
   say("");
