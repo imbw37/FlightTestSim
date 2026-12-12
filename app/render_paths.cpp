@@ -34,7 +34,8 @@ Color scaled(Color col, double k) {
 
 void vertex(const Vector3& v) { rlVertex3f(v.x, v.y, v.z); }
 
-void line(const Pass& p, const Vec3& a, const Vec3& b, Color col) {
+void line(const Pass& p, Vec3 a, Vec3 b, Color col) {
+  if (!p.clip(a, b)) return;
   rlColor4ub(col.r, col.g, col.b, col.a);
   vertex(p.at(a));
   vertex(p.at(b));

@@ -3,6 +3,7 @@
 // coordinates (overall design 7.4), the frame being drawn, and the drawing of its parts.
 // raylib.h defines PI (and DEG2RAD) as macros: use std::numbers::pi here, not c::PI.
 #include <cmath>
+#include <limits>
 
 #include "fts/constants.hpp"
 #include "raylib.h"
@@ -20,11 +21,16 @@ inline double ellipsoid_radius(const Vec3& u) {
 }
 
 // One pass: world positions (ECI, double) minus the camera position, in the pass's unit,
-// converted to float only then.
+// converted to float only then. Lines are clipped here to the pass's depth range: the
+// projection's depth remap (scene.cpp, projection()) loses the near pass's far plane and
+// moves the far pass's near plane, so GL alone would let them cross into the other pass.
 struct Pass {
   Vec3 eye;                 // camera position, ECI [m]
   double unit = kFarUnit;   // metres per drawing unit
   double px_per_tan = 1;    // pixels per unit tangent from the view axis (h / 2 / tan(fovy / 2))
+  Vec3 forward{0, 0, 1};    // unit view direction (ECI)
+  double depth_lo = 0;      // depth range along `forward` kept by clip() [m]
+  double depth_hi = std::numeric_limits<double>::infinity();
 
   Vector3 at(const Vec3& p) const {
     const Vec3 d = (p - eye) / unit;
@@ -33,6 +39,18 @@ struct Pass {
   // Drawing size of `px` pixels at p (markers that keep their size on screen).
   float px_size(const Vec3& p, double px) const {
     return static_cast<float>(norm(p - eye) / unit * px / px_per_tan);
+  }
+  // Trims the segment a-b (ECI [m]) to depth_lo <= depth <= depth_hi; false when nothing is left.
+  bool clip(Vec3& a, Vec3& b) const {
+    const double da = dot(a - eye, forward), db = dot(b - eye, forward);
+    if ((da < depth_lo && db < depth_lo) || (da > depth_hi && db > depth_hi)) return false;
+    const Vec3 a0 = a, b0 = b;
+    const auto at_depth = [&](double d) { return a0 + (d - da) / (db - da) * (b0 - a0); };  // da != db here
+    if (da < depth_lo) a = at_depth(depth_lo);
+    else if (da > depth_hi) a = at_depth(depth_hi);
+    if (db < depth_lo) b = at_depth(depth_lo);
+    else if (db > depth_hi) b = at_depth(depth_hi);
+    return true;
   }
 };
 

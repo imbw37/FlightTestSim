@@ -1,13 +1,20 @@
 // The 3D view: the cameras, the two passes with their clip planes and parts of the depth
 // buffer, mouse input and the Sun's label.
 //
-// Depth: rlgl has no depth-only clear, so the passes split the window depth range instead
-// (what glDepthRange would do): the projection maps the near pass to [0, 0.02] and the far
-// pass to [0.02, 1]. The near pass therefore always lies in front of the far one; it is drawn
-// only while its rocket is visible (in front of the camera, not behind the Earth, at least half
-// a pixel long). Each pass picks its clip planes from the camera's distances: far, half the
-// camera's height above the ellipsoid (and the satellite's distance) to beyond the Earth and
-// the orbit; near, tight around the rocket out to the far pass's near plane.
+// Depth: rlgl has no depth-only clear, so the passes split the window depth range instead:
+// the projection maps the near pass to [0, 0.02] and the far pass to [0.02, 1], so that the
+// near pass lies in front of the far one. Unlike glDepthRange (applied after clipping), this
+// remap of clip z also changes the clip test (projection()): the near pass keeps its near
+// plane but has no far plane, and the far pass keeps its far plane but clips about 2 % nearer
+// than its near plane, into the near pass's slice. So lines are clipped on the CPU to their
+// pass's depth range (Pass::clip): the near pass draws nothing beyond its far plane (which
+// would otherwise land on top of the Earth), the far pass no line nearer than its near plane.
+// The other far-pass objects stay beyond it (the Earth and the satellite at least twice as
+// far). The near pass is drawn only while its rocket is visible (in front of the camera, not
+// behind the Earth, at least half a pixel long). Clip planes from the camera's distances:
+// far, half the camera's height above the ellipsoid (and half the satellite's distance) to
+// beyond the Earth and the orbit; near, tight around the rocket out to at least the far
+// pass's near plane (nearer than half the camera's height, nothing is behind the Earth).
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -163,7 +170,9 @@ double default_dist(SceneCamera m, const Frame& f) {
 }
 
 // Perspective projection into the window depth range [d0, d1]: z_clip' = k z_clip + m w_clip
-// maps NDC z from [-1, 1] to [2 d0 - 1, 2 d1 - 1].
+// maps NDC z from [-1, 1] to [2 d0 - 1, 2 d1 - 1]. GL clips z' (not z) to [-w, w]: with
+// d0 = 0 the far plane is lost (z' <= w for every point ahead), with d1 = 1 the near plane
+// moves to where z_ndc = -(d0 + d1) / (d1 - d0); see the header comment.
 Matrix projection(double aspect, double z_near, double z_far, double d0, double d1) {
   const double f = 1.0 / std::tan(0.5 * kFovyDeg * c::DEG);
   const double a = -(z_far + z_near) / (z_far - z_near), b = -2.0 * z_far * z_near / (z_far - z_near);
@@ -351,7 +360,9 @@ void draw_scene(SceneView& v, const SceneData& d, const sim::MissionResult& r, d
   double extent = 2.0 * c::WGS84_A;  // the Sun's arrow, the ascent
   if (const Conic k = conic_of(f.sat); orbit && k.elliptic()) extent = std::max(extent, std::min(k.apoapsis(), 3e8));
   const double far_far = 1.05 * (norm(cam.eye) + extent);
-  const Pass far_pass{cam.eye, kFarUnit, px_per_tan};
+  const Vec3 forward = normalized(cam.target - cam.eye);
+  const Pass far_pass{.eye = cam.eye, .unit = kFarUnit, .px_per_tan = px_per_tan, .forward = forward,
+                      .depth_lo = far_near};
   const Matrix far_proj = projection(aspect, far_near / kFarUnit, far_far / kFarUnit, kNearDepthShare, 1.0);
   load_projection(far_proj);
   draw_earth(far_pass, f);
@@ -371,7 +382,8 @@ void draw_scene(SceneView& v, const SceneData& d, const sim::MissionResult& r, d
       const double near_near = std::max(0.05, 0.9 * (dist - length));
       const double near_far = std::max(1.1 * (dist + length), far_near);
       load_projection(projection(aspect, near_near, near_far, 0.0, kNearDepthShare));
-      const Pass near_pass{cam.eye, kNearUnit, px_per_tan};
+      const Pass near_pass{.eye = cam.eye, .unit = kNearUnit, .px_per_tan = px_per_tan, .forward = forward,
+                           .depth_hi = near_far};
       draw_ascent_path(near_pass, f);
       draw_rocket(near_pass, f);
     }
