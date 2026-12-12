@@ -117,16 +117,14 @@ jobs:
         # Pinned release tag and SHA256. If the download or the check fails, the package goes
         # without the font and the app uses Malgun Gothic (C:\Windows\Fonts\malgun.ttf).
         continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           $url = "https://github.com/notofonts/noto-cjk/releases/download/Sans2.004/17_NotoSansKR.zip"
-          $sha256 = ""
+          $sha256 = "AC7EEB4E2B0D41DE8FF31B2D6E1E2A41CAF253FD5CEFB380BFA1F40F1747B612"  # of the zip, seen 2026-12-12
           try {
             Invoke-WebRequest $url -OutFile font.zip
             $got = (Get-FileHash font.zip -Algorithm SHA256).Hash
             Write-Host "font.zip SHA256 $got"
-            if ($sha256 -and $got -ne $sha256) { throw "SHA256 mismatch" }
+            if ($got -ne $sha256) { throw "SHA256 mismatch" }
             Expand-Archive font.zip -DestinationPath font
             Get-ChildItem font -Recurse | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 300
             $otf = Get-ChildItem font -Recurse -Filter NotoSansKR-Regular.otf | Select-Object -First 1
@@ -134,11 +132,11 @@ jobs:
             New-Item -ItemType Directory -Force fontdir | Out-Null
             Copy-Item $otf.FullName fontdir\NotoSansKR-Regular.otf
             $lic = Get-ChildItem font -Recurse -Include LICENSE*, OFL* | Select-Object -First 1
-            if ($lic) { Copy-Item $lic.FullName fontdir\OFL.txt }
+            if ($lic) { Copy-Item $lic.FullName fontdir\OFL.txt; Get-Content fontdir\OFL.txt -TotalCount 4 }
             Write-Host "NotoSansKR-Regular.otf SHA256 $((Get-FileHash fontdir\NotoSansKR-Regular.otf).Hash)"
           } catch {
             Write-Warning "font not packaged: $_"
-            gh release view Sans2.004 -R notofonts/noto-cjk --json assets --jq '.assets[] | .name + " " + (.size|tostring)'
+            Remove-Item -Recurse -Force fontdir -ErrorAction SilentlyContinue
             exit 1
           }
       - name: Package
@@ -163,16 +161,6 @@ jobs:
           $got = (Get-Item "$pkg\data\gravity\EGM2008_120.gfc").Length
           if ($got -ne $want) { throw "EGM2008_120.gfc is $got bytes, the repository has $want" }
           if (Test-Path "$pkg\data\fonts\NotoSansKR-Regular.otf") { "font: packaged" } else { "font: not packaged (Malgun Gothic fallback)" }
-      - name: Try the auto-demo (informational; the runner may have no OpenGL 3.3)
-        continue-on-error: true
-        timeout-minutes: 10
-        # A windowed program: Start-Process -Wait collects its output and exit code.
-        run: |
-          $p = Start-Process dist\FlightTestSim-demo\FlightTestSim.exe -ArgumentList "--auto-demo", "win-shots", "--days", "1" `
-            -Wait -PassThru -RedirectStandardOutput demo-out.txt -RedirectStandardError demo-err.txt
-          Get-Content demo-out.txt, demo-err.txt
-          Write-Host "exit code $($p.ExitCode)"
-          exit $p.ExitCode
       - uses: actions/upload-artifact@v4
         with:
           # Downloaded as FlightTestSim-demo-windows.zip with the folder FlightTestSim-demo/ inside.

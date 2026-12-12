@@ -26,6 +26,7 @@
   FlightTestSim.exe                     프로그램
   data\gravity\EGM2008_120.gfc          지구 중력 계수
   data\fonts\NotoSansKR-Regular.otf     화면 글꼴(없으면 Windows의 맑은 고딕을 씀)
+  data\fonts\OFL.txt                    글꼴 사용 허가(SIL Open Font License 1.1)
   README-demo.txt                       이 안내
 
 
@@ -93,7 +94,7 @@
 - ImPlot (MIT 사용 허가) — Copyright (c) 2020 Evan Pezent
 - Noto Sans KR (SIL Open Font License 1.1) — Copyright 2014-2021 Adobe
   (http://www.adobe.com/), with Reserved Font Name 'Source'. 사용 허가 전문은
-  https://openfontlicense.org 에 있고, 글꼴 파일 안에도 들어 있습니다.
+  글꼴과 함께 data\fonts\OFL.txt에 있습니다(https://openfontlicense.org).
 - EGM2008 중력 계수 120차: 미국 국가지리정보국(NGA)의 EGM2008 모델입니다. brahe 1.10.0
   (MIT 사용 허가)에 들어 있는 파일을 꺼낸 것이며, ICGEM에 공개된 EGM2008 계수와 모두 같음을
   확인했습니다.
