@@ -152,6 +152,14 @@ TEST_CASE("vehicle that cannot lift off ends at ground contact") {
   CHECK_FALSE(has_event(r, "위성 분리"));
   CHECK(p.stage.load() == 3);
   CHECK(p.ascent_end_time.load() == r.insertion.sep_time);
+  // No daily mean (reentry at once): the progress keeps its first orbit value, the separation
+  // state's geodetic altitude (the reference of the daily means).
+  CHECK(r.orbit.daily.empty());
+  const Ephemeris eph(make_world_epoch({in.month, in.day, in.local_solar_hour, in.site_lon_deg * c::DEG}));
+  const Vec3 r_sep = r.orbit.snapshots.front().s.r;
+  const double h_sep_km = ecef_to_geodetic(eci_to_ecef(r_sep, eph.earth_rotation_angle(r.insertion.sep_time))).h / 1e3;
+  CHECK(p.mean_alt_km.load() == doctest::Approx(h_sep_km).epsilon(1e-12));
+  CHECK(p.mean_alt_km.load() != 0.0);
 }
 
 TEST_SUITE("slow") {

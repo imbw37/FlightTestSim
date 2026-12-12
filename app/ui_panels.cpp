@@ -81,17 +81,18 @@ void orbit_rows(const sim::MissionResult& r, double t) {
   const sim::OrbitReadout o = sim::orbit_readout(r, t);
   if (!begin_rows("##orbit", {"##value"})) return;
   row({"분리 후", text("%.1f일", o.days)});
-  row({"평균 고도", o.has_daily ? text("%.1f km (%d일째 일평균)", o.mean_alt_km, o.day) : "아직 없음"});
+  row({"평균 고도(지표 기준)", o.has_daily ? text("%.1f km (%d일째 일평균)", o.mean_alt_km, o.day) : "아직 없음"});
   row({"F10.7", o.has_daily ? text("%.1f (일평균)", o.f107) : "아직 없음"});
-  row({"근지점 고도", km_text(o.perigee_km)});
-  row({"원지점 고도", km_text(o.apogee_km)});
+  row({"근지점 고도(순간)", km_text(o.perigee_km)});
+  row({"원지점 고도(순간)", km_text(o.apogee_km)});
   row({"경사각", deg_text(o.incl_deg)});
   row({"승교점 적경", deg_text(o.raan_deg)});
   row({"재진입", o.reentered ? text("분리 후 %.1f일", o.reentry_day) : "없음 (계산한 기간 안)"});
   ImGui::EndTable();
 }
 
-// The separation state's two-body orbit against the target (design 8.3).
+// The separation state's two-body orbit against the target (design 8.3), and which altitude
+// is measured from where: the daily means are geodetic, the rest from the equatorial radius.
 void insertion_table(const sim::InsertionSummary& s, const sim::MissionInputs& in) {
   const bool circular = in.kind == sim::TargetKind::Circular;
   if (!begin_rows("##insertion", {"투입", "목표"})) return;
@@ -100,6 +101,12 @@ void insertion_table(const sim::InsertionSummary& s, const sim::MissionInputs& i
   row({"원지점 고도", km_text(s.apogee_km), km_text(circular ? in.alt_km : in.apogee_km)});
   row({"경사각", deg_text(s.incl_deg), deg_text(in.incl_deg)});
   ImGui::EndTable();
+  ImGui::PushTextWrapPos(0.0f);
+  ImGui::TextDisabled(
+      "목표, 투입 궤도, 근지점·원지점 고도는 적도 반지름 6,378.137 km에서 잰 값이고, 평균 고도는 "
+      "지표(타원체)에서 잰 높이입니다. 둘은 적도에서 같고 극에서는 평균 고도가 약 21 km 크므로, "
+      "궤도가 그대로여도 몇 km 다를 수 있습니다.");
+  ImGui::PopTextWrapPos();
 }
 
 // Events in time order: passed ones in normal text, the latest of them selected, later ones
@@ -163,11 +170,16 @@ ImPlotPoint daily_point(int idx, void* data) {
   return {d.day - 0.5, d.*s.field};
 }
 
+// The playback time as a vertical line 2 px wide on every graph. Its centre is snapped to a
+// pixel boundary: a line whose edges fall on pixel centres rasterises 1 px narrower (the font
+// atlas that holds ImGui's line texture is point-filtered), whatever its weight.
 void now_line(double x) {
+  const ImVec2 p = ImPlot::PlotToPixels(x, ImPlot::GetPlotLimits().Y.Min);
+  const double x_snapped = ImPlot::PixelsToPlot(std::round(p.x), p.y).x;
   ImPlotSpec spec;
   spec.LineColor = kNowLine;
-  spec.LineWeight = 1.5f;
-  ImPlot::PlotInfLines("##now", &x, 1, spec);
+  spec.LineWeight = 2.0f;
+  ImPlot::PlotInfLines("##now", &x_snapped, 1, spec);
 }
 
 void ascent_graphs(const sim::MissionResult& r, const sim::Timeline& tl, double now, const ImVec2& size) {
@@ -209,7 +221,7 @@ void orbit_graphs(const sim::MissionResult& r, const sim::Timeline& tl, double n
   ImPlotSpec spec;
   if (n <= kMarkerPoints) spec.Marker = ImPlotMarker_Circle;
   if (!ImPlot::BeginSubplots("##orbit_graphs", 1, 2, size, kSubplotFlags)) return;
-  for (const Graph& g : {Graph{"평균 고도 [km] (일평균)", &DailyMean::mean_alt_km}, Graph{"F10.7 (일평균)", &DailyMean::f107}}) {
+  for (const Graph& g : {Graph{"평균 고도 [km] (지표 기준, 일평균)", &DailyMean::mean_alt_km}, Graph{"F10.7 (일평균)", &DailyMean::f107}}) {
     if (!ImPlot::BeginPlot(g.title, {-1, 0}, kPlotFlags)) continue;
     ImPlot::SetupAxes("분리 후 일수", nullptr, ImPlotAxisFlags_None, ImPlotAxisFlags_AutoFit);
     ImPlot::SetupAxisLimits(ImAxis_X1, -kPadX * days, (1 + kPadX) * days, ImPlotCond_Always);

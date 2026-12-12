@@ -285,7 +285,8 @@ void run(const MissionInputs& in, const std::filesystem::path& data_dir, Mission
   sc.max_days = in.orbit_days;
   prog.sim_time = t_sep;
   prog.fraction = 0.0;
-  prog.mean_alt_km = res.insertion.reached_orbit ? res.insertion.a_km - kEquatorialRadius / 1e3 : 0.0;
+  // the reference of the daily means (run_orbit's geodetic altitude), until the first one
+  prog.mean_alt_km = ecef_to_geodetic(eci_to_ecef(sep.r, world.ephemeris().earth_rotation_angle(t_sep))).h / 1e3;
   prog.f107 = in.solar.f107(t_sep);
   prog.ascent_end_time = t_sep;
   prog.stage = 2;

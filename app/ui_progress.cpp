@@ -121,7 +121,7 @@ void draw_progress(AppState& app, float top) {
       } else {
         const bool stopped = app.runner.cancel_requested() || app.ask_partial;
         stage_bar(fraction, stopped ? "취소됨" : percent(fraction).c_str());
-        std::snprintf(info, sizeof info, "프로그램 시간 %.1f일   평균 고도 %.0f km   F10.7 %.0f", sim_time / kDay,
+        std::snprintf(info, sizeof info, "프로그램 시간 %.1f일   평균 고도(지표 기준) %.0f km   F10.7 %.0f", sim_time / kDay,
                       mean_alt_km, f107);
       }
       ImGui::TableNextColumn();

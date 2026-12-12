@@ -81,8 +81,9 @@ struct MissionResult {
 //     times prop / mdot + (stages - 1) x 2 s stage coast + 200 s coast allowance for a
 //     circular target), clamped; set to 1 when the ascent ends. Orbit: run_orbit's progress.
 //   sim_time: world time [s] (flight time during the ascent).
-//   mean_alt_km: orbit stage only. The insertion orbit's mean altitude a - 6,378,137 m at the
-//     start, then the mean altitude of each completed daily mean (run_orbit's on_day).
+//   mean_alt_km: orbit stage only. Geodetic altitude (above the WGS-84 ellipsoid, not from the
+//     equatorial radius): the separation state's at the start, then the mean altitude of each
+//     completed daily mean (run_orbit's on_day).
 //   f107: ascent, the solar cycle's F10.7 at sim_time; orbit, F10.7 at the separation, then
 //     the daily mean's F10.7.
 //   ascent_end_time: world time [s] of the ascent's final state (the separation), set before
