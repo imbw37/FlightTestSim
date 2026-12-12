@@ -19,18 +19,19 @@
 #include "controller.hpp"
 #include "eom.hpp"
 #include "mass_model.hpp"
+#include "rules.hpp"
 #include "world.hpp"
 
 namespace fts::d3 {
 
 struct Disturbances {
   double misalign_angle = 0;       // thrust misalignment [rad] (fixed w.r.t. the body)
-  double misalign_azimuth = 0.785398163397448;  // [rad] about the axis from +pitch (45 deg)
+  double misalign_azimuth = rules::kDefaultMisalignAzDeg * 3.14159265358979323846 / 180.0;  // from +pitch
   Vec3 sep_rate;                   // body rate added after each stage separation [rad/s]
   double gust_speed = 0;           // 1 - cos gust, peak [m/s]
-  double gust_duration = 3.0;      // [s]
+  double gust_duration = rules::kGustDurationS;  // [s]
   double gust_start = -1;          // [s]; < 0 = none
-  double gust_azimuth = 1.5707963267948966;  // from the launch azimuth (90 deg = crosswind)
+  double gust_azimuth = rules::kDefaultGustAzDeg * 3.14159265358979323846 / 180.0;  // blows towards, from launch azimuth
   double liftoff_roll_rate = 0;    // roll-thruster sizing case only [rad/s]
 };
 
@@ -56,7 +57,7 @@ struct FlightConfig {
   double dt = 1e-3, control_dt = 1e-3, schedule_dt = 0.1;
   double log_dt = 0.1;  // time-history rows; <= 0: none
   double t_max = 3000;
-  double window = 3.0;  // seconds after separation / re-ignition with the 3 deg limit
+  double window = rules::kWindowS;  // seconds after separation / re-ignition with the larger limit
 };
 
 struct FlightEvent {

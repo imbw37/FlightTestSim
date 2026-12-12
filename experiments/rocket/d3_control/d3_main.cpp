@@ -154,6 +154,7 @@ int main(int argc, char** argv) {
     run("F", step_flights);
     run("C1", test_c1);
     run("N1", test_n1);
+    if (!only.empty()) run("BX", test_bracket_check);  // only on request
     say("== Verdicts ==");
     say("%s", verdicts.c_str());
     std::string name = "summary.txt";

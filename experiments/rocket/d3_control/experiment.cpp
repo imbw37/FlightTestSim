@@ -12,6 +12,7 @@
 #include <thread>
 
 #include "report.hpp"
+#include "rules.hpp"
 
 #ifndef FTS_DATA_DIR
 #define FTS_DATA_DIR "data"
@@ -34,22 +35,30 @@ const World& shared_world() {
 
 Disturbances reference_disturbances(double gust_start) {
   Disturbances d;
-  d.misalign_angle = 0.25 * kDeg;
-  d.misalign_azimuth = 45.0 * kDeg;
-  d.sep_rate = {0.0, 2.0 * kDeg, 2.0 * kDeg};
-  d.gust_speed = 20.0;
-  d.gust_duration = 3.0;
+  d.misalign_angle = rules::kMisalignDeg * kDeg;
+  d.misalign_azimuth = rules::kDefaultMisalignAzDeg * kDeg;
+  d.sep_rate = {rules::kSepRateRollDps * kDeg, rules::kSepRatePitchYawDps * kDeg, rules::kSepRatePitchYawDps * kDeg};
+  d.gust_speed = rules::kGustPeakMps;
+  d.gust_duration = rules::kGustDurationS;
   d.gust_start = gust_start;
-  d.gust_azimuth = 90.0 * kDeg;
+  d.gust_azimuth = rules::kDefaultGustAzDeg * kDeg;
   return d;
 }
 
-std::vector<Direction> Decided::sizing() const {
-  std::vector<Direction> out = {dir_angle};
-  if (!(dir_rate == dir_angle)) out.push_back(dir_rate);
-  for (const Direction& d : dir_extra)
-    if (std::find(out.begin(), out.end(), d) == out.end()) out.push_back(d);
-  return out;
+namespace {
+std::vector<Direction> unique_dirs(std::vector<Direction> first, const std::vector<Direction>& more) {
+  for (const Direction& d : more)
+    if (std::find(first.begin(), first.end(), d) == first.end()) first.push_back(d);
+  return first;
+}
+}  // namespace
+
+std::vector<Direction> Decided::sizing() const { return unique_dirs({dir_angle, dir_rate}, dir_extra); }
+std::vector<Direction> Decided::angle_dirs() const {
+  return rules::kAngleSearchAllDirections ? sizing() : unique_dirs({dir_angle}, dir_extra);
+}
+std::vector<Direction> Decided::rate_dirs() const {
+  return rules::kRateSearchAllDirections ? sizing() : unique_dirs({dir_rate}, dir_extra);
 }
 
 std::vector<std::string> direction_settings(const Direction& d) {
@@ -72,26 +81,28 @@ const Decided& decided(const std::string& rocket) {
     Decided d;
     d.kick_deg = 1.6892;
     d.gust_start = 61.54;
-    d.dir_angle = {90, 45};
-    d.dir_rate = {90, 45};
+    d.dir_angle = {90, 90};
+    d.dir_rate = {0, 180};
+    d.worst_mis_for_gust = {180, 90, 0, 270};
     d.tau = 0.0729;
     d.rcs_py = {0.0, 108.5, 0.0};     // stage-1 pitch/yaw thrusters are never used
     d.rcs_roll = {276.5, 25.5, 0.0};
-    d.gimbal_deg = 1.5 * d.s_min * d.theta_min_deg;
-    d.gimbal_rate_dps = 1.5 * d.s_min * d.rate_min_dps;
+    d.gimbal_deg = rules::kGimbalMargin * d.s_min * d.theta_min_deg;
+    d.gimbal_rate_dps = rules::kGimbalMargin * d.s_min * d.rate_min_dps;
     return d;
   }();
   static const Decided b = [] {
     Decided d;
     d.kick_deg = 1.5160;
     d.gust_start = 65.34;
-    d.dir_angle = {90, 45};
-    d.dir_rate = {90, 45};
+    d.dir_angle = {0, 180};
+    d.dir_rate = {0, 180};
+    d.worst_mis_for_gust = {180, 180, 180, 180};
     d.tau = 0.0669;
     d.rcs_py = {0.0, 13465.3, 2073.6};
     d.rcs_roll = {11556.1, 1597.5, 378.8};
-    d.gimbal_deg = 1.5 * d.s_min * d.theta_min_deg;
-    d.gimbal_rate_dps = 1.5 * d.s_min * d.rate_min_dps;
+    d.gimbal_deg = rules::kGimbalMargin * d.s_min * d.theta_min_deg;
+    d.gimbal_rate_dps = rules::kGimbalMargin * d.s_min * d.rate_min_dps;
     return d;
   }();
   return rocket == "A" ? a : b;

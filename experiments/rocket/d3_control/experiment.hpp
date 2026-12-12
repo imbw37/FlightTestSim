@@ -26,12 +26,14 @@ struct Decided {
   double gust_start = 0;   // [s] max-q time of the nominal flight (step Q)
   Direction dir_angle, dir_rate;      // sizing directions (step W): largest gimbal angle / rate
   std::vector<Direction> dir_extra;   // added after a failed final check (F), if any
-  std::array<double, 4> worst_mis_for_gust{45, 45, 45, 45};  // gust 0, 90, 180, 270 deg (step W)
+  std::array<double, 4> worst_mis_for_gust{45, 45, 45, 45};  // per rules::kGustDirectionsDeg (step W)
   double tau = 0.05;       // gimbal actuator time constant [s] (step T)
   double theta_min_deg = 1e9, rate_min_dps = 1e9, s_min = 1;  // steps G, H, S
   double gimbal_deg = 1e9, gimbal_rate_dps = 1e9;  // decided limits = 1.5 s_min (theta_min, r_min)
   std::array<double, kMaxStages> rcs_py{}, rcs_roll{};  // thruster torques [N m] (step R)
-  std::vector<Direction> sizing() const;  // unique {dir_angle, dir_rate} + dir_extra
+  std::vector<Direction> sizing() const;      // unique {dir_angle, dir_rate} + dir_extra
+  std::vector<Direction> angle_dirs() const;  // directions of the theta_min search (rules.hpp)
+  std::vector<Direction> rate_dirs() const;   // directions of the r_min search (rules.hpp)
 };
 const Decided& decided(const std::string& rocket);
 

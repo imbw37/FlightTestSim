@@ -7,6 +7,7 @@
 #include <numbers>
 
 #include "fts/constants.hpp"
+#include "rules.hpp"
 
 namespace fts::d3 {
 
@@ -38,11 +39,12 @@ const DistributedAero* cached_aero(const VehicleSpec& v, const Configuration& c,
 }
 }  // namespace
 
-bool FlightMetrics::pass_attitude() const {
-  return max_err_outside <= 1.0 * kDeg && max_err_window <= 3.0 * kDeg;  // false for NaN
+bool FlightMetrics::pass_attitude() const {  // false for NaN
+  return max_err_outside <= rules::kMaxAttitudeErrorDeg * kDeg &&
+         max_err_window <= rules::kWindowAttitudeErrorDeg * kDeg;
 }
-bool FlightMetrics::pass_alpha() const { return max_alpha_maxq <= 5.0 * kDeg; }
-bool FlightMetrics::pass_saturation() const { return max_sat_episode <= 1.0; }
+bool FlightMetrics::pass_alpha() const { return max_alpha_maxq <= rules::kMaxAlphaDeg * kDeg; }
+bool FlightMetrics::pass_saturation() const { return max_sat_episode <= rules::kMaxSaturationS; }
 
 Flight::Flight(const FlightConfig& cfg, const World& world)
     : cfg_(cfg), world_(&world), mass_(cfg.vehicle) {
@@ -343,13 +345,14 @@ void Flight::record(const Diag& d) {
   if (d.q_inf > m_.q_max) m_.q_max = d.q_inf, m_.t_q_max = t;
   if (d.q_inf >= 1000.0) m_.max_alpha_atmos = std::max(m_.max_alpha_atmos, d.alpha);
   // gimbal saturation (SPEC 9): either axis at the stop or rate-limited; gaps shorter than
-  // 0.1 s are bridged [가정]. Episode length = last saturated frame end - episode start.
+  // rules::kSaturationGapBridgeS are bridged [가정]. Episode length = last saturated frame end - episode start.
   if (engine_on_) {
     const GimbalRate rp = gimbal_rate(y_.gp, gp_cmd_, cfg_.gimbal);
     const GimbalRate ry = gimbal_rate(y_.gy, gy_cmd_, cfg_.gimbal);
     const bool sat = rp.angle_saturated || rp.rate_saturated || ry.angle_saturated || ry.rate_saturated;
     if (sat) {
-      if (sat_ep_start_ < 0 || t - sat_last_ > 0.1 + 0.5 * cfg_.control_dt) sat_ep_start_ = t;
+      if (sat_ep_start_ < 0 || t - sat_last_ > rules::kSaturationGapBridgeS + 0.5 * cfg_.control_dt)
+        sat_ep_start_ = t;
       sat_last_ = t;
       m_.total_sat_time += cfg_.control_dt;
       const double ep = t + cfg_.control_dt - sat_ep_start_;
@@ -597,7 +600,7 @@ void Flight::finish() {
   const Disturbances& d = cfg_.dist;
   for (const FrameRecord& r : rec_) {
     const double t = r.t, err = r.err;
-    if (r.q >= 0.8 * m_.q_max) m_.max_alpha_maxq = std::max(m_.max_alpha_maxq, static_cast<double>(r.alpha));
+    if (r.q >= rules::kMaxQRegionFraction * m_.q_max) m_.max_alpha_maxq = std::max(m_.max_alpha_maxq, static_cast<double>(r.alpha));
     if (t < t_sep1) m_.err_stage1 = std::max(m_.err_stage1, err);
     if (d.gust_start >= 0 && t >= d.gust_start - 1 && t <= d.gust_start + d.gust_duration + 7)
       m_.err_gust = std::max(m_.err_gust, err);

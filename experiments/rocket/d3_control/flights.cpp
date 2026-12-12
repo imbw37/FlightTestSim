@@ -9,6 +9,7 @@
 #include <sstream>
 
 #include "report.hpp"
+#include "rules.hpp"
 
 namespace fts::d3 {
 
@@ -277,10 +278,10 @@ std::string why_fail(const MetricMap& m) {
   if (get(m, "finite") != 1.0) app("state not finite");
   if (get(m, "events_ok") != 1.0) app("events incomplete");
   if (get(m, "p3_ok") != 1.0) app("design pole p3 <= 0 (min " + fmt("%.3g", get(m, "p3_min")) + ")");
-  if (!(get(m, "err_out") <= 1.0)) app("err " + fmt("%.3f", get(m, "err_out")) + " deg at " + fmt("%.1f", get(m, "t_err_out")) + " s");
-  if (!(get(m, "err_win") <= 3.0)) app("window err " + fmt("%.3f", get(m, "err_win")) + " deg at " + fmt("%.1f", get(m, "t_err_win")) + " s");
-  if (!(get(m, "alpha_maxq") <= 5.0)) app("alpha " + fmt("%.2f", get(m, "alpha_maxq")) + " deg");
-  if (!(get(m, "sat_max") <= 1.0)) app("saturation " + fmt("%.3f", get(m, "sat_max")) + " s from " + fmt("%.1f", get(m, "t_sat_max")) + " s");
+  if (!(get(m, "err_out") <= rules::kMaxAttitudeErrorDeg)) app("err " + fmt("%.3f", get(m, "err_out")) + " deg at " + fmt("%.1f", get(m, "t_err_out")) + " s");
+  if (!(get(m, "err_win") <= rules::kWindowAttitudeErrorDeg)) app("window err " + fmt("%.3f", get(m, "err_win")) + " deg at " + fmt("%.1f", get(m, "t_err_win")) + " s");
+  if (!(get(m, "alpha_maxq") <= rules::kMaxAlphaDeg)) app("alpha " + fmt("%.2f", get(m, "alpha_maxq")) + " deg");
+  if (!(get(m, "sat_max") <= rules::kMaxSaturationS)) app("saturation " + fmt("%.3f", get(m, "sat_max")) + " s from " + fmt("%.1f", get(m, "t_sat_max")) + " s");
   return s;
 }
 
@@ -410,10 +411,11 @@ bool brackets_ok(const std::vector<SearchItem>& items) {
 
 // Items for every case x every sizing direction of each rocket.
 std::vector<SearchItem> case_items(const std::string& key, double pass_end, double fail_end,
-                                   const std::vector<std::string>& extra) {
+                                   const std::vector<std::string>& extra,
+                                   std::vector<Direction> (Decided::*dirs)() const) {
   std::vector<SearchItem> items;
   for (const std::string rk : {"A", "B"})
-    for (const Direction& d : decided(rk).sizing())
+    for (const Direction& d : (decided(rk).*dirs)())
       for (const CaseDef& c : flight_cases()) {
         SearchItem s;
         s.rocket = rk;
@@ -437,7 +439,8 @@ bool close(double a, double b, double rel) { return std::fabs(a - b) <= rel * st
 bool step_directions(const std::filesystem::path& dir) {
   say("== W: disturbance directions (SPEC 7): 4 gust directions x 5 misalignment azimuths, reference aero, "
       "no gimbal or thruster limits ==");
-  const double gaz[4] = {0, 90, 180, 270}, maz[5] = {0, 90, 180, 270, 45};
+  const auto& gaz = rules::kGustDirectionsDeg;
+  const auto& maz = rules::kMisalignAzimuthsDeg;
   std::vector<Job> jobs;
   for (const std::string rk : {"A", "B"})
     for (double g : gaz)
@@ -461,12 +464,14 @@ bool step_directions(const std::filesystem::path& dir) {
     double best_a = -1, best_r = -1;
     Direction da, dr;
     std::array<double, 4> worst_mis{};
-    for (int gi = 0; gi < 4; ++gi) {
+    static_assert(rules::kGustDirectionsDeg.size() == 4, "worst_mis_for_gust has 4 entries");
+    for (std::size_t gi = 0; gi < gaz.size(); ++gi) {
       std::string line = "| " + fmt("%g", gaz[gi]) + " |";
       double bg = -1;
-      for (int mi = 0; mi < 5; ++mi, ++i) {
+      for (std::size_t mi = 0; mi < maz.size(); ++mi, ++i) {
         const auto& m = res[i];
-        const double ga = get(m, "gimbal_max"), gr = get(m, "gimbal_rate_max");
+        const double ga = get(m, rules::kAngleDirectionMetric), gr = get(m, rules::kRateDirectionMetric);
+        const double gw = get(m, rules::kWorstMisalignMetric);
         line += " " + fmt("%.3f", ga) + "° / " + fmt("%.1f", gr) + "°/s / " + fmt("%.3f", get(m, "err_gust")) + "° / α " +
                 fmt("%.2f", get(m, "alpha_maxq")) + "° |";
         csv.row({gaz[gi], maz[mi], ga, gr, get(m, "err_gust"), get(m, "err_out"), get(m, "t_err_out"),
@@ -474,7 +479,7 @@ bool step_directions(const std::filesystem::path& dir) {
                 rk);
         if (ga > best_a) best_a = ga, da = {gaz[gi], maz[mi]};
         if (gr > best_r) best_r = gr, dr = {gaz[gi], maz[mi]};
-        if (ga > bg) bg = ga, worst_mis[gi] = maz[mi];
+        if (gw > bg) bg = gw, worst_mis[gi] = maz[mi];
       }
       say("%s", line.c_str());
     }
@@ -591,12 +596,13 @@ bool step_design(const std::filesystem::path& dir) {
 // ------------------------------------------------------------------ T: actuator time constant
 bool step_tau(const std::filesystem::path& dir) {
   say("== T: gimbal actuator time constant [가정]: largest tau passing every case x sizing direction "
-      "(gimbal and thrusters unlimited, p3 rule), then / 1.5 ==");
+      "(gimbal and thrusters unlimited, p3 rule), then / margin ==");
   Csv csv(dir / "t_tau_search.csv", kSearchHeader);
   std::vector<std::string> extra = kGimbalUnlimited;
   add(extra, kRcsUnlimited);
-  std::vector<SearchItem> items = case_items("tau", 0.01, 0.4, extra);
-  const auto v = bisect(items, 8, csv);
+  std::vector<SearchItem> items =
+      case_items("tau", rules::kTauBracket[0], rules::kTauBracket[1], extra, &Decided::sizing);
+  const auto v = bisect(items, rules::kSearchIterations, csv);
   print_items(items, v, "s");
   bool ok = brackets_ok(items);
   for (const std::string rk : {"A", "B"}) {
@@ -604,9 +610,10 @@ bool step_tau(const std::filesystem::path& dir) {
     std::string which;
     for (std::size_t i = 0; i < items.size(); ++i)
       if (items[i].rocket == rk && v[i] < worst) worst = v[i], which = items[i].label;
-    say("Rocket %s: limiting %s, tau_max %.4f s -> tau = tau_max / 1.5 = %.4f s (constant used: %.4f s)", rk.c_str(),
-        which.c_str(), worst, worst / 1.5, decided(rk).tau);
-    ok = ok && close(decided(rk).tau, worst / 1.5, 0.01);
+    const double tau = worst / rules::kTauMargin;
+    say("Rocket %s: limiting %s, tau_max %.4f s -> tau = tau_max / %.2g = %.4f s (constant used: %.4f s)", rk.c_str(),
+        which.c_str(), worst, rules::kTauMargin, tau, decided(rk).tau);
+    ok = ok && close(decided(rk).tau, tau, 0.01);
   }
   say("T %s (search brackets confirmed; constant within 1 %% of the result)", verdict(ok));
   say("");
@@ -620,8 +627,9 @@ bool step_gimbal(const std::filesystem::path& dir) {
   Csv csv(dir / "g_gimbal_angle_search.csv", kSearchHeader);
   std::vector<std::string> extra = {"gimbal_rate=1e9"};
   add(extra, kRcsUnlimited);
-  std::vector<SearchItem> items = case_items("gimbal_deg", 15.0, 0.1, extra);
-  const auto v = bisect(items, 8, csv);
+  std::vector<SearchItem> items =
+      case_items("gimbal_deg", rules::kAngleBracketDeg[0], rules::kAngleBracketDeg[1], extra, &Decided::angle_dirs);
+  const auto v = bisect(items, rules::kSearchIterations, csv);
   print_items(items, v, "deg");
   bool ok = brackets_ok(items);
   for (const std::string rk : {"A", "B"}) {
@@ -644,8 +652,9 @@ bool step_gimbal_rate(const std::filesystem::path& dir) {
   Csv csv(dir / "h_gimbal_rate_search.csv", kSearchHeader);
   std::vector<std::string> extra = {"gimbal_deg=1e9"};
   add(extra, kRcsUnlimited);
-  std::vector<SearchItem> items = case_items("gimbal_rate", 150.0, 0.5, extra);
-  const auto v = bisect(items, 8, csv);
+  std::vector<SearchItem> items =
+      case_items("gimbal_rate", rules::kRateBracketDps[0], rules::kRateBracketDps[1], extra, &Decided::rate_dirs);
+  const auto v = bisect(items, rules::kSearchIterations, csv);
   print_items(items, v, "deg/s");
   bool ok = brackets_ok(items);
   for (const std::string rk : {"A", "B"}) {
@@ -664,24 +673,25 @@ bool step_gimbal_rate(const std::filesystem::path& dir) {
 
 bool step_gimbal_pair(const std::filesystem::path& dir) {
   say("== S: joint margin: smallest s >= 1 for which (s theta_min, s r_min) passes every case x sizing "
-      "direction (thrusters unlimited); decided = 1.5 s_min (theta_min, r_min) ==");
+      "direction (thrusters unlimited); decided = margin x s_min (theta_min, r_min) ==");
   Csv csv(dir / "s_gimbal_pair_search.csv", kSearchHeader);
-  std::vector<SearchItem> items = case_items("gimbal_pair", 4.0, 1.0, kRcsUnlimited);
+  std::vector<SearchItem> items = case_items("gimbal_pair", rules::kJointScaleMax, rules::kJointScaleMin,
+                                             kRcsUnlimited, &Decided::sizing);
   for (SearchItem& s : items) {
     s.theta_min = decided(s.rocket).theta_min_deg;
     s.rate_min = decided(s.rocket).rate_min_dps;
   }
   // s = 1 first: items passing there have s_min = 1 (s >= 1 by rule)
   std::vector<Job> jobs;
-  for (const SearchItem& s : items) jobs.push_back({s.rocket, item_settings(s, 1.0), ""});
+  for (const SearchItem& s : items) jobs.push_back({s.rocket, item_settings(s, rules::kJointScaleMin), ""});
   const auto r1 = run_parallel(jobs);
   std::vector<SearchItem> rest;
   std::vector<std::size_t> rest_idx;
-  std::vector<double> v(items.size(), 1.0);
+  std::vector<double> v(items.size(), rules::kJointScaleMin);
   for (std::size_t i = 0; i < items.size(); ++i) {
-    search_row(csv, items[i], -1, 1.0, r1[i]);
+    search_row(csv, items[i], -1, rules::kJointScaleMin, r1[i]);
     if (get(r1[i], "pass") == 1.0) {
-      items[i].pass_end = 1.0;
+      items[i].pass_end = rules::kJointScaleMin;
       items[i].pass_tested = true;
       items[i].pass_m = r1[i];
       items[i].fail_tested = true;  // no failing end below s = 1 is needed
@@ -694,7 +704,7 @@ bool step_gimbal_pair(const std::filesystem::path& dir) {
   }
   say("  s = 1: %zu of %zu items pass", items.size() - rest.size(), items.size());
   if (!rest.empty()) {
-    const auto vr = bisect(rest, 7, csv);
+    const auto vr = bisect(rest, rules::kJointSearchIterations, csv);
     for (std::size_t k = 0; k < rest.size(); ++k) {
       items[rest_idx[k]] = rest[k];
       v[rest_idx[k]] = vr[k];
@@ -703,14 +713,15 @@ bool step_gimbal_pair(const std::filesystem::path& dir) {
   print_items(items, v, "");
   bool ok = brackets_ok(items);
   for (const std::string rk : {"A", "B"}) {
-    double worst = 1.0;
-    std::string which = "(all pass at s = 1)";
+    double worst = rules::kJointScaleMin;
+    std::string which = "(all pass at the smallest s)";
     for (std::size_t i = 0; i < items.size(); ++i)
       if (items[i].rocket == rk && v[i] > worst) worst = v[i], which = items[i].label;
     const Decided& d = decided(rk);
     say("Rocket %s: s_min %.4f (limiting %s) -> angle %.4f deg, rate %.4f deg/s (constants: s_min %.4f, angle %.4f deg, "
         "rate %.4f deg/s)",
-        rk.c_str(), worst, which.c_str(), 1.5 * worst * d.theta_min_deg, 1.5 * worst * d.rate_min_dps, d.s_min,
+        rk.c_str(), worst, which.c_str(), rules::kGimbalMargin * worst * d.theta_min_deg,
+        rules::kGimbalMargin * worst * d.rate_min_dps, d.s_min,
         d.gimbal_deg, d.gimbal_rate_dps);
     ok = ok && close(d.s_min, worst, 0.002);
   }
@@ -722,9 +733,10 @@ bool step_gimbal_pair(const std::filesystem::path& dir) {
 // ------------------------------------------------------------------ R: thruster torques
 bool step_rcs(const std::filesystem::path& dir) {
   say("== R: thruster torques per stage [가정] (smallest value passing every case x sizing direction with the "
-      "decided gimbal values, then x 1.5) ==");
+      "decided gimbal values, then x margin) ==");
   say("Pitch/yaw thrusters act only while no engine burns. Roll is sized with a separate case [가정]: roll rate "
-      "2 deg/s at lift-off and after every separation (reference disturbances, angle-sizing direction).");
+      "%g deg/s at lift-off and after every separation (reference disturbances, angle-sizing direction).",
+      rules::kRollSizingRateDps);
   Csv csv(dir / "r_rcs_search.csv", kSearchHeader);
   std::vector<SearchItem> items;
   for (const std::string rk : {"A", "B"}) {
@@ -739,8 +751,8 @@ bool step_rcs(const std::filesystem::path& dir) {
           add(s.settings, c.settings);
           add(s.settings, direction_settings(d));
           s.key = "rcs_py" + std::to_string(k);
-          s.pass_end = 1e5;
-          s.fail_end = 10.0;
+          s.pass_end = rules::kRcsPitchYawBracket[0];
+          s.fail_end = rules::kRcsPitchYawBracket[1];
           items.push_back(s);
         }
     for (int k = 0; k < n; ++k) {
@@ -749,15 +761,15 @@ bool step_rcs(const std::filesystem::path& dir) {
       s.label = "roll_sizing@" + direction_label(decided(rk).dir_angle) + "/stage" + std::to_string(k + 1);
       s.settings = base_settings(rk);
       add(s.settings, direction_settings(decided(rk).dir_angle));
-      s.settings.push_back("roll0=2");
-      s.settings.push_back("sep_roll=2");
+      s.settings.push_back("roll0=" + fmt("%g", rules::kRollSizingRateDps));
+      s.settings.push_back("sep_roll=" + fmt("%g", rules::kRollSizingRateDps));
       s.key = "rcs_roll" + std::to_string(k);
-      s.pass_end = 1e5;
-      s.fail_end = 1.0;
+      s.pass_end = rules::kRcsRollBracket[0];
+      s.fail_end = rules::kRcsRollBracket[1];
       items.push_back(s);
     }
   }
-  const auto v = bisect(items, 8, csv);
+  const auto v = bisect(items, rules::kSearchIterations, csv);
   print_items(items, v, "N m");
   bool ok = brackets_ok(items);
   for (const std::string rk : {"A", "B"}) {
@@ -772,12 +784,13 @@ bool step_rcs(const std::filesystem::path& dir) {
           if (v[i] > worst) worst = v[i], which = items[i].label;
         }
         const double used = axis == "py" ? decided(rk).rcs_py[k] : decided(rk).rcs_roll[k];
+        const double dec = rules::kThrusterMargin * worst;
         say("Rocket %s stage %d %s: limiting %s, %.1f N m -> decided %.1f N m (constant used: %.1f N m)", rk.c_str(),
-            k + 1, axis == "py" ? "pitch/yaw" : "roll", which.c_str(), worst, 1.5 * worst, used);
-        ok = ok && close(used, 1.5 * worst, 0.02);
+            k + 1, axis == "py" ? "pitch/yaw" : "roll", which.c_str(), worst, dec, used);
+        ok = ok && close(used, dec, 0.02);
       }
   }
-  say("R %s (brackets confirmed; constants equal 1.5 x the search results within 2%%)", verdict(ok));
+  say("R %s (brackets confirmed; constants equal margin x the search results within 2%%)", verdict(ok));
   say("");
   return ok;
 }
@@ -786,16 +799,18 @@ bool step_rcs(const std::filesystem::path& dir) {
 bool step_flights(const std::filesystem::path& dir) {
   say("== F1/F2: decided values, 12 cases x 4 gust directions (misalignment azimuth = the worst one found in W "
       "for that gust direction), all judged ==");
-  say("Criteria: finite state and all planned events; design pole p3 > 0; attitude error <= 1 deg, <= 3 deg for "
-      "3 s after each separation / re-ignition; alpha <= 5 deg where q >= 0.8 q_max [가정]; no gimbal saturation "
-      "(either axis at the stop or rate-limited, gaps < 0.1 s bridged [가정]) longer than 1 s. Thruster saturation "
-      "is reported, not judged [가정].");
-  const double gaz[4] = {0, 90, 180, 270};
+  say("Criteria: finite state and all planned events; design pole p3 > 0; attitude error <= %g deg, <= %g deg for "
+      "%g s after each separation / re-ignition; alpha <= %g deg where q >= %g q_max [가정]; no gimbal saturation "
+      "(either axis at the stop or rate-limited, gaps < %g s bridged [가정]) longer than %g s. Thruster saturation "
+      "is reported, not judged [가정].",
+      rules::kMaxAttitudeErrorDeg, rules::kWindowAttitudeErrorDeg, rules::kWindowS, rules::kMaxAlphaDeg,
+      rules::kMaxQRegionFraction, rules::kSaturationGapBridgeS, rules::kMaxSaturationS);
+  const auto& gaz = rules::kGustDirectionsDeg;
   std::vector<Job> jobs;
   std::vector<std::string> labels;
   for (const std::string rk : {"A", "B"}) {
     const Decided& d = decided(rk);
-    for (int gi = 0; gi < 4; ++gi)
+    for (std::size_t gi = 0; gi < gaz.size(); ++gi)
       for (const CaseDef& c : flight_cases()) {
         const Direction dd{gaz[gi], d.worst_mis_for_gust[gi]};
         Job j{rk, base_settings(rk), ""};
@@ -819,7 +834,8 @@ bool step_flights(const std::filesystem::path& dir) {
                                  {"cp_forward_1D_and_cna_plus20", {"cp=-1", "cna=1.2"}},
                                  {"sep_rate_negative", {"sep_py=-2"}},
                                  {"no_disturbance", {"gust=0", "misalign=0", "sep_py=0"}},
-                                 {"roll_sizing_case", {"roll0=2", "sep_roll=2"}},
+                                 {"roll_sizing_case", {"roll0=" + fmt("%g", rules::kRollSizingRateDps),
+                                                       "sep_roll=" + fmt("%g", rules::kRollSizingRateDps)}},
                                  {"control_period_2ms", {"control_dt=0.002"}},
                                  {"gain_schedule_every_1ms", {"schedule_dt=0.001"}},
                                  {"all_variable_mass_terms_off", {"jet=0", "idot=0"}},
@@ -1097,7 +1113,7 @@ bool test_n1(const std::filesystem::path& dir) {
                                 std::pow(get(a, "vz") - get(b, "vz"), 2));
     const bool same = get(a, "pass") == get(b, "pass") && get(a, "pass_att") == get(b, "pass_att") &&
                       get(a, "pass_alpha") == get(b, "pass_alpha") && get(a, "pass_sat") == get(b, "pass_sat");
-    const bool pass = de <= 0.01 && same;
+    const bool pass = de <= rules::kN1MaxErrorDiffDeg && same;
     ok = ok && pass;
     say("Rocket %s: max |difference| attitude error %.2e deg, alpha %.2e deg, gimbal %.2e deg (%zu common samples "
         "at 10 ms); end of flight position %.3e m, velocity %.3e m/s; max error %.4f / %.4f deg, alpha %.3f / %.3f "
@@ -1109,9 +1125,39 @@ bool test_n1(const std::filesystem::path& dir) {
     std::filesystem::remove(jobs[2 * r].log_file);
     std::filesystem::remove(jobs[2 * r + 1].log_file);
   }
-  say("N1 %s (criterion: same-time attitude error difference <= 0.01 deg and identical verdicts)", verdict(ok));
+  say("N1 %s (criterion: same-time attitude error difference <= %g deg and identical verdicts)", verdict(ok),
+      rules::kN1MaxErrorDiffDeg);
   say("");
   return ok;
 }
 
+}  // namespace fts::d3
+
+namespace fts::d3 {
+// ------------------------------------------------------------------ BX: bracket-check self-test
+bool test_bracket_check(const std::filesystem::path& dir) {
+  say("== BX: bisection bracket confirmation (one iteration; a correct and a deliberately wrong bracket) ==");
+  Csv csv(dir / "bx_bracket_check.csv", kSearchHeader);
+  std::vector<std::string> base = base_settings("A");
+  add(base, direction_settings(decided("A").dir_angle));
+  add(base, {"gimbal_rate=1e9"});
+  add(base, kRcsUnlimited);
+  SearchItem good, bad;
+  good.rocket = bad.rocket = "A";
+  good.settings = bad.settings = base;
+  good.key = bad.key = "gimbal_deg";
+  good.label = "correct bracket [15 pass, 0.1 fail]";
+  good.pass_end = 15.0;
+  good.fail_end = 0.1;
+  bad.label = "wrong bracket [0.5 'pass', 0.1 fail]";
+  bad.pass_end = 0.5;
+  bad.fail_end = 0.1;
+  std::vector<SearchItem> items = {good, bad};
+  const auto v = bisect(items, 1, csv);
+  print_items(items, v, "deg");
+  const bool ok = items[0].bracket_ok && !items[1].bracket_ok;
+  say("BX %s (the correct bracket is confirmed, the wrong one is reported as not confirmed)", verdict(ok));
+  say("");
+  return ok;
+}
 }  // namespace fts::d3

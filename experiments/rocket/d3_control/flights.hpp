@@ -34,5 +34,7 @@ bool step_rcs(const std::filesystem::path& dir);
 bool step_flights(const std::filesystem::path& dir);
 bool test_c1(const std::filesystem::path& dir);
 bool test_n1(const std::filesystem::path& dir);
+// BX: self-test of the bisection bracket confirmation.
+bool test_bracket_check(const std::filesystem::path& dir);
 
 }  // namespace fts::d3
