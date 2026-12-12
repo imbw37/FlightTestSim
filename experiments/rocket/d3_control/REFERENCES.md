@@ -488,6 +488,21 @@ I·ω̇ = M_ext − ω×(I·ω) − İ·ω − ṁ·r_e×(ω×r_e),  ṁ > 0 = �
   - 2-79쪽(PDF 143) 표 2-62(심한 난류): 10 km σh 7.72 m/s, Lh 1.230 km, 확률 0.0043; 12 km 7.89 m/s, 1.800 km, 0.0034.
   - 2-81쪽(PDF 145) 표 2-63(dm 30…300 m): 10 km 4.60, 6.49, 7.91, 9.07, 10.06, 10.92, 11.67, 12.33, 12.92, 13.45 m/s; 12 km 3.89 … 11.80 m/s.
   - "the smallest gust half-width, dm, associated with a 9-m/s gust is ≈100 m at 8 km".
+  - 표 2-63 전체(진행자가 2026-12-12에 2-81쪽 PDF 145의 텍스트층으로 **직접 읽음**; 10 km 행과 12 km 행의 양 끝은 위 PNG 확인 값과 같다). "Discrete longitudinal gust magnitude (m/s) as a function of altitude (km) and gust half-width, dm (m) for severe turbulence":
+
+    | 고도 km | dm 30 | 60 | 90 | 120 | 150 | 180 | 210 | 240 | 270 | 300 m |
+    |---|---|---|---|---|---|---|---|---|---|---|
+    | 1 | 4.12 | 5.80 | 7.03 | 8.01 | 8.82 | 9.49 | 10.05 | 10.54 | 10.95 | 11.30 |
+    | 2 | 4.03 | 5.67 | 6.89 | 7.86 | 8.67 | 9.35 | 9.93 | 10.43 | 10.85 | 11.23 |
+    | 4 | 4.04 | 5.69 | 6.93 | 7.93 | 8.77 | 9.49 | 10.11 | 10.65 | 11.12 | 11.53 |
+    | 6 | 4.64 | 6.53 | 7.95 | 9.10 | 10.06 | 10.89 | 11.60 | 12.22 | 12.76 | 13.24 |
+    | 8 | 4.92 | 6.92 | 8.42 | 9.64 | 10.67 | 11.54 | 12.29 | 12.95 | 13.52 | 14.03 |
+    | 10 | 4.60 | 6.49 | 7.91 | 9.07 | 10.06 | 10.92 | 11.67 | 12.33 | 12.92 | 13.45 |
+    | 12 | 3.89 | 5.49 | 6.71 | 7.72 | 8.60 | 9.38 | 10.07 | 10.71 | 11.28 | 11.80 |
+    | 14 | 2.73 | 3.86 | 4.72 | 5.44 | 6.07 | 6.64 | 7.16 | 7.63 | 8.07 | 8.48 |
+    | 16 | 1.79 | 2.53 | 3.10 | 3.58 | 4.00 | 4.37 | 4.72 | 5.03 | 5.33 | 5.60 |
+
+  - 같은 쪽 본문(**직접 읽음**, 텍스트층): "The longitudinal component is defined as the horizontal gust in the direction of the mean wind. The longitudinal gust is superimposed with the steady-state wind to excite vehicle structures in an elastic body simulation model." "Application of the 1997 model for specifying of gust magnitude requires that adequate protection exists for all vehicle response modes, including those for the gust half-widths >100 m for which gust magnitudes can be larger than 9 m/s."
 - **권고** — **직접 읽음**. 2-75쪽: "Two discrete gust models are recommended for use in conjunction with synthetic vector wind profiles for design studies ... The first model is the 'classical-NASA' 9-m/s quasi-square wave gust ... An updated version of the 1997 model (ref. 2-53) ... is recommended herein." 2-82쪽(PDF 146): "The Shuttle program uses the more conservative classical 9-m/s discrete gust model as the primary tool for DOL protection".
 - **1993판** — TM-4511 2-84쪽(PDF 101) 2.3.8.1절, 식 (2.69)와 그림 2-22, **직접 읽음(스캔 PNG 확인)**: 2008판과 같은 30 m 1−cos, 60–300 m, 고원 0–240 m. 2-83쪽(PDF 100): "Quasi-square-wave gusts with amplitudes of approximately 9 m/s have been estimated as extreme gusts". 0.85 문장은 2-85쪽(PDF 102).
 - **2008판의 위치 변경** — TM-2008-215633 2-118쪽(PDF 182), **직접 읽음**: "The material on the synthetic wind profile environment definitions and requirements ... presented in earlier versions of this document are still applicable as information for use in preliminary design analyses."
