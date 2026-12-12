@@ -1,6 +1,7 @@
 #pragma once
-// Flight experiments of SPEC sections 6-9: pitch-over angle, sensitivity cases, the searches
-// for the decided values, the reference flights F1/F2, C1 and N1.
+// Flight experiments of SPEC sections 6-9 (revision of section 13): pitch-over angle,
+// nominal flights, the disturbance scan W1/W2, the gain rule D with the stability margins M,
+// gimbal use U, thruster torques R, the final check F, the reported variants V, C1 and N1.
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -12,26 +13,27 @@ namespace fts::d3 {
 struct CaseDef {
   std::string name;
   std::vector<std::string> settings;
+  bool reference() const { return name == "reference"; }
 };
-// Reference case + the SPEC 8 sensitivity cases (all with the reference disturbances).
+// Reference case + the 12 sensitivity cases of SPEC 8.
 std::vector<CaseDef> flight_cases();
 
-// W: disturbance directions (SPEC 7).
-bool step_directions(const std::filesystem::path& dir);
 // K: pitch-over angle theta_k (full-burn gravity turn ends at the target altitude).
 bool step_kick(const std::filesystem::path& dir);
-// Q: nominal flight without disturbances: max-q time (gust start) and the time histories.
+// Q: nominal flights without disturbances (max-q time and altitude, time histories, run time).
 bool step_nominal(const std::filesystem::path& dir);
-// D: design scan (kappa, wn_min, integral) on all cases with a fast actuator.
+// W: W1 placement scan and W2 direction scan (SPEC 7.4), kappa 3 first, then the decided kappa.
+bool step_scan(const std::filesystem::path& dir);
+// D: gain rule kappa (SPEC 9.4) with the stability margins of step M (SPEC 9.3).
 bool step_design(const std::filesystem::path& dir);
-// T: actuator time constant search. G: gimbal angle and rate limits. R: thruster torques.
-bool step_tau(const std::filesystem::path& dir);
-bool step_gimbal(const std::filesystem::path& dir);       // angle
-bool step_gimbal_rate(const std::filesystem::path& dir);  // rate
-bool step_gimbal_pair(const std::filesystem::path& dir);  // joint margin s_min
+// U: gimbal use and the decided gimbal limits (SPEC 9.5).
+bool step_use(const std::filesystem::path& dir);
+// R: thruster torques (SPEC 9.6).
 bool step_rcs(const std::filesystem::path& dir);
-// F: reference flights F1 (A), F2 (B) and all sensitivity cases with the decided values.
+// F: final check (SPEC 9.7).
 bool step_flights(const std::filesystem::path& dir);
+// V: variants reported but not judged (SPEC 8), path deviation from the gust (SPEC 9.8).
+bool step_variants(const std::filesystem::path& dir);
 bool test_c1(const std::filesystem::path& dir);
 bool test_n1(const std::filesystem::path& dir);
 // BX: self-test of the bisection bracket confirmation.

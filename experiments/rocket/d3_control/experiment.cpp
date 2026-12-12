@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <fstream>
 #include <memory>
 #include <mutex>
 #include <numbers>
@@ -22,7 +23,13 @@ namespace fts::d3 {
 
 namespace {
 constexpr double kDeg = std::numbers::pi / 180.0;
+
+std::string fmtg(double x) {
+  char b[64];
+  std::snprintf(b, sizeof b, "%.9g", x);
+  return b;
 }
+}  // namespace
 
 const World& shared_world() {
   static std::unique_ptr<World> w = [] {
@@ -33,76 +40,67 @@ const World& shared_world() {
   return *w;
 }
 
-Disturbances reference_disturbances(double gust_start) {
-  Disturbances d;
-  d.misalign_angle = rules::kMisalignDeg * kDeg;
-  d.misalign_azimuth = rules::kDefaultMisalignAzDeg * kDeg;
-  d.sep_rate = {rules::kSepRateRollDps * kDeg, rules::kSepRatePitchYawDps * kDeg, rules::kSepRatePitchYawDps * kDeg};
-  d.gust_speed = rules::kGustPeakMps;
-  d.gust_duration = rules::kGustDurationS;
-  d.gust_start = gust_start;
-  d.gust_azimuth = rules::kDefaultGustAzDeg * kDeg;
-  return d;
+std::vector<std::string> combo_settings(const GustCombo& c) {
+  return {"gust_shape=" + std::to_string(c.shape), "gust_hb_km=" + fmtg(c.base_km), "gust_az=" + fmtg(c.gust_az_deg),
+          "misalign_az=" + fmtg(c.mis_az_deg)};
 }
 
-namespace {
-std::vector<Direction> unique_dirs(std::vector<Direction> first, const std::vector<Direction>& more) {
-  for (const Direction& d : more)
-    if (std::find(first.begin(), first.end(), d) == first.end()) first.push_back(d);
-  return first;
-}
-}  // namespace
-
-std::vector<Direction> Decided::sizing() const { return unique_dirs({dir_angle, dir_rate}, dir_extra); }
-std::vector<Direction> Decided::angle_dirs() const {
-  return rules::kAngleSearchAllDirections ? sizing() : unique_dirs({dir_angle}, dir_extra);
-}
-std::vector<Direction> Decided::rate_dirs() const {
-  return rules::kRateSearchAllDirections ? sizing() : unique_dirs({dir_rate}, dir_extra);
-}
-
-std::vector<std::string> direction_settings(const Direction& d) {
-  char a[64], b[64];
-  std::snprintf(a, sizeof a, "gust_az=%g", d.gust_az_deg);
-  std::snprintf(b, sizeof b, "misalign_az=%g", d.mis_az_deg);
-  return {a, b};
-}
-
-std::string direction_label(const Direction& d) {
+std::string site_label(int shape, double base_km) {
   char b[64];
-  std::snprintf(b, sizeof b, "g%g/m%g", d.gust_az_deg, d.mis_az_deg);
+  std::snprintf(b, sizeof b, "%s@%gkm", rules::kGustShapes.at(shape).name, base_km);
   return b;
 }
 
+std::string combo_label(const GustCombo& c) {
+  char b[96];
+  std::snprintf(b, sizeof b, "%s g%g/m%g", site_label(c.shape, c.base_km).c_str(), c.gust_az_deg, c.mis_az_deg);
+  return b;
+}
+
+std::vector<GustCombo> Decided::combos() const {
+  std::vector<GustCombo> v = {angle_combo};
+  if (!(rate_combo == angle_combo)) v.push_back(rate_combo);
+  for (const GustCombo& c : extra_combos)
+    if (std::find(v.begin(), v.end(), c) == v.end()) v.push_back(c);
+  return v;
+}
+
+std::vector<std::string> disturbance_settings() { return {"dist=1"}; }
+
+std::vector<std::string> unlimited_settings() {
+  return {"gimbal_deg=1e9", "gimbal_rate=1e9", "rcs_py0=1e9", "rcs_py1=1e9", "rcs_py2=1e9",
+          "rcs_roll0=1e9", "rcs_roll1=1e9", "rcs_roll2=1e9"};
+}
+
 const Decided& decided(const std::string& rocket) {
-  // Decided values (RESULTS.md). The steps W, K, Q, T, G, H, S, R print their results and
-  // check these constants against them.
+  // Decided values (RESULTS.md). The steps K, Q, W, D, U, R print their results and check
+  // these constants against them.
   static const Decided a = [] {
     Decided d;
     d.kick_deg = 1.6892;
-    d.gust_start = 61.54;
-    d.dir_angle = {90, 90};
-    d.dir_rate = {0, 180};
-    d.worst_mis_for_gust = {180, 90, 0, 270};
-    d.tau = 0.0729;
-    d.rcs_py = {0.0, 108.5, 0.0};     // stage-1 pitch/yaw thrusters are never used
+    d.t_max_q = 61.54;
+    d.kappa = 3;
+    d.angle_combo = {4, 8, 90, 45};
+    d.rate_combo = {2, 8, 90, 45};
+    d.sites = {{4, 8, {45, 45, 45, 45}}, {2, 8, {45, 45, 45, 45}}};
+    d.gimbal_deg = 1e9;
+    d.gimbal_rate_dps = 1e9;
+    d.rcs_py = {0.0, 108.5, 0.0};  // stage-1 pitch/yaw thrusters are never used
     d.rcs_roll = {276.5, 25.5, 0.0};
-    d.gimbal_deg = rules::kGimbalMargin * d.s_min * d.theta_min_deg;
-    d.gimbal_rate_dps = rules::kGimbalMargin * d.s_min * d.rate_min_dps;
     return d;
   }();
   static const Decided b = [] {
     Decided d;
     d.kick_deg = 1.5160;
-    d.gust_start = 65.34;
-    d.dir_angle = {0, 180};
-    d.dir_rate = {0, 180};
-    d.worst_mis_for_gust = {180, 180, 180, 180};
-    d.tau = 0.0669;
+    d.t_max_q = 65.34;
+    d.kappa = 3;
+    d.angle_combo = {4, 6, 90, 45};
+    d.rate_combo = {4, 8, 90, 45};
+    d.sites = {{4, 6, {45, 45, 45, 45}}, {4, 8, {45, 45, 45, 45}}};
+    d.gimbal_deg = 1e9;
+    d.gimbal_rate_dps = 1e9;
     d.rcs_py = {0.0, 13465.3, 2073.6};
     d.rcs_roll = {11556.1, 1597.5, 378.8};
-    d.gimbal_deg = rules::kGimbalMargin * d.s_min * d.theta_min_deg;
-    d.gimbal_rate_dps = rules::kGimbalMargin * d.s_min * d.rate_min_dps;
     return d;
   }();
   return rocket == "A" ? a : b;
@@ -113,17 +111,19 @@ FlightConfig base_config(const VehicleSpec& v) {
   c.vehicle = v;
   const Decided& d = decided(v.name);
   // Common design rule (RESULTS.md): zeta 0.7, wn = max(wn_min, kappa sqrt(M_alpha/It)),
-  // integral pole wn/4, thruster PD wn 2 rad/s.
+  // integral pole wn/4, design actuator 0.05 s, thruster PD wn 2 rad/s.
   c.ctl.zeta = 0.7;
   c.ctl.wn_min = 2.0;
-  c.ctl.wn_aero_ratio = 3.0;
+  c.ctl.wn_aero_ratio = d.kappa;
   c.ctl.integral_ratio = 0.25;
+  c.ctl.design_tau = rules::kActuatorTauS;
   c.ctl.rcs_wn = 2.0;
   c.ctl.rcs_zeta = 0.7;
-  c.gimbal = {d.tau, d.gimbal_rate_dps * kDeg, d.gimbal_deg * kDeg};
+  c.gimbal = {rules::kActuatorTauS, d.gimbal_rate_dps * kDeg, d.gimbal_deg * kDeg};
   c.rcs.pitch_yaw = d.rcs_py;
   c.rcs.roll = d.rcs_roll;
   c.cmd.kick_angle = d.kick_deg * kDeg;
+  c.stage_coast = rules::kStageCoastS;
   return c;
 }
 
@@ -131,28 +131,38 @@ void apply_setting(FlightConfig& c, const std::string& kv) {
   const auto eq = kv.find('=');
   if (eq == std::string::npos) throw std::invalid_argument("setting needs key=value: " + kv);
   const std::string k = kv.substr(0, eq);
-  const double x = std::stod(kv.substr(eq + 1));
+  const double x = std::strtod(kv.substr(eq + 1).c_str(), nullptr);
+  GustSpec& g = c.dist.gust;
   if (k == "kick") c.cmd.kick_angle = x * kDeg;
   else if (k == "kick_rate") c.cmd.kick_rate = x * kDeg;
   else if (k == "wn_min") c.ctl.wn_min = x;
   else if (k == "kappa") c.ctl.wn_aero_ratio = x;
   else if (k == "iratio") c.ctl.integral_ratio = x;
   else if (k == "zeta") c.ctl.zeta = x;
-  else if (k == "tau") c.gimbal.tau = x;
+  else if (k == "tau") c.gimbal.tau = x;              // actual actuator only
+  else if (k == "design_tau") c.ctl.design_tau = x;   // gain design only
   else if (k == "gimbal_deg") c.gimbal.angle_max = x * kDeg;
   else if (k == "gimbal_rate") c.gimbal.rate_max = x * kDeg;
   else if (k == "rcs_wn") c.ctl.rcs_wn = x;
   else if (k == "rcs_py") for (double& t : c.rcs.pitch_yaw) t = x;
   else if (k == "rcs_roll") for (double& t : c.rcs.roll) t = x;
+  else if (k == "rcs_py0") c.rcs.pitch_yaw[0] = x;
   else if (k == "rcs_py1") c.rcs.pitch_yaw[1] = x;
   else if (k == "rcs_py2") c.rcs.pitch_yaw[2] = x;
-  else if (k == "rcs_py0") c.rcs.pitch_yaw[0] = x;
-  else if (k == "cmd_rate") c.cmd.rate_limit = x * kDeg;
+  else if (k == "rcs_roll0") c.rcs.roll[0] = x;
+  else if (k == "rcs_roll1") c.rcs.roll[1] = x;
+  else if (k == "rcs_roll2") c.rcs.roll[2] = x;
+  else if (k == "cmd_rate") c.cmd.follow.rate_limit = x * kDeg;
+  else if (k == "cmd_accel") c.cmd.follow.accel_limit = x * kDeg;
+  else if (k == "cmd_gain") c.cmd.follow.gain = x;
+  else if (k == "coast") c.stage_coast = x;
   else if (k == "dt") c.dt = x;
-  else if (k == "jet") c.jet_damping = x != 0;
-  else if (k == "cmd_gust") c.cmd_sees_gust = x != 0;
-  else if (k == "idot") c.inertia_rate = x != 0;
+  else if (k == "control_dt") c.control_dt = x;
   else if (k == "schedule_dt") c.schedule_dt = x;
+  else if (k == "log_dt") c.log_dt = x;
+  else if (k == "jet") c.jet_damping = x != 0;
+  else if (k == "idot") c.inertia_rate = x != 0;
+  else if (k == "cmd_gust") c.cmd_sees_gust = x != 0;
   else if (k == "rot") c.aero_var.rotary_scale = x;
   else if (k == "cna") c.aero_var.potential_scale = x;
   else if (k == "cp") c.aero_var.cp_shift_m = x * c.vehicle.diameter;
@@ -161,35 +171,81 @@ void apply_setting(FlightConfig& c, const std::string& kv) {
                                                      : (x > 0 ? fts::d2::CrossflowBand::Upper
                                                               : fts::d2::CrossflowBand::Centre);
   else if (k == "fade_end") c.aero_options.reynolds_fade_end_mn = x;
-  else if (k == "ref_dist") c.dist = reference_disturbances(x);
-  else if (k == "gust_start") c.dist.gust_start = x;
-  else if (k == "gust") c.dist.gust_speed = x;
-  else if (k == "gust_az") c.dist.gust_azimuth = x * kDeg;
+  else if (k == "dist") {  // reference disturbances of SPEC 7 without the gust
+    if (x != 0) {
+      c.dist.misalign_angle = rules::kMisalignDeg * kDeg;
+      c.dist.sep_rate = {rules::kSepRateRollDps * kDeg, rules::kSepRatePitchYawDps * kDeg,
+                         rules::kSepRatePitchYawDps * kDeg};
+    } else {
+      c.dist.misalign_angle = 0;
+      c.dist.sep_rate = {};
+    }
+  }
+  else if (k == "gust_shape") {
+    const auto& sh = rules::kGustShapes.at(static_cast<std::size_t>(x));
+    g.model = sh.model;
+    g.length = sh.length_m;
+  }
+  else if (k == "gust_model") g.model = static_cast<rules::GustModel>(static_cast<int>(x));
+  else if (k == "gust_len") g.length = x;
+  else if (k == "gust_hb_km") g.base_alt = x * 1000.0;
+  else if (k == "gust_az") g.azimuth = x * kDeg;
+  else if (k == "gust_t0") g.t0 = x;
+  else if (k == "gust_dur") g.duration = x;
+  else if (k == "gust_peak") g.peak = x;
   else if (k == "misalign") c.dist.misalign_angle = x * kDeg;
   else if (k == "misalign_az") c.dist.misalign_azimuth = x * kDeg;
   else if (k == "sep_py") c.dist.sep_rate = {c.dist.sep_rate.x, x * kDeg, x * kDeg};
   else if (k == "sep_roll") c.dist.sep_rate.x = x * kDeg;
   else if (k == "roll0") c.dist.liftoff_roll_rate = x * kDeg;
   else if (k == "restart") c.restart_test = x != 0;
-  else if (k == "log_dt") c.log_dt = x;
-  else if (k == "control_dt") c.control_dt = x;
-  else if (k == "rcs_roll0") c.rcs.roll[0] = x;
-  else if (k == "rcs_roll1") c.rcs.roll[1] = x;
-  else if (k == "rcs_roll2") c.rcs.roll[2] = x;
   else throw std::invalid_argument("unknown setting " + k);
 }
 
+std::string config_key(const FlightConfig& c) {
+  std::ostringstream o;
+  o.precision(17);
+  auto arr = [&](const std::array<double, kMaxStages>& a) {
+    for (double x : a) o << x << ',';
+  };
+  const GustSpec& g = c.dist.gust;
+  o << "v" << kFlightCodeVersion << '|' << c.vehicle.name << '|' << c.aero_options.crossflow_reynolds_effect << ','
+    << c.aero_options.reynolds_fade_start_mn << ',' << c.aero_options.reynolds_fade_end_mn << ','
+    << static_cast<int>(c.aero_options.crossflow_band) << '|' << c.aero_var.potential_scale << ','
+    << c.aero_var.cp_shift_m << ',' << c.aero_var.rotary_scale << '|' << c.jet_damping << c.inertia_rate
+    << c.cmd_sees_gust << '|' << c.cmd.vertical_speed << ',' << c.cmd.kick_angle << ',' << c.cmd.kick_rate << ','
+    << c.cmd.q_switch << ',' << c.cmd.follow.rate_limit << ',' << c.cmd.follow.accel_limit << ','
+    << c.cmd.follow.gain << ',' << c.cmd.follow.brake_fraction << ',' << c.cmd.follow.jump_factor << ','
+    << c.cmd.maneuver_angle << ',' << c.cmd.maneuver_delay << '|' << c.ctl.zeta << ',' << c.ctl.wn_min << ','
+    << c.ctl.wn_aero_ratio << ',' << c.ctl.integral_ratio << ',' << c.ctl.design_tau << ',' << c.ctl.rcs_wn << ','
+    << c.ctl.rcs_zeta << '|' << c.gimbal.tau << ',' << c.gimbal.rate_max << ',' << c.gimbal.angle_max << '|';
+  arr(c.rcs.roll);
+  arr(c.rcs.pitch_yaw);
+  o << '|' << c.dist.misalign_angle << ',' << c.dist.misalign_azimuth << ',' << c.dist.sep_rate.x << ','
+    << c.dist.sep_rate.y << ',' << c.dist.sep_rate.z << ',' << c.dist.liftoff_roll_rate << '|'
+    << static_cast<int>(g.model) << ',' << g.length << ',' << g.base_alt << ',' << g.azimuth << ',' << g.t0 << ','
+    << g.duration << ',' << g.peak << '|' << c.restart_test << ',' << c.restart_fraction << ',' << c.restart_coast
+    << ',' << c.restart_burn << ',' << c.stage_coast << '|' << c.dt << ',' << c.control_dt << ',' << c.schedule_dt
+    << ',' << c.log_dt << ',' << c.t_max << ',' << c.window;
+  return o.str();
+}
+
 std::string describe(const FlightMetrics& m) {
-  char b[1024];
+  char b[1400];
   std::snprintf(b, sizeof b,
-                "err max %.3f deg (t %.2f) outside windows, %.3f deg (t %.2f) in windows; q_max %.1f kPa "
-                "(t %.1f); alpha max %.2f deg (q >= 0.8 q_max), %.2f deg (q >= 1 kPa); gimbal max %.3f deg, "
-                "rate %.2f deg/s; longest saturation %.3f s (t %.1f), total %.2f s; RCS sat %.2f s; "
-                "apogee %.1f km, perigee %.1f km, final alt %.1f km; t_end %.1f s; cpu %.1f s",
+                "err max %.3f deg (t %.2f) outside windows, %.3f deg (t %.2f) in windows; stage-1 burn %.3f deg; "
+                "q_max %.1f kPa (t %.1f, %.1f km); alpha max %.2f deg (q >= 0.8 q_max); gimbal max %.3f deg "
+                "(t %.1f), rate %.2f deg/s (t %.1f); gust window [%.1f, %.1f] s: gimbal %.3f deg, rate %.2f deg/s, "
+                "err %.3f deg, alpha %.2f deg; longest saturation %.3f s (t %.1f); margins min: phase %.1f deg "
+                "(t %.1f), gain reduction %.2f dB (t %.1f), gain increase %.1f dB (t %.1f), unstable updates %d of "
+                "%d; apogee %.1f km, perigee %.1f km; t_end %.1f s; cpu %.1f s",
                 m.max_err_outside / kDeg, m.t_max_err_outside, m.max_err_window / kDeg, m.t_max_err_window,
-                m.q_max / 1e3, m.t_q_max, m.max_alpha_maxq / kDeg, m.max_alpha_atmos / kDeg, m.max_gimbal / kDeg,
-                m.max_gimbal_rate / kDeg, m.max_sat_episode, m.t_max_sat_episode, m.total_sat_time,
-                m.max_rcs_sat_episode, m.apogee_alt / 1e3, m.perigee_alt / 1e3, m.final_alt / 1e3, m.t_end, m.cpu_s);
+                m.err_stage1 / kDeg, m.q_max / 1e3, m.t_q_max, m.alt_q_max / 1e3, m.max_alpha_maxq / kDeg,
+                m.max_gimbal / kDeg, m.t_max_gimbal, m.max_gimbal_rate / kDeg, m.t_max_gimbal_rate, m.t_gust_in,
+                m.t_gust_out, m.gw_gimbal / kDeg, m.gw_gimbal_rate / kDeg, m.gw_err / kDeg, m.gw_alpha / kDeg,
+                m.max_sat_episode, m.t_max_sat_episode, m.pm_min, m.t_pm_min, m.gr_min, m.t_gr_min, m.gi_min,
+                m.t_gi_min, m.unstable_updates, m.margin_updates, m.apogee_alt / 1e3, m.perigee_alt / 1e3, m.t_end,
+                m.cpu_s);
   return b;
 }
 
@@ -221,11 +277,59 @@ std::string& exe_path() {
   static std::string p = "d3_control";
   return p;
 }
+int& jobs_setting() {
+  static int n = 0;
+  return n;
+}
+std::string& cache_path() {
+  static std::string p;
+  return p;
+}
+std::mutex& cache_mutex() {
+  static std::mutex m;
+  return m;
+}
+std::map<std::string, MetricMap>& cache() {
+  static std::map<std::string, MetricMap> c;
+  return c;
+}
+std::atomic<long> g_run{0}, g_cached{0};
+
+MetricMap parse_metrics(const std::string& l) {
+  MetricMap m;
+  std::istringstream ss(l.substr(7));
+  std::string kv;
+  while (ss >> kv) {
+    const auto eq = kv.find('=');
+    if (eq != std::string::npos) m[kv.substr(0, eq)] = std::strtod(kv.substr(eq + 1).c_str(), nullptr);
+  }
+  return m;
+}
 }  // namespace
 
 void set_executable(const std::string& path) { exe_path() = path; }
+void set_jobs(int n) { jobs_setting() = n; }
+long flights_run() { return g_run; }
+long flights_cached() { return g_cached; }
+
+void set_cache_file(const std::string& path) {
+  cache_path() = path;
+  std::ifstream in(path);
+  std::string line;
+  long n = 0;
+  while (std::getline(in, line)) {
+    const auto tab = line.find('\t');
+    if (tab == std::string::npos) continue;
+    const std::string rest = line.substr(tab + 1);
+    if (rest.rfind("METRICS", 0) != 0) continue;
+    cache()[line.substr(0, tab)] = parse_metrics(rest);
+    ++n;
+  }
+  std::fprintf(stderr, "d3_control: %ld cached flights loaded from %s\n", n, path.c_str());
+}
 
 int default_jobs() {
+  if (jobs_setting() > 0) return jobs_setting();
   const unsigned n = std::thread::hardware_concurrency();
   return n == 0 ? 2 : static_cast<int>(n);
 }
@@ -244,32 +348,55 @@ FlightConfig job_config(const Job& j) {
 
 MetricMap metrics_map(const Flight& f) {
   const FlightMetrics& m = f.metrics();
-  return {{"err_out", m.max_err_outside / kDeg}, {"t_err_out", m.t_max_err_outside},
-          {"err_win", m.max_err_window / kDeg},  {"t_err_win", m.t_max_err_window},
-          {"q_max", m.q_max},                    {"t_q_max", m.t_q_max},
-          {"alpha_maxq", m.max_alpha_maxq / kDeg}, {"alpha_atm", m.max_alpha_atmos / kDeg},
-          {"sat_max", m.max_sat_episode},        {"t_sat_max", m.t_max_sat_episode},
-          {"sat_total", m.total_sat_time},       {"gimbal_max", m.max_gimbal / kDeg},
-          {"gimbal_rate_max", m.max_gimbal_rate / kDeg}, {"rcs_sat", m.max_rcs_sat_episode},
-          {"coriolis", m.max_coriolis_ratio},    {"added_mass", m.max_added_mass_ratio},
+  const double d = 1.0 / kDeg;
+  return {{"err_out", m.max_err_outside * d}, {"t_err_out", m.t_max_err_outside},
+          {"err_win", m.max_err_window * d},  {"t_err_win", m.t_max_err_window},
+          {"q_max", m.q_max},                 {"t_q_max", m.t_q_max}, {"alt_q_max", m.alt_q_max},
+          {"alpha_maxq", m.max_alpha_maxq * d}, {"alpha_atm", m.max_alpha_atmos * d},
+          {"sat_max", m.max_sat_episode},     {"t_sat_max", m.t_max_sat_episode},
+          {"sat_total", m.total_sat_time},    {"gimbal_max", m.max_gimbal * d},
+          {"gimbal_rate_max", m.max_gimbal_rate * d}, {"t_gimbal_max", m.t_max_gimbal},
+          {"t_gimbal_rate_max", m.t_max_gimbal_rate}, {"where_gimbal", static_cast<double>(m.where_gimbal)},
+          {"where_rate", static_cast<double>(m.where_rate)},
+          {"gimbal_p", m.max_gimbal_p * d},   {"gimbal_y", m.max_gimbal_y * d},
+          {"rate_p", m.max_rate_p * d},       {"rate_y", m.max_rate_y * d},
+          {"seg_gimbal_kick", m.seg_gimbal[0] * d}, {"seg_gimbal_gust", m.seg_gimbal[1] * d},
+          {"seg_gimbal_ign", m.seg_gimbal[2] * d},  {"seg_gimbal_other", m.seg_gimbal[3] * d},
+          {"seg_rate_kick", m.seg_rate[0] * d},     {"seg_rate_gust", m.seg_rate[1] * d},
+          {"seg_rate_ign", m.seg_rate[2] * d},      {"seg_rate_other", m.seg_rate[3] * d},
+          {"rcs_sat", m.max_rcs_sat_episode},
+          {"coriolis", m.max_coriolis_ratio}, {"added_mass", m.max_added_mass_ratio},
           {"added_inertia", m.max_added_inertia_ratio}, {"q_fairing", m.q_at_fairing},
-          {"apogee", m.apogee_alt},              {"perigee", m.perigee_alt},
-          {"final_alt", m.final_alt},            {"final_speed", m.final_speed},
-          {"err_stage1", m.err_stage1 / kDeg},   {"err_gust", m.err_gust / kDeg},
-          {"err_ignition", m.err_ignition / kDeg}, {"err_upper", m.err_upper / kDeg},
-          {"t_sep1", m.t_sep1},                  {"t_end", m.t_end},
-          {"cpu", m.cpu_s},                      {"pass", m.pass() ? 1.0 : 0.0},
+          {"apogee", m.apogee_alt},           {"perigee", m.perigee_alt},
+          {"final_alt", m.final_alt},         {"final_speed", m.final_speed},
+          {"err_stage1", m.err_stage1 * d},   {"err_ignition", m.err_ignition * d},
+          {"err_upper", m.err_upper * d},
+          {"t_gust_in", m.t_gust_in},         {"t_gust_out", m.t_gust_out},
+          {"gw_gimbal", m.gw_gimbal * d},     {"gw_rate", m.gw_gimbal_rate * d},
+          {"t_gw_gimbal", m.t_gw_gimbal},     {"t_gw_rate", m.t_gw_rate},
+          {"gw_err", m.gw_err * d},           {"gw_alpha", m.gw_alpha * d},
+          {"t_kick", m.t_kick},               {"t_air", m.t_air},
+          {"pm_min", m.pm_min},               {"t_pm_min", m.t_pm_min},
+          {"gr_min", m.gr_min},               {"t_gr_min", m.t_gr_min},
+          {"gi_min", m.gi_min},               {"t_gi_min", m.t_gi_min},
+          {"margin_updates", static_cast<double>(m.margin_updates)},
+          {"unstable_updates", static_cast<double>(m.unstable_updates)},
+          {"t_first_unstable", m.t_first_unstable},
+          {"t_sep1", m.t_sep1},               {"t_end", m.t_end},
+          {"cpu", m.cpu_s},                   {"pass", m.pass() ? 1.0 : 0.0},
           {"pass_att", m.pass_attitude() ? 1.0 : 0.0}, {"pass_alpha", m.pass_alpha() ? 1.0 : 0.0},
           {"pass_sat", m.pass_saturation() ? 1.0 : 0.0},
           {"finite", m.finite ? 1.0 : 0.0}, {"events_ok", m.events_ok ? 1.0 : 0.0},
           {"p3_ok", m.p3_ok ? 1.0 : 0.0}, {"p3_min", m.p3_min},
+          {"rs1x", m.r_sep1.x}, {"rs1y", m.r_sep1.y}, {"rs1z", m.r_sep1.z},
+          {"vs1x", m.v_sep1.x}, {"vs1y", m.v_sep1.y}, {"vs1z", m.v_sep1.z},
           {"rx", f.state().r.x}, {"ry", f.state().r.y}, {"rz", f.state().r.z},
           {"vx", f.state().v.x}, {"vy", f.state().v.y}, {"vz", f.state().v.z}};
 }
 
 std::string metrics_line(const Flight& f) {
   std::string out = "METRICS";
-  char b[96];
+  char b[128];
   for (const auto& [k, v] : metrics_map(f)) {
     std::snprintf(b, sizeof b, " %s=%.17g", k.c_str(), v);
     out += b;
@@ -280,11 +407,27 @@ std::string metrics_line(const Flight& f) {
 std::vector<MetricMap> run_parallel(const std::vector<Job>& jobs, int nproc) {
   if (nproc <= 0) nproc = default_jobs();
   std::vector<MetricMap> out(jobs.size());
+  std::vector<std::string> keys(jobs.size());
+  std::vector<std::size_t> todo;
+  {
+    std::lock_guard<std::mutex> lk(cache_mutex());
+    for (std::size_t i = 0; i < jobs.size(); ++i) {
+      keys[i] = config_key(job_config(jobs[i])) + "|log=" + jobs[i].log_file;
+      auto it = cache().find(keys[i]);
+      if (it != cache().end() && jobs[i].log_file.empty()) {
+        out[i] = it->second;
+        ++g_cached;
+      } else {
+        todo.push_back(i);
+      }
+    }
+  }
   std::atomic<std::size_t> next{0};
   auto worker = [&] {
     for (;;) {
-      const std::size_t i = next++;
-      if (i >= jobs.size()) return;
+      const std::size_t n = next++;
+      if (n >= todo.size()) return;
+      const std::size_t i = todo[n];
       std::string cmd = "\"" + exe_path() + "\" --run " + jobs[i].rocket;
       for (const std::string& s : jobs[i].settings) cmd += " --set " + s;
       if (!jobs[i].log_file.empty()) cmd += " --log \"" + jobs[i].log_file + "\"";
@@ -294,17 +437,15 @@ std::vector<MetricMap> run_parallel(const std::vector<Job>& jobs, int nproc) {
       FILE* p = popen(cmd.c_str(), "r");
 #endif
       if (!p) continue;
-      char line[8192];
+      char line[16384];
       MetricMap m;
+      std::string raw;
       while (std::fgets(line, sizeof line, p)) {
         std::string l(line);
         if (l.rfind("METRICS", 0) != 0) continue;
-        std::istringstream ss(l.substr(7));
-        std::string kv;
-        while (ss >> kv) {
-          const auto eq = kv.find('=');
-          if (eq != std::string::npos) m[kv.substr(0, eq)] = std::strtod(kv.substr(eq + 1).c_str(), nullptr);
-        }
+        while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
+        raw = l;
+        m = parse_metrics(l);
       }
 #ifdef _WIN32
       _pclose(p);
@@ -312,6 +453,15 @@ std::vector<MetricMap> run_parallel(const std::vector<Job>& jobs, int nproc) {
       pclose(p);
 #endif
       out[i] = m;
+      ++g_run;
+      if (!m.empty()) {
+        std::lock_guard<std::mutex> lk(cache_mutex());
+        cache()[keys[i]] = m;
+        if (!cache_path().empty()) {
+          std::ofstream f(cache_path(), std::ios::app);
+          f << keys[i] << '\t' << raw << '\n';
+        }
+      }
     }
   };
   std::vector<std::thread> th;

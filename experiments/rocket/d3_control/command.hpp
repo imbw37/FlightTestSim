@@ -6,20 +6,59 @@
 //   3. in the atmosphere: zero angle of attack (air-relative velocity direction), roll 0
 //   4. after the dynamic pressure has fallen below 1 kPa: inertial velocity direction
 //   + restart test of the last stage: hold, then rotate 90 deg in pitch during the coast.
-// The applied command moves towards the raw target at most 2 deg/s [가정].
+// The applied command follows this raw target through AttitudeFollower (rate and angular
+// acceleration limits, feed-forward of the target's own rate). During the coast between
+// stages the applied command is held (SPEC 6).
 // Roll 0: body y axis along the projection of y_ref = H0 x U0 (launch site, t = 0, ECI);
 // at lift-off x = up, y = H0 x U0, z = H0 (downrange), so the pitch-over is a negative pitch.
 #include "d3_math.hpp"
+#include "rules.hpp"
 #include "world.hpp"
 
 namespace fts::d3 {
+
+// Command smoothing (SPEC 6, 13.2) [가정]: the applied attitude q follows the raw target with
+// |w| <= rate_limit and |dw/dt| <= accel_limit (w: ECI angular rate of the applied command).
+//   w_des = w_ff + n v(phi),  w_ff = raw target rate (backward difference, clipped to the rate
+//   limit; a change faster than jump_factor x rate_limit is a jump and keeps the last w_ff),
+//   phi = angle from q to the raw target, n its axis (ECI),
+//   v(phi) = sqrt(c^2 + 2 a_b phi) - c, a_b = brake_fraction x accel_limit, c = a_b / gain.
+// v is ~gain x phi near 0 and needs at most a_b of deceleration, so a step is closed without
+// overshoot and a constant-rate target is followed without steady lag. w moves towards w_des
+// by at most accel_limit x dt per update (rate continuous), w_des is clipped to rate_limit.
+struct FollowerParams {
+  double rate_limit = rules::kCmdRateLimitDps * 3.14159265358979323846 / 180.0;     // [rad/s]
+  double accel_limit = rules::kCmdAccelLimitDps2 * 3.14159265358979323846 / 180.0;  // [rad/s^2]
+  double gain = 2.0;            // [1/s] [가정]
+  double brake_fraction = 0.9;  // [가정]
+  double jump_factor = 10.0;    // [가정]
+};
+
+class AttitudeFollower {
+ public:
+  AttitudeFollower() = default;
+  AttitudeFollower(const FollowerParams& p, const Quat& q0) : p_(p), q_(q0), raw_prev_(q0) {}
+  // Advance by dt towards `raw`. frozen: hold the applied attitude (rate 0); the target rate
+  // estimate keeps running.
+  void update(const Quat& raw, double dt, bool frozen = false);
+  void stop() { w_ = {0, 0, 0}; }  // rate 0 (C1: command held)
+  const Quat& q() const { return q_; }
+  const Vec3& w() const { return w_; }  // ECI
+  const Vec3& feed_forward() const { return w_ff_; }
+
+ private:
+  FollowerParams p_;
+  Quat q_, raw_prev_;
+  Vec3 w_, w_ff_;
+  bool have_prev_ = false;
+};
 
 struct CommandParams {
   double vertical_speed = 40.0;        // [m/s]
   double kick_angle = 0.0;             // theta_k [rad]
   double kick_rate = 1.0 * 3.14159265358979323846 / 180.0;  // [rad/s]
   double q_switch = 1000.0;            // [Pa]
-  double rate_limit = 2.0 * 3.14159265358979323846 / 180.0;  // [rad/s]
+  FollowerParams follow;
   double maneuver_angle = 90.0 * 3.14159265358979323846 / 180.0;  // restart test, about body y
   double maneuver_delay = 5.0;         // [s] after the first shutdown of the last stage
 };
@@ -37,7 +76,7 @@ LaunchAzimuth launch_azimuth(double lat, double inclination, double orbit_speed,
 struct CommandInputs {
   double t = 0;
   Vec3 r, v;        // ECI
-  Vec3 v_air;       // air-relative velocity (incl. gust), ECI
+  Vec3 v_air;       // air-relative velocity used by the guidance (no gust, SPEC 6), ECI
   double q_inf = 0;
 };
 
@@ -46,16 +85,17 @@ class CommandGenerator {
   CommandGenerator() = default;
   CommandGenerator(const CommandParams& p, const World& world, double azimuth_relative, const Quat& q0);
 
-  // Advance the applied command to time in.t (frame length dt). Returns nothing; read
-  // command() / rate().
-  void update(const World& world, const CommandInputs& in, double dt);
+  // Advance the applied command to time in.t (frame length dt); frozen: stage coast (held).
+  void update(const World& world, const CommandInputs& in, double dt, bool frozen = false);
   void start_maneuver(double t);  // last stage shut down: hold, then rotate
-  void hold() { w_cmd_ = {0, 0, 0}; }  // keep the applied command, zero rate
-  const Quat& command() const { return q_cmd_; }
-  const Vec3& rate() const { return w_cmd_; }  // ECI angular rate of the applied command
+  void stop() { follow_.stop(); }  // C1: keep the applied command, zero rate
+  const Quat& command() const { return follow_.q(); }
+  const Vec3& rate() const { return follow_.w(); }  // ECI angular rate of the applied command
+  const Quat& raw() const { return raw_; }
   CmdPhase phase() const { return phase_; }
   Vec3 y_ref() const { return y_ref_; }
   double kick_start() const { return t_kick_; }
+  double air_relative_start() const { return t_air_; }
 
  private:
   Quat from_direction(const Vec3& x) const;
@@ -63,10 +103,10 @@ class CommandGenerator {
   CommandParams p_;
   Vec3 up0_ecef_, h0_ecef_, y_ref_;
   CmdPhase phase_ = CmdPhase::Vertical;
-  double t_kick_ = -1, t_man_ = -1;
+  double t_kick_ = -1, t_air_ = -1, t_man_ = -1;
   bool q_was_high_ = false;
-  Quat q_cmd_, q_hold_;
-  Vec3 w_cmd_;
+  Quat q_hold_, raw_;
+  AttitudeFollower follow_;
 };
 
 }  // namespace fts::d3

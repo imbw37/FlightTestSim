@@ -45,6 +45,11 @@ bool FlightMetrics::pass_attitude() const {  // false for NaN
 }
 bool FlightMetrics::pass_alpha() const { return max_alpha_maxq <= rules::kMaxAlphaDeg * kDeg; }
 bool FlightMetrics::pass_saturation() const { return max_sat_episode <= rules::kMaxSaturationS; }
+bool FlightMetrics::pass_margins(bool reference_case) const {
+  const double gm = reference_case ? rules::kGainMarginRefDb : rules::kGainMarginSensDb;
+  const double pm = reference_case ? rules::kPhaseMarginRefDeg : rules::kPhaseMarginSensDeg;
+  return unstable_updates == 0 && margin_updates > 0 && pm_min >= pm && gr_min >= gm && gi_min >= gm;
+}
 
 Flight::Flight(const FlightConfig& cfg, const World& world)
     : cfg_(cfg), world_(&world), mass_(cfg.vehicle) {
@@ -96,21 +101,32 @@ double Flight::mdot_now() const {
   return s.thrust_vac / (s.isp_vac * kG0);
 }
 
-void Flight::wind(double t, const Vec3& r, Vec3* w, Vec3* wdot) const {
+void Flight::wind(const State& s, Vec3* w, Vec3* wdot) const {
   *w = {0, 0, 0};
   *wdot = {0, 0, 0};
-  const Disturbances& d = cfg_.dist;
-  if (!(d.gust_start >= 0) || d.gust_speed == 0) return;
-  const double x = (t - d.gust_start) / d.gust_duration;
-  if (x < 0 || x > 1) return;
-  const LocalFrame lf = world_->local_frame(t, r);
-  const double az = az_.relative + d.gust_azimuth;
+  const GustSpec& g = cfg_.dist.gust;
+  if (!g.active()) return;
+  GustValue gv;
+  LocalFrame lf;
+  double hdot = 0;
+  if (g.altitude_based()) {
+    const double h = world_->geodetic(s.t, s.r).h;
+    if (h < g.base_alt || h > g.top_alt()) return;
+    gv = gust_value(g, h, s.t);
+    lf = world_->local_frame(s.t, s.r);
+    hdot = dot(lf.up, s.v - cross(World::earth_rate(), s.r));  // geodetic altitude rate
+  } else {
+    gv = gust_value(g, 0.0, s.t);
+    if (gv.w == 0 && gv.dw_dh == 0) return;
+    lf = world_->local_frame(s.t, s.r);
+    hdot = 1.0;  // time gust: dw_dh holds dW/dt
+  }
+  const double az = az_.relative + g.azimuth;
   const Vec3 e = std::cos(az) * lf.north + std::sin(az) * lf.east;
-  const double ph = 2.0 * std::numbers::pi * x;
-  const double mag = 0.5 * d.gust_speed * (1.0 - std::cos(ph));
-  const double rate = 0.5 * d.gust_speed * std::sin(ph) * 2.0 * std::numbers::pi / d.gust_duration;
-  *w = mag * e;
-  *wdot = rate * e + cross(World::earth_rate(), *w);  // e turns with the Earth
+  *w = gv.w * e;
+  // gust's own rate (dW/dH) Hdot (SPEC 7.3) + the turning of the Earth-fixed direction with
+  // the Earth; the turning of the local frame along the path (v_h / R ~ 1e-4 rad/s) is left out
+  *wdot = gv.dw_dh * hdot * e + cross(World::earth_rate(), *w);
 }
 
 StateDot Flight::derivative(const State& s, Diag* d) const {
@@ -122,7 +138,7 @@ StateDot Flight::derivative(const State& s, Diag* d) const {
   const Vec3 g = world_->gravity(s.t, s.r);
   const Vec3 wE = World::earth_rate();
   Vec3 W, Wd;
-  wind(s.t, s.r, &W, &Wd);
+  wind(s, &W, &Wd);
   const Vec3 v_air = s.v - cross(wE, s.r) - W;
   const Vec3 vb = rotate_inv(s.q, v_air);
   const Vec3 w_rel = s.w - rotate_inv(s.q, wE);
@@ -205,7 +221,8 @@ StateDot Flight::derivative(const State& s, Diag* d) const {
   return o;
 }
 
-PlantCoefficients Flight::compute_plant_coefficients(const State& s, const AtmosphereState& atm) const {
+PlantCoefficients Flight::compute_plant_coefficients(const State& s, const AtmosphereState& atm,
+                                                     bool reference) const {
   PlantCoefficients p;
   const MassProperties mp = mass_.properties(conf_, s.prop);
   p.it = mp.it;
@@ -214,12 +231,15 @@ PlantCoefficients Flight::compute_plant_coefficients(const State& s, const Atmos
   const double mdot = mdot_now();
   const double le = mass_.exit_station(conf_) - mp.s_cg;
   const double re = nozzle_exit_radius(cfg_.vehicle, conf_.bottom);
-  p.c_damp = -mdot * mp.dit_dmp + mdot * (le * le + re * re / 4.0);
+  const bool idot = reference || cfg_.inertia_rate, jet = reference || cfg_.jet_damping;
+  p.c_damp = (idot ? -mdot * mp.dit_dmp : 0.0) + (jet ? mdot * (le * le + re * re / 4.0) : 0.0);
   Vec3 W, Wd;
-  wind(s.t, s.r, &W, &Wd);
+  wind(s, &W, &Wd);
   const Vec3 v_air = s.v - cross(World::earth_rate(), s.r) - W;
   const double V = norm(v_air);
-  if (aero_ctl_ && atm.rho > 0 && V > 1.0) {
+  const DistributedAero* model = reference ? aero_ctl_ : aero_plant_;
+  const AeroVariation var = reference ? AeroVariation{} : cfg_.aero_var;
+  if (model && atm.rho > 0 && V > 1.0) {
     FlowState f;
     f.density = atm.rho;
     f.sound_speed = atm.sound_speed;
@@ -231,16 +251,16 @@ PlantCoefficients Flight::compute_plant_coefficients(const State& s, const Atmos
     t.added_mass = false;
     const double da = 1e-4;
     f.v_rel = {V * std::cos(da), 0, V * std::sin(da)};
-    const double mp_ = aero_ctl_->loads(f, {}, t).moment.y;
+    const double mp_ = model->loads(f, var, t).moment.y;
     f.v_rel = {V * std::cos(da), 0, -V * std::sin(da)};
-    const double mm_ = aero_ctl_->loads(f, {}, t).moment.y;
+    const double mm_ = model->loads(f, var, t).moment.y;
     p.m_alpha = (mp_ - mm_) / (2 * da);
     f.v_rel = {V, 0, 0};
     const double dq = 1e-4;
     f.w_rel = {0, dq, 0};
-    const double qp = aero_ctl_->loads(f, {}, t).moment.y;
+    const double qp = model->loads(f, var, t).moment.y;
     f.w_rel = {0, -dq, 0};
-    const double qm = aero_ctl_->loads(f, {}, t).moment.y;
+    const double qm = model->loads(f, var, t).moment.y;
     p.c_damp += -(qp - qm) / (2 * dq);
   }
   return p;
@@ -249,10 +269,23 @@ PlantCoefficients Flight::compute_plant_coefficients(const State& s, const Atmos
 void Flight::schedule(const AtmosphereState& atm) {
   plant_ = compute_plant_coefficients(y_, atm);
   const double wn = design_wn(cfg_.ctl, plant_);
-  gains_ = design_pitch(plant_, wn, cfg_.ctl.zeta, cfg_.gimbal.tau, cfg_.ctl.integral_ratio);
+  gains_ = design_pitch(plant_, wn, cfg_.ctl.zeta, cfg_.ctl.design_tau, cfg_.ctl.integral_ratio);
   if (engine_on_) {  // the gimbal design is in use only while an engine burns
     m_.p3_min = std::min(m_.p3_min, gains_.p3);
     if (!(gains_.p3 > 0)) m_.p3_ok = false;
+    // step M (SPEC 9.3): plant side of the case (aero, damping, actual actuator), gains of the
+    // design, computation delay of half a control period
+    plant_case_ = compute_plant_coefficients(y_, atm, false);
+    margins_ = pitch_loop_margins(plant_case_, cfg_.gimbal.tau, gains_, 0.5 * cfg_.control_dt);
+    const double t = y_.t;
+    ++m_.margin_updates;
+    if (!margins_.stable) {
+      ++m_.unstable_updates;
+      if (m_.t_first_unstable < 0) m_.t_first_unstable = t;
+    }
+    if (margins_.phase_deg < m_.pm_min) m_.pm_min = margins_.phase_deg, m_.t_pm_min = t;
+    if (margins_.gain_reduction_db < m_.gr_min) m_.gr_min = margins_.gain_reduction_db, m_.t_gr_min = t;
+    if (margins_.gain_increase_db < m_.gi_min) m_.gi_min = margins_.gain_increase_db, m_.t_gi_min = t;
   }
 }
 
@@ -304,6 +337,10 @@ void Flight::separate_stage() {
   const double front = conf_.front_station(cfg_.vehicle);
   const int k = conf_.bottom;
   event("stage " + std::to_string(k + 1) + " burnout and separation");
+  if (k == 0) {
+    m_.r_sep1 = y_.r;
+    m_.v_sep1 = y_.v;
+  }
   y_.prop[k] = 0;
   conf_.bottom = k + 1;
   shift_cg(before, front);
@@ -340,9 +377,15 @@ void Flight::record(const Diag& d) {
   } else if (err > m_.max_err_outside) {
     m_.max_err_outside = err, m_.t_max_err_outside = t;
   }
-  rec_.push_back({static_cast<float>(t), static_cast<float>(d.q_inf), static_cast<float>(d.alpha),
-                  static_cast<float>(err)});
-  if (d.q_inf > m_.q_max) m_.q_max = d.q_inf, m_.t_q_max = t;
+  if (d.q_inf > m_.q_max) m_.q_max = d.q_inf, m_.t_q_max = t, m_.alt_q_max = d.alt;
+  {  // gust entry / exit (altitude gusts)
+    const GustSpec& g = cfg_.dist.gust;
+    if (g.altitude_based()) {
+      if (m_.t_gust_in < 0 && d.alt >= g.base_alt) m_.t_gust_in = t;
+      if (m_.t_gust_out < 0 && d.alt >= g.top_alt()) m_.t_gust_out = t;
+    }
+  }
+  float rec_g = 0, rec_r = 0;
   if (d.q_inf >= 1000.0) m_.max_alpha_atmos = std::max(m_.max_alpha_atmos, d.alpha);
   // gimbal saturation (SPEC 9): either axis at the stop or rate-limited; gaps shorter than
   // rules::kSaturationGapBridgeS are bridged [가정]. Episode length = last saturated frame end - episode start.
@@ -358,11 +401,17 @@ void Flight::record(const Diag& d) {
       const double ep = t + cfg_.control_dt - sat_ep_start_;
       if (ep > m_.max_sat_episode) m_.max_sat_episode = ep, m_.t_max_sat_episode = sat_ep_start_;
     }
-    m_.max_gimbal = std::max({m_.max_gimbal, std::fabs(y_.gp), std::fabs(y_.gy)});
-    m_.max_gimbal_rate = std::max({m_.max_gimbal_rate, std::fabs(rp.rate), std::fabs(ry.rate)});
+    m_.max_gimbal_p = std::max(m_.max_gimbal_p, std::fabs(y_.gp));
+    m_.max_gimbal_y = std::max(m_.max_gimbal_y, std::fabs(y_.gy));
+    m_.max_rate_p = std::max(m_.max_rate_p, std::fabs(rp.rate));
+    m_.max_rate_y = std::max(m_.max_rate_y, std::fabs(ry.rate));
+    rec_g = static_cast<float>(std::max(std::fabs(y_.gp), std::fabs(y_.gy)));
+    rec_r = static_cast<float>(std::max(std::fabs(rp.rate), std::fabs(ry.rate)));
   } else {
     sat_ep_start_ = -1;  // a new engine starts a new count
   }
+  rec_.push_back({static_cast<float>(t), static_cast<float>(d.q_inf), static_cast<float>(d.alpha),
+                  static_cast<float>(err), rec_g, rec_r});
   m_.max_coriolis_ratio = std::max(m_.max_coriolis_ratio, d.coriolis_ratio);
   m_.max_added_mass_ratio = std::max(m_.max_added_mass_ratio, d.added_mass_ratio);
   m_.max_added_inertia_ratio = std::max(m_.max_added_inertia_ratio, d.added_inertia_ratio);
@@ -455,13 +504,14 @@ void Flight::step_frame() {
     Vec3 v_cmd = y_.v - cross(World::earth_rate(), y_.r);
     if (cfg_.cmd_sees_gust) {
       Vec3 W, Wd;
-      wind(y_.t, y_.r, &W, &Wd);
+      wind(y_, &W, &Wd);
       v_cmd = v_cmd - W;
     }
     CommandInputs in{y_.t, y_.r, y_.v, v_cmd, 0.5 * last_.atm.rho * dot(v_cmd, v_cmd)};
     const double dt_cmd = y_.t - (rec_.empty() ? y_.t : static_cast<double>(last_cmd_t_));
-    if (freeze_cmd_) cmdgen_.hold();
-    else cmdgen_.update(*world_, in, dt_cmd);
+    // SPEC 6: the applied command is held during the coast between stages
+    if (freeze_cmd_) cmdgen_.stop();
+    else cmdgen_.update(*world_, in, dt_cmd, seg_ == Seg::Coast);
     last_cmd_t_ = y_.t;
   }
   if (y_.t >= next_schedule_) {
@@ -573,18 +623,20 @@ void Flight::run() {
 
 void Flight::finish() {
   m_.t_end = y_.t;
-  {  // all planned events done (SPEC 9)
+  {  // all planned events done (SPEC 9.2): separations, ignitions, fairing, restart test
     const int n = cfg_.vehicle.n_stages();
-    int seps = 0, igns = 0, reign = 0, end = 0;
+    int seps = 0, igns = 0, reign = 0, end = 0, fairing = 0;
     for (const FlightEvent& e : events_) {
       if (e.what.find("burnout and separation") != std::string::npos) ++seps;
       if (e.what.find("stage ") == 0 && e.what.find("ignition") != std::string::npos) ++igns;
       if (e.what == "last stage re-ignition") ++reign;
       if (e.what == "end of the restart burn" || e.what == "final shutdown") ++end;
+      if (e.what == "fairing separation") ++fairing;
     }
+    const bool has_fairing = cfg_.vehicle.fairing_length > 0;
     m_.events_ok = seps == n - 1 && igns == n - 1 && end == 1 && (!cfg_.restart_test || reign == 1) &&
-                   m_.finite;
-    const double vals[] = {m_.max_err_outside, m_.max_err_window, m_.max_alpha_maxq, m_.max_sat_episode};
+                   (!has_fairing || fairing == 1) && m_.finite;
+    const double vals[] = {m_.max_err_outside, m_.max_err_window, m_.max_sat_episode};
     for (double v : vals)
       if (!std::isfinite(v)) m_.finite = false;
     if (!m_.finite) m_.events_ok = false;
@@ -597,19 +649,61 @@ void Flight::finish() {
       t_sep1 = std::min(t_sep1, e.t);
   }
   m_.t_sep1 = t_sep1;
-  const Disturbances& d = cfg_.dist;
+  // windows: pitch-over, gust, after ignitions [가정: lengths in rules.hpp]
+  m_.t_kick = cmdgen_.kick_start();
+  m_.t_air = cmdgen_.air_relative_start();
+  const double kick0 = m_.t_kick, kick1 = m_.t_air >= 0 ? m_.t_air + rules::kKickWindowAfterS : m_.t_end;
+  const GustSpec& g = cfg_.dist.gust;
+  if (g.model == rules::GustModel::TimeCosine) {
+    m_.t_gust_in = g.t0;
+    m_.t_gust_out = g.t0 + g.duration;
+  }
+  const bool have_gust = g.active() && m_.t_gust_in >= 0;
+  const double gw0 = m_.t_gust_in - rules::kGustWindowBeforeS;
+  const double gw1 = (m_.t_gust_out >= 0 ? m_.t_gust_out : m_.t_end) + rules::kGustWindowAfterS;
+  auto bits_at = [&](double t) {
+    int b = 0;
+    if (kick0 >= 0 && t >= kick0 && t <= kick1) b |= 1;
+    if (have_gust && t >= gw0 && t <= gw1) b |= 2;
+    for (double ti : ignitions)
+      if (t >= ti && t <= ti + rules::kIgnitionWindowS) b |= 4;
+    return b;
+  };
   for (const FrameRecord& r : rec_) {
     const double t = r.t, err = r.err;
     if (r.q >= rules::kMaxQRegionFraction * m_.q_max) m_.max_alpha_maxq = std::max(m_.max_alpha_maxq, static_cast<double>(r.alpha));
     if (t < t_sep1) m_.err_stage1 = std::max(m_.err_stage1, err);
-    if (d.gust_start >= 0 && t >= d.gust_start - 1 && t <= d.gust_start + d.gust_duration + 7)
-      m_.err_gust = std::max(m_.err_gust, err);
     for (double ti : ignitions)
       if (t >= ti && t <= ti + 5) m_.err_ignition = std::max(m_.err_ignition, err);
     bool in_window = false;
     for (const auto& w : windows_)
       if (t >= w.first && t <= w.second) in_window = true;
     if (t >= t_sep1 && !in_window) m_.err_upper = std::max(m_.err_upper, err);
+    const int b = bits_at(t);
+    if (b & 2) {
+      m_.gw_err = std::max(m_.gw_err, err);
+      m_.gw_alpha = std::max(m_.gw_alpha, static_cast<double>(r.alpha));
+      if (r.gimbal > m_.gw_gimbal) m_.gw_gimbal = r.gimbal, m_.t_gw_gimbal = t;
+      if (r.rate > m_.gw_gimbal_rate) m_.gw_gimbal_rate = r.rate, m_.t_gw_rate = t;
+    }
+    if (r.gimbal > m_.max_gimbal) m_.max_gimbal = r.gimbal, m_.t_max_gimbal = t;
+    if (r.rate > m_.max_gimbal_rate) m_.max_gimbal_rate = r.rate, m_.t_max_gimbal_rate = t;
+    for (int k = 0; k < 3; ++k)
+      if (b & (1 << k)) {
+        m_.seg_gimbal[k] = std::max(m_.seg_gimbal[k], static_cast<double>(r.gimbal));
+        m_.seg_rate[k] = std::max(m_.seg_rate[k], static_cast<double>(r.rate));
+      }
+    if (b == 0) {
+      m_.seg_gimbal[3] = std::max(m_.seg_gimbal[3], static_cast<double>(r.gimbal));
+      m_.seg_rate[3] = std::max(m_.seg_rate[3], static_cast<double>(r.rate));
+    }
+  }
+  m_.where_gimbal = bits_at(m_.t_max_gimbal);
+  m_.where_rate = bits_at(m_.t_max_gimbal_rate);
+  {
+    const double vals[] = {m_.max_alpha_maxq};
+    for (double v : vals)
+      if (!std::isfinite(v)) m_.finite = false, m_.events_ok = false;
   }
   const double mu = c::GM_EARTH, rn = norm(y_.r), vn = norm(y_.v);
   const double a = 1.0 / (2.0 / rn - vn * vn / mu);

@@ -10,7 +10,7 @@ namespace fts::d3 {
 // is a stop on the actual angle (at |delta| = angle_max the outward rate is zero). The
 // command is not clipped first.
 struct GimbalLimits {
-  double tau = 0.05;        // [s]
+  double tau = 0.05;        // actual actuator time constant [s] (the design uses ControlDesign::design_tau)
   double rate_max = 1e9;    // [rad/s]
   double angle_max = 1e9;   // [rad], per axis [가정]
 };
@@ -36,6 +36,7 @@ struct ControlDesign {
   double wn_min = 1.5;         // [rad/s] floor of the natural frequency
   double wn_aero_ratio = 2.0;  // wn >= ratio * sqrt(M_alpha / It)
   double integral_ratio = 0.25;  // integral pole p_i = ratio * wn (0 = PD only)
+  double design_tau = 0.05;    // actuator time constant assumed by the pole placement [s] (SPEC 5)
   double rcs_wn = 2.0, rcs_zeta = 0.7;  // thruster PD (torque = I (wn^2 e + 2 zeta wn e'))
 };
 

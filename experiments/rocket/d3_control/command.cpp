@@ -19,6 +19,39 @@ const char* phase_name(CmdPhase p) {
   return "?";
 }
 
+void AttitudeFollower::update(const Quat& raw, double dt, bool frozen) {
+  if (!(dt > 0)) return;
+  // feed-forward: ECI rate of the raw target since the last update
+  if (have_prev_) {
+    const Vec3 est = rotation_vector(raw * conj(raw_prev_)) / dt;
+    if (norm(est) <= p_.jump_factor * p_.rate_limit) w_ff_ = est;  // else: a jump, keep the last
+  }
+  const double nff = norm(w_ff_);
+  if (nff > p_.rate_limit) w_ff_ = w_ff_ * (p_.rate_limit / nff);
+  raw_prev_ = raw;
+  have_prev_ = true;
+  if (frozen) {
+    w_ = {0, 0, 0};
+    return;
+  }
+  const Vec3 phi = rotation_vector(raw * conj(q_));  // ECI rotation from q to the raw target
+  const double ang = norm(phi);
+  Vec3 w_des = w_ff_;
+  if (ang > 0) {
+    const double ab = p_.brake_fraction * p_.accel_limit, c = ab / p_.gain;
+    const double v = std::sqrt(c * c + 2.0 * ab * ang) - c;
+    w_des = w_des + phi * (v / ang);
+  }
+  const double nd = norm(w_des);
+  if (nd > p_.rate_limit) w_des = w_des * (p_.rate_limit / nd);
+  Vec3 dw = w_des - w_;
+  const double ndw = norm(dw), amax = p_.accel_limit * dt;
+  if (ndw > amax) dw = dw * (amax / ndw);
+  w_ = w_ + dw;
+  const double nw = norm(w_);
+  if (nw > 0) q_ = normalized(from_axis_angle(w_ / nw, nw * dt) * q_);
+}
+
 LaunchAzimuth launch_azimuth(double lat, double inc, double vo, double site_radius) {
   LaunchAzimuth a;
   const double s = std::clamp(std::cos(inc) / std::cos(lat), -1.0, 1.0);
@@ -29,7 +62,7 @@ LaunchAzimuth launch_azimuth(double lat, double inc, double vo, double site_radi
 }
 
 CommandGenerator::CommandGenerator(const CommandParams& p, const World& world, double az, const Quat& q0)
-    : p_(p), q_cmd_(q0), q_hold_(q0) {
+    : p_(p), q_hold_(q0), raw_(q0), follow_(p.follow, q0) {
   const LocalFrame f = world.site_frame(0.0);
   const Vec3 h0 = std::cos(az) * f.north + std::sin(az) * f.east;
   const double th0 = world.earth_angle(0.0);
@@ -47,15 +80,15 @@ Quat CommandGenerator::from_direction(const Vec3& x_in) const {
 void CommandGenerator::start_maneuver(double t) {
   phase_ = CmdPhase::Maneuver;
   t_man_ = t;
-  q_hold_ = q_cmd_;
+  q_hold_ = follow_.q();
 }
 
-void CommandGenerator::update(const World& world, const CommandInputs& in, double dt) {
+void CommandGenerator::update(const World& world, const CommandInputs& in, double dt, bool frozen) {
   if (!(dt > 0)) return;
   const double th = world.earth_angle(in.t);
   const Vec3 up = ecef_to_eci(up0_ecef_, th), hz = ecef_to_eci(h0_ecef_, th);
   const double vair = norm(in.v_air);
-  Quat raw = q_cmd_;
+  Quat raw = raw_;
   switch (phase_) {
     case CmdPhase::Vertical:
       raw = from_direction(up);
@@ -74,7 +107,10 @@ void CommandGenerator::update(const World& world, const CommandInputs& in, doubl
       const double a = p_.kick_angle;
       raw = from_direction(std::cos(a) * up + std::sin(a) * hz);
       const double av = std::acos(std::clamp(dot(in.v_air, up) / std::max(vair, 1e-9), -1.0, 1.0));
-      if (av >= a) phase_ = CmdPhase::AirRelative;
+      if (av >= a) {
+        phase_ = CmdPhase::AirRelative;
+        t_air_ = in.t;
+      }
       break;
     }
     case CmdPhase::AirRelative:
@@ -91,16 +127,8 @@ void CommandGenerator::update(const World& world, const CommandInputs& in, doubl
                 : q_hold_;
       break;
   }
-  const Vec3 phi = rotation_vector(conj(q_cmd_) * raw);
-  const double ang = norm(phi), step = p_.rate_limit * dt;
-  Vec3 applied = phi;
-  Quat next = raw;
-  if (ang > step) {
-    applied = phi * (step / ang);
-    next = q_cmd_ * from_axis_angle(phi / ang, step);
-  }
-  w_cmd_ = rotate(q_cmd_, applied) / dt;
-  q_cmd_ = normalized(next);
+  raw_ = raw;
+  follow_.update(raw, dt, frozen);
 }
 
 }  // namespace fts::d3

@@ -1,9 +1,11 @@
 // D3 attitude-control experiment program (SPEC.md in this folder).
 //
-//   d3_control [results_dir] [--only NAME[,NAME...]]
+//   d3_control [results_dir] [--only NAME[,NAME...]] [--jobs N] [--cache FILE]
 //
-// NAME: tests M1 J1 J1b J2 A0 A1 A2 C1 N1, decision steps W K Q D T G H S R, flights F. Without
-// --only every step runs in that order (summary.txt); see RESULTS.md.
+// NAME: tests M1 J1 J1b J2 A0 A1 A2 W0 C2 G1, decision steps K Q W D U R, final check F,
+// reported variants V, tests C1 N1 (BX only on request). Without --only every step runs in
+// that order (summary.txt); see RESULTS.md. --cache FILE keeps flight results between runs
+// (development only; the committed results come from a run without it).
 // Default results_dir: "results" under this target's build directory, so a bare run does
 // not overwrite the committed files. To regenerate them, pass
 // experiments/rocket/d3_control/results explicitly.
@@ -14,7 +16,9 @@
 #include <sstream>
 #include <string>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 #include "experiment.hpp"
 #include "flights.hpp"
@@ -36,25 +40,23 @@ int main(int argc, char** argv) {
     set_executable(ec ? fs::absolute(argv[0]).string() : self.string());
   }
   std::set<std::string> only;
-  const char* usage = "usage: d3_control [results_dir] [--only NAME[,NAME...]]\n";
+  const char* usage = "usage: d3_control [results_dir] [--only NAME[,NAME...]] [--jobs N] [--cache FILE]\n";
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
-    if (a == "--only" && i + 1 < argc) {
+    if (a == "--jobs" && i + 1 < argc) {
+      set_jobs(std::atoi(argv[++i]));
+    } else if (a == "--cache" && i + 1 < argc) {
+      set_cache_file(argv[++i]);
+    } else if (a == "--only" && i + 1 < argc) {
       std::stringstream ss(argv[++i]);
       std::string item;
       while (std::getline(ss, item, ',')) only.insert(item);
-    } else if (a == "--probe" && i + 2 < argc) {
-      // exploration: d3_control --probe A|B kick_deg [gust_start]
+    } else if (a == "--probe" && i + 1 < argc) {
+      // exploration: d3_control --probe A|B [--set k=v ...] (time history probe_<rocket>.csv)
       const std::string rk = argv[++i];
-      const double kick = std::atof(argv[++i]);
-      double gust = -1;
-      if (i + 1 < argc && argv[i + 1][0] != '-') gust = std::atof(argv[++i]);
       FlightConfig c = base_config(rk == "A" ? rocket_a() : rocket_b());
-      c.cmd.kick_angle = kick * 3.14159265358979323846 / 180.0;
-      if (gust >= 0) c.dist = reference_disturbances(gust);
       for (int j = i + 1; j < argc; ++j) {
         const std::string aj = argv[j];
-        if (aj == "--full") c.restart_test = false;
         if (aj == "--set" && j + 1 < argc) apply_setting(c, argv[j + 1]);
       }
       Flight f(c, shared_world());
@@ -100,15 +102,16 @@ int main(int argc, char** argv) {
         labels.push_back(label);
       }
       const auto res = run_parallel(jobs);
-      std::printf("%-22s %6s %6s %6s %6s %6s %6s %6s %6s %6s %7s %6s %5s\n", "label", "errOut", "tOut", "errWin",
-                  "stage1", "gust", "ignit", "upper", "aMaxq", "gimb", "gRate", "sat", "pass");
+      std::printf("%-22s %6s %6s %6s %6s %6s %6s %6s %6s %6s %7s %6s %6s %6s %5s\n", "label", "errOut", "tOut",
+                  "errWin", "stage1", "gwErr", "ignit", "aMaxq", "gimb", "gRate", "gwGimb", "gwRate", "PM", "GR",
+                  "pass");
       for (std::size_t k = 0; k < jobs.size(); ++k) {
         const auto& m = res[k];
         auto g = [&](const char* n) { auto it = m.find(n); return it == m.end() ? -1.0 : it->second; };
-        std::printf("%-22s %6.3f %6.1f %6.3f %6.3f %6.3f %6.3f %6.3f %6.2f %6.2f %7.2f %6.3f %5.0f\n",
-                    labels[k].c_str(), g("err_out"), g("t_err_out"), g("err_win"), g("err_stage1"), g("err_gust"),
-                    g("err_ignition"), g("err_upper"), g("alpha_maxq"), g("gimbal_max"), g("gimbal_rate_max"),
-                    g("sat_max"), g("pass"));
+        std::printf("%-22s %6.3f %6.1f %6.3f %6.3f %6.3f %6.3f %6.2f %6.3f %7.2f %6.3f %6.2f %6.1f %6.2f %5.0f\n",
+                    labels[k].c_str(), g("err_out"), g("t_err_out"), g("err_win"), g("err_stage1"), g("gw_err"),
+                    g("err_ignition"), g("alpha_maxq"), g("gimbal_max"), g("gimbal_rate_max"), g("gw_gimbal"),
+                    g("gw_rate"), g("pm_min"), std::min(g("gr_min"), 99.0), g("pass"));
       }
       return 0;
     } else if (a == "--full") {
@@ -142,21 +145,23 @@ int main(int argc, char** argv) {
     run("A0", test_a0);
     run("A1", test_a1);
     run("A2", test_a2);
-    run("W", step_directions);
+    run("W0", test_w0);
+    run("C2", test_c2);
+    run("G1", test_g1);
     run("K", step_kick);
     run("Q", step_nominal);
+    run("W", step_scan);
     run("D", step_design);
-    run("T", step_tau);
-    run("G", step_gimbal);
-    run("H", step_gimbal_rate);
-    run("S", step_gimbal_pair);
+    run("U", step_use);
     run("R", step_rcs);
     run("F", step_flights);
+    run("V", step_variants);
     run("C1", test_c1);
     run("N1", test_n1);
     if (!only.empty()) run("BX", test_bracket_check);  // only on request
     say("== Verdicts ==");
     say("%s", verdicts.c_str());
+    say("flights computed %ld, served from the cache %ld", flights_run(), flights_cached());
     std::string name = "summary.txt";
     if (!only.empty()) {
       name = "summary";

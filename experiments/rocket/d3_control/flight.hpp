@@ -18,20 +18,22 @@
 #include "command.hpp"
 #include "controller.hpp"
 #include "eom.hpp"
+#include "gust.hpp"
+#include "margins.hpp"
 #include "mass_model.hpp"
 #include "rules.hpp"
 #include "world.hpp"
 
 namespace fts::d3 {
 
+// Bumped whenever the flight physics or control code changes (part of the result-cache key).
+inline constexpr int kFlightCodeVersion = 1;
+
 struct Disturbances {
   double misalign_angle = 0;       // thrust misalignment [rad] (fixed w.r.t. the body)
-  double misalign_azimuth = rules::kDefaultMisalignAzDeg * 3.14159265358979323846 / 180.0;  // from +pitch
+  double misalign_azimuth = rules::kW1MisalignAzDeg * 3.14159265358979323846 / 180.0;  // from +pitch
   Vec3 sep_rate;                   // body rate added after each stage separation [rad/s]
-  double gust_speed = 0;           // 1 - cos gust, peak [m/s]
-  double gust_duration = rules::kGustDurationS;  // [s]
-  double gust_start = -1;          // [s]; < 0 = none
-  double gust_azimuth = rules::kDefaultGustAzDeg * 3.14159265358979323846 / 180.0;  // blows towards, from launch azimuth
+  GustSpec gust;                   // SPEC 7.3 (none by default)
   double liftoff_roll_rate = 0;    // roll-thruster sizing case only [rad/s]
 };
 
@@ -53,7 +55,7 @@ struct FlightConfig {
   Disturbances dist;
   bool restart_test = true;
   double restart_fraction = 0.7, restart_coast = 60.0, restart_burn = 10.0;
-  double stage_coast = 2.0;
+  double stage_coast = rules::kStageCoastS;
   double dt = 1e-3, control_dt = 1e-3, schedule_dt = 0.1;
   double log_dt = 0.1;  // time-history rows; <= 0: none
   double t_max = 3000;
@@ -74,26 +76,42 @@ struct LogRow {
 struct FlightMetrics {
   double max_err_outside = 0, t_max_err_outside = 0;  // outside the 3 s windows [rad]
   double max_err_window = 0, t_max_err_window = 0;
-  double q_max = 0, t_q_max = 0;
+  double q_max = 0, t_q_max = 0, alt_q_max = 0;
   double max_alpha_maxq = 0;     // alpha where q >= 0.8 q_max [rad]
   double max_alpha_atmos = 0;    // alpha where q >= 1 kPa
   double max_sat_episode = 0, t_max_sat_episode = 0;  // gimbal saturation (angle or rate), any axis [s]
   double total_sat_time = 0;
-  double max_gimbal = 0, max_gimbal_rate = 0;          // used [rad], [rad/s]
+  // gimbal use while an engine burns (actual angle and rate), per axis [rad], [rad/s]
+  double max_gimbal = 0, max_gimbal_rate = 0;
+  double max_gimbal_p = 0, max_gimbal_y = 0, max_rate_p = 0, max_rate_y = 0;
+  double t_max_gimbal = 0, t_max_gimbal_rate = 0;
+  int where_gimbal = 0, where_rate = 0;  // windows holding the maximum: bits 1 kick, 2 gust, 4 after ignition
+  // maxima per window (kick, gust, after ignition, other = outside all three) [rad], [rad/s]
+  double seg_gimbal[4] = {0, 0, 0, 0}, seg_rate[4] = {0, 0, 0, 0};
   double max_rcs_sat_episode = 0;
   double max_coriolis_ratio = 0, max_added_mass_ratio = 0, max_added_inertia_ratio = 0;
   double max_heating_at_fairing = 0, q_at_fairing = 0;
   double apogee_alt = 0, perigee_alt = 0, final_alt = 0, final_speed = 0;
   // segment maxima of the attitude error [rad] (diagnosis; windows included where noted)
-  double err_stage1 = 0;      // first-stage burn
-  double err_gust = 0;        // gust start - 1 s .. gust end + 7 s
+  double err_stage1 = 0;      // first-stage burn (lift-off .. stage-1 separation), SPEC 9.4 item 3
   double err_ignition = 0;    // 0..5 s after each ignition / re-ignition (includes windows)
   double err_upper = 0;       // after the first separation, outside the windows
   double t_sep1 = 0;
+  Vec3 r_sep1, v_sep1;        // ECI state at stage-1 separation (path deviation, SPEC 9.8)
+  // gust (SPEC 7.4): entry / exit time, window = entry - 1 s .. exit + 7 s
+  double t_gust_in = -1, t_gust_out = -1;
+  double gw_gimbal = 0, gw_gimbal_rate = 0, gw_err = 0, gw_alpha = 0, t_gw_gimbal = 0, t_gw_rate = 0;
+  double t_kick = -1, t_air = -1;  // command: pitch-over start, start of velocity following
+  // stability margins (SPEC 9.3) at every gain update while an engine burns: plant side of the
+  // case, gains of the design. Minima and their times; unstable = frozen closed loop unstable.
+  double pm_min = 1e300, t_pm_min = 0, gr_min = 1e300, t_gr_min = 0, gi_min = 1e300, t_gi_min = 0;
+  int margin_updates = 0, unstable_updates = 0;
+  double t_first_unstable = -1;
   double t_end = 0, cpu_s = 0;
   long frames = 0;
-  // judge prerequisites (SPEC 9): finite state to the end, all planned events done, design
-  // pole p3 > 0 at every gain update with an engine burning
+  // judge prerequisites (SPEC 9.2): finite state to the end, all planned events done
+  // (separations, ignitions, fairing, restart test), design pole p3 > 0 at every gain update
+  // with an engine burning
   bool finite = true, events_ok = false, p3_ok = true;
   double p3_min = 1e300;
   bool pass_attitude() const;
@@ -101,10 +119,13 @@ struct FlightMetrics {
   bool pass_saturation() const;
   bool pass_prerequisites() const { return finite && events_ok && p3_ok; }
   bool pass() const { return pass_prerequisites() && pass_attitude() && pass_alpha() && pass_saturation(); }
+  // margins against the criteria of SPEC 9.2 (reference: 6 dB / 30 deg, sensitivity: 3 dB / 20 deg)
+  bool pass_margins(bool reference_case) const;
 };
 
 struct FrameRecord {  // per control frame, for windows and post-processing
   float t, q, alpha, err;
+  float gimbal, rate;  // max |actual angle|, |actual rate| of the two axes while an engine burns, else 0
 };
 
 class Flight {
@@ -134,6 +155,9 @@ class Flight {
   void force_schedule_update() { next_schedule_ = -1; }
   // C1: hold the applied command (zero command rate) from now on.
   void freeze_command(bool on) { freeze_cmd_ = on; }
+  // Last stability margins computed (step M) and the case-side plant they used.
+  const LoopMargins& margins() const { return margins_; }
+  const PlantCoefficients& case_plant() const { return plant_case_; }
 
   // Plant derivative with the current frame inputs (used by C1 for the linearisation).
   struct Diag {
@@ -158,7 +182,11 @@ class Flight {
   const DistributedAero* plant_aero() const { return aero_plant_; }
   double thrust_now(double pressure) const;
   double mdot_now() const;
-  PlantCoefficients compute_plant_coefficients(const State& s, const AtmosphereState& atm) const;
+  // Pitch-plane coefficients at state s. reference = true: the controller's view (reference
+  // aero model, jet damping and Idot on); false: the case's real vehicle (plant aero model and
+  // variation, jet damping / Idot as configured).
+  PlantCoefficients compute_plant_coefficients(const State& s, const AtmosphereState& atm,
+                                               bool reference = true) const;
 
  private:
   void update_aero_models();
@@ -167,7 +195,8 @@ class Flight {
   void separate_stage();
   void separate_fairing();
   void shift_cg(const MassProperties& before, double front_before);
-  void wind(double t, const Vec3& r, Vec3* w, Vec3* wdot) const;
+  // Gust wind (ECI) and its derivative at state s (SPEC 7.3).
+  void wind(const State& s, Vec3* w, Vec3* wdot) const;
   void record(const Diag& d);
   void event(const std::string& what);
 
@@ -192,7 +221,8 @@ class Flight {
   bool gp_angle_sat_ = false;
   Vec3 rcs_torque_;
   PitchGains gains_;
-  PlantCoefficients plant_;
+  PlantCoefficients plant_, plant_case_;
+  LoopMargins margins_;
   double next_schedule_ = -1, next_log_ = 0;
   double last_q_ = 0;
   std::vector<std::pair<double, double>> windows_;
