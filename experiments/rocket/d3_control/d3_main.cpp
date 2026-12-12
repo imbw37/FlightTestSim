@@ -2,9 +2,11 @@
 //
 //   d3_control [results_dir] [--only NAME[,NAME...]]
 //
-// NAME: M1 J1 J2 A0 A1 A2 (more are added by later stages). Default results_dir: "results" under this
-// target's build directory, so a bare run does not overwrite the committed files. To
-// regenerate them, pass experiments/rocket/d3_control/results explicitly.
+// NAME: tests M1 J1 J2 A0 A1 A2 C1 N1, decision steps K Q D T G H R, flights F. Without
+// --only every step runs in that order (summary.txt); see RESULTS.md.
+// Default results_dir: "results" under this target's build directory, so a bare run does
+// not overwrite the committed files. To regenerate them, pass
+// experiments/rocket/d3_control/results explicitly.
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
