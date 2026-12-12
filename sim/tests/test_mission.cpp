@@ -3,7 +3,10 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <string>
+#include <system_error>
 #include <thread>
 
 #include "fts/constants.hpp"
@@ -108,6 +111,30 @@ TEST_CASE("missing data dir reports error") {
   CHECK_FALSE(r.error_ko.empty());
   CHECK(r.ascent.empty());
   CHECK(p.stage.load() == 3);
+}
+
+TEST_CASE("damaged gravity file reports error with advice") {
+  // a file cut off below the degree the run needs, in a folder with a Hangul name
+  namespace fs = std::filesystem;
+  const fs::path dir = fs::temp_directory_path() / fs::path(u8"fts 손상 시험");
+  fs::create_directories(dir / "gravity");
+  {
+    std::ifstream src(fs::path(kData) / "gravity" / "EGM2008_120.gfc");
+    std::ofstream dst(dir / "gravity" / "EGM2008_120.gfc");
+    REQUIRE(src.good());
+    std::string line;
+    for (int n = 0; n < 60 && std::getline(src, line); ++n) dst << line << '\n';
+  }
+  MissionProgress p;
+  std::atomic<bool> cancel{false};
+  MissionResult r;
+  CHECK_NOTHROW(r = run_mission(MissionInputs{}, dir, p, cancel));
+  CHECK(r.error_ko.find("읽지 못했습니다") != std::string::npos);
+  CHECK(r.error_ko.find("다시 풀어") != std::string::npos);
+  CHECK(r.ascent.empty());
+  CHECK(p.stage.load() == 3);
+  std::error_code ec;
+  fs::remove_all(dir, ec);
 }
 
 TEST_CASE("invalid inputs report error") {

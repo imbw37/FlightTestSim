@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <initializer_list>
 #include <limits>
+#include <optional>
 #include <system_error>
 
 #include "flight.hpp"
@@ -226,6 +227,16 @@ void run(const MissionInputs& in, const std::filesystem::path& data_dir, Mission
     res.error_ko = "중력장 자료 파일을 찾지 못했습니다: " + path_utf8(gravity_file);
     return;
   }
+  // The orbit's field is read here, before any computing, so that a damaged file is
+  // reported with advice (the ascent's World reads the same file for its own field).
+  std::optional<GravityField> gravity;
+  try {
+    gravity = GravityField::load_gfc(gravity_file, OrbitScenario{}.gravity_degree);
+  } catch (const std::exception&) {
+    res.error_ko = "중력장 자료 파일을 읽지 못했습니다. 파일이 손상되었을 수 있으니 내려받은 zip을 다시 풀어 보십시오: " +
+                   path_utf8(gravity_file);
+    return;
+  }
 
   // ---- ascent
   prog.stage = 1;
@@ -291,7 +302,6 @@ void run(const MissionInputs& in, const std::filesystem::path& data_dir, Mission
   prog.ascent_end_time = t_sep;
   prog.stage = 2;
   const auto t_orbit = Clock::now();
-  const GravityField gravity = GravityField::load_gfc(gravity_file, sc.gravity_degree);
   const Progress on_progress = [&](double fraction, double t) {
     prog.sim_time = t;
     prog.fraction = std::clamp(fraction, 0.0, 1.0);
@@ -300,7 +310,7 @@ void run(const MissionInputs& in, const std::filesystem::path& data_dir, Mission
     prog.mean_alt_km = d.mean_alt_km;
     prog.f107 = d.f107;
   };
-  res.orbit = run_orbit(sc, gravity, on_progress, &cancel, on_day);
+  res.orbit = run_orbit(sc, *gravity, on_progress, &cancel, on_day);
   res.orbit_cpu_s = seconds_since(t_orbit);
   if (res.orbit.cancelled) res.cancelled = true;
   else prog.fraction = 1.0;

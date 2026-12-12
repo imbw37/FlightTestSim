@@ -24,7 +24,7 @@ constexpr double kPayloadStart = 0.45;   // of the fairing length from the nose
 constexpr Color kBodyColor{226, 226, 222, 255};
 constexpr Color kFairingColor{238, 238, 238, 255};
 constexpr Color kPayloadColor{214, 172, 64, 255};
-constexpr Color kBaseColor{58, 58, 64, 255};
+constexpr Color kBaseColor{140, 140, 150, 255};  // light enough to read as a closed end in shadow
 
 struct ProfilePoint {
   double s, radius;  // station from the nose [m], radius [m]
@@ -72,14 +72,16 @@ class Lathe {
     rlEnd();
   }
 
-  // A flat end at station s, facing the nose (+x) or the tail.
+  // A flat end at station s, facing the nose (+x) or the tail. Wound counter-clockwise as
+  // seen from the side it faces, like the surfaces: back faces are culled when the batch
+  // is drawn.
   void disc(double s, double radius, bool facing_nose, Color col) {
     const double n = facing_nose ? 1.0 : -1.0;
     rlBegin(RL_TRIANGLES);
     for (int j = 0; j < kSides; ++j) {
       emit({s, 0}, j, n, 0, col);
-      emit({s, radius}, j, n, 0, col);
-      emit({s, radius}, j + 1, n, 0, col);
+      emit({s, radius}, facing_nose ? j : j + 1, n, 0, col);
+      emit({s, radius}, facing_nose ? j + 1 : j, n, 0, col);
     }
     rlEnd();
   }
@@ -122,7 +124,6 @@ void draw_rocket(const Pass& near_pass, const Frame& f) {
 
   const double radius = v.radius(), nose = v.fairing_length;
   Lathe lathe(near_pass, f, s_cg);
-  rlDisableBackfaceCulling();  // closed surfaces, depth-tested: no winding to keep
   if (fairing) {
     std::vector<ProfilePoint> ogive;
     for (int i = 0; i <= kOgiveSegments; ++i) {
@@ -144,7 +145,6 @@ void draw_rocket(const Pass& near_pass, const Frame& f) {
     lathe.surface(stage, mix(kBodyColor, stage_color(k), 0.3));
   }
   lathe.disc(v.stage_bottom(bottom), radius, false, kBaseColor);
-  rlEnableBackfaceCulling();
 }
 
 }  // namespace fts::app
