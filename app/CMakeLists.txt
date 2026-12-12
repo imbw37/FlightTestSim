@@ -24,6 +24,7 @@ add_executable(FlightTestSim
   ui_setup.cpp
   ui_progress.cpp
   ui_playback.cpp
+  ui_panels.cpp
   scene.cpp
   render_earth.cpp
   render_paths.cpp

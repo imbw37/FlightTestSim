@@ -18,6 +18,14 @@ namespace fts::app {
 
 enum class Screen { Setup, Progress, Playback };
 
+// The graph section under the 3D view (ui_panels.cpp). The shown set follows the playback
+// phase whenever it changes; the user may pick the other set in between.
+struct GraphState {
+  bool open = true;
+  sim::Phase shown = sim::Phase::Ascent;     // altitude/speed/dynamic pressure, or the daily means
+  sim::Phase followed = sim::Phase::Ascent;  // the playback phase `shown` last followed
+};
+
 // The playback screen (ui_playback.cpp), set up from AppState::result on its first frame.
 struct PlaybackState {
   bool ready = false;
@@ -25,6 +33,7 @@ struct PlaybackState {
   std::vector<sim::TimeMark> marks;  // on the time bar
   SceneData scene;
   SceneView view;
+  GraphState graphs;
 };
 
 // One mission computation on one std::jthread (physics, NRLMSISE-00 included, runs only there).

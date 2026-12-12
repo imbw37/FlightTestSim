@@ -1,8 +1,9 @@
-// Playback screen (design 8.3): the 3D view on the left, an information column on the right
-// (here the playback time, the phase and the outcome; the readouts, the event list and the
-// graphs come with Task 8) and the control bar at the bottom: ▶/❚❚, the time bar (the ascent
-// stretched over its first 20 %, marks at the stage separations, the payload separation and
-// the reentry), the current phase's speeds, the camera and the ground track.
+// Playback screen (design 8.3): the 3D view on the left with the collapsible graph section
+// under it, an information column on the right (the playback time, the phase, the outcome,
+// then the readouts, the insertion table and the event list of ui_panels.cpp) and the control
+// bar at the bottom: ▶/❚❚, the time bar (the ascent stretched over its first 20 %, marks at
+// the stage separations, the payload separation and the reentry), the current phase's speeds,
+// the camera and the ground track.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -14,6 +15,7 @@
 #include "imgui.h"
 #include "raylib.h"
 #include "ui_common.hpp"
+#include "ui_panels.hpp"
 
 namespace fts::app {
 
@@ -48,18 +50,6 @@ void setup(AppState& app) {
   for (SceneCamera m : {SceneCamera::Follow, SceneCamera::Earth, SceneCamera::Site})
     reset_camera(pb.view, m, app.result, pb.scene, pb.clock.t());
   pb.ready = true;
-}
-
-// "T+ 523.4 s" in the ascent, "T+ 12일 03:04:05" from the separation on.
-std::string time_text(const sim::Timeline& tl, double t) {
-  char buf[64];
-  if (sim::phase_at(tl, t) == sim::Phase::Ascent) {
-    std::snprintf(buf, sizeof buf, "T+ %.1f s", t - tl.t_launch);
-  } else {
-    const long long s = static_cast<long long>(std::floor(std::max(0.0, t - tl.t_launch)));
-    std::snprintf(buf, sizeof buf, "T+ %lld일 %02lld:%02lld:%02lld", s / 86400, s / 3600 % 24, s / 60 % 60, s % 60);
-  }
-  return buf;
 }
 
 ImU32 mark_color(sim::MarkKind k) {
@@ -126,8 +116,8 @@ void speed_buttons(PlaybackState& pb, sim::Phase phase) {
 }
 
 // The right column. Returns true when 설정으로 was pressed.
-bool info_panel(const AppState& app, const ImVec2& pos, const ImVec2& size) {
-  const PlaybackState& pb = app.playback;
+bool info_panel(AppState& app, const ImVec2& pos, const ImVec2& size) {
+  PlaybackState& pb = app.playback;
   const sim::Timeline& tl = pb.clock.timeline();
   const sim::InsertionSummary& ins = app.result.insertion;
   bool back = false;
@@ -137,18 +127,35 @@ bool info_panel(const AppState& app, const ImVec2& pos, const ImVec2& size) {
     ImGui::SeparatorText("재생");
     const bool ascent = sim::phase_at(tl, pb.clock.t()) == sim::Phase::Ascent;
     ImGui::Text("%s   %s", ascent ? "상승" : "궤도", time_text(tl, pb.clock.t()).c_str());
-    if (!ins.reached_orbit) error_text("목표 미달·재진입: 궤도에 들어가지 못했습니다.");
+    if (!ins.reached_orbit)
+      error_text(app.result.orbit.reentered ? "목표 미달·궤도 미달·재진입: 궤도에 들어가지 못했습니다."
+                                            : "목표 미달·궤도 미달: 궤도에 들어가지 못했습니다.");
     else if (!ins.target_met) error_text("목표 미달");
     if (app.result.orbit.cancelled) {
       ImGui::PushTextWrapPos(0.0f);
       ImGui::TextUnformatted("궤도 계산을 도중에 취소한 결과입니다.");
       ImGui::PopTextWrapPos();
     }
-    ImGui::Spacing();
+    info_details(pb, app.result, app.inputs, ImGui::GetFrameHeightWithSpacing());
     back = ImGui::Button("설정으로");
   }
   ImGui::End();
   return back;
+}
+
+// The graph section's height in a body of body_h px: a third of it (at least 12 lines, at most
+// half) while open, its header row while closed. The 3D view above gives up that height.
+float graph_height(bool open, float body_h) {
+  const float header = ImGui::GetFrameHeight() + 2 * ImGui::GetStyle().WindowPadding.y;
+  const float h = open ? std::min(std::max(body_h * 0.32f, ImGui::GetFontSize() * 12), body_h * 0.5f) : header;
+  return std::min(std::max(h, header), body_h);
+}
+
+void graph_window(PlaybackState& pb, const sim::MissionResult& r, const ImVec2& pos, const ImVec2& size) {
+  ImGui::SetNextWindowPos(pos);
+  ImGui::SetNextWindowSize(size);
+  if (ImGui::Begin("##playback_graphs", nullptr, kPanelFlags | ImGuiWindowFlags_NoScrollbar)) graph_section(pb, r);
+  ImGui::End();
 }
 
 void control_bar(PlaybackState& pb, const sim::MissionResult& r, const ImVec2& pos, const ImVec2& size) {
@@ -200,11 +207,13 @@ void draw_playback(AppState& app, float top) {
   const float bar_h = 2 * ImGui::GetFrameHeight() + style.ItemSpacing.y + 2 * style.WindowPadding.y;
   const float panel_w = std::min(width * 0.4f, std::max(width * 0.22f, ImGui::GetFontSize() * 16));
   const float body_h = std::max(0.0f, height - top - bar_h);
-  const ViewRect view{0, top, std::max(0.0f, width - panel_w), body_h};
+  const float view_h = body_h - graph_height(pb.graphs.open, body_h);
+  const ViewRect view{0, top, std::max(0.0f, width - panel_w), view_h};
 
   handle_camera_input(pb.view, view);
   draw_scene(pb.view, pb.scene, app.result, pb.clock.t(), view);
   const bool back = info_panel(app, {view.w, top}, {width - view.w, body_h});
+  graph_window(pb, app.result, {0, top + view_h}, {view.w, body_h - view_h});
   control_bar(pb, app.result, {0, top + body_h}, {width, height - top - body_h});
   if (back) back_to_setup(app);  // last: it clears the result and this state
 }
