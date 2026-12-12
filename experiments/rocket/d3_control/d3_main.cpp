@@ -2,7 +2,7 @@
 //
 //   d3_control [results_dir] [--only NAME[,NAME...]]
 //
-// NAME: tests M1 J1 J2 A0 A1 A2 C1 N1, decision steps K Q D T G H R, flights F. Without
+// NAME: tests M1 J1 J1b J2 A0 A1 A2 C1 N1, decision steps W K Q D T G H S R, flights F. Without
 // --only every step runs in that order (summary.txt); see RESULTS.md.
 // Default results_dir: "results" under this target's build directory, so a bare run does
 // not overwrite the committed files. To regenerate them, pass
@@ -137,16 +137,19 @@ int main(int argc, char** argv) {
     };
     run("M1", test_m1);
     run("J1", test_j1);
+    run("J1b", test_j1b);
     run("J2", test_j2);
     run("A0", test_a0);
     run("A1", test_a1);
     run("A2", test_a2);
+    run("W", step_directions);
     run("K", step_kick);
     run("Q", step_nominal);
     run("D", step_design);
     run("T", step_tau);
     run("G", step_gimbal);
     run("H", step_gimbal_rate);
+    run("S", step_gimbal_pair);
     run("R", step_rcs);
     run("F", step_flights);
     run("C1", test_c1);

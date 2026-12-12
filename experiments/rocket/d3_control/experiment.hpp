@@ -13,19 +13,33 @@ namespace fts::d3 {
 
 const World& shared_world();  // one per process (NRLMSISE-00 is single-threaded)
 
-// Values decided by this experiment (RESULTS.md), per rocket. The search steps (d3_main
-// --only K,Q,D,T,G,R) recompute them; base_config() uses these constants.
+// Values decided by this experiment (RESULTS.md), per rocket. The steps of d3_main
+// (W, K, Q, T, G, H, S, R) recompute them and check these constants against the result;
+// base_config() uses them.
+struct Direction {          // disturbance directions (SPEC 7)
+  double gust_az_deg = 90;  // where the gust blows to, from the launch azimuth (0 = tailwind)
+  double mis_az_deg = 45;   // thrust-misalignment azimuth about the axis, from +pitch
+  bool operator==(const Direction& o) const { return gust_az_deg == o.gust_az_deg && mis_az_deg == o.mis_az_deg; }
+};
 struct Decided {
   double kick_deg = 0;     // theta_k (step K)
   double gust_start = 0;   // [s] max-q time of the nominal flight (step Q)
+  Direction dir_angle, dir_rate;      // sizing directions (step W): largest gimbal angle / rate
+  std::vector<Direction> dir_extra;   // added after a failed final check (F), if any
+  std::array<double, 4> worst_mis_for_gust{45, 45, 45, 45};  // gust 0, 90, 180, 270 deg (step W)
   double tau = 0.05;       // gimbal actuator time constant [s] (step T)
-  double gimbal_deg = 1e9, gimbal_rate_dps = 1e9;  // limits (step G)
+  double theta_min_deg = 1e9, rate_min_dps = 1e9, s_min = 1;  // steps G, H, S
+  double gimbal_deg = 1e9, gimbal_rate_dps = 1e9;  // decided limits = 1.5 s_min (theta_min, r_min)
   std::array<double, kMaxStages> rcs_py{}, rcs_roll{};  // thruster torques [N m] (step R)
+  std::vector<Direction> sizing() const;  // unique {dir_angle, dir_rate} + dir_extra
 };
 const Decided& decided(const std::string& rocket);
 
 // Reference disturbances of SPEC 7 (test values, [가정]); gust start time per rocket.
 Disturbances reference_disturbances(double gust_start);
+// Settings that select a disturbance direction.
+std::vector<std::string> direction_settings(const Direction& d);
+std::string direction_label(const Direction& d);
 
 // Base configuration of a rocket with the values decided in RESULTS.md (or provisional ones
 // while the experiment runs). Disturbances off.

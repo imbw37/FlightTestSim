@@ -16,6 +16,8 @@ struct CaseDef {
 // Reference case + the SPEC 8 sensitivity cases (all with the reference disturbances).
 std::vector<CaseDef> flight_cases();
 
+// W: disturbance directions (SPEC 7).
+bool step_directions(const std::filesystem::path& dir);
 // K: pitch-over angle theta_k (full-burn gravity turn ends at the target altitude).
 bool step_kick(const std::filesystem::path& dir);
 // Q: nominal flight without disturbances: max-q time (gust start) and the time histories.
@@ -26,6 +28,7 @@ bool step_design(const std::filesystem::path& dir);
 bool step_tau(const std::filesystem::path& dir);
 bool step_gimbal(const std::filesystem::path& dir);       // angle
 bool step_gimbal_rate(const std::filesystem::path& dir);  // rate
+bool step_gimbal_pair(const std::filesystem::path& dir);  // joint margin s_min
 bool step_rcs(const std::filesystem::path& dir);
 // F: reference flights F1 (A), F2 (B) and all sensitivity cases with the decided values.
 bool step_flights(const std::filesystem::path& dir);

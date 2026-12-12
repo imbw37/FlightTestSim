@@ -1,5 +1,6 @@
 #include "experiment.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -43,29 +44,54 @@ Disturbances reference_disturbances(double gust_start) {
   return d;
 }
 
+std::vector<Direction> Decided::sizing() const {
+  std::vector<Direction> out = {dir_angle};
+  if (!(dir_rate == dir_angle)) out.push_back(dir_rate);
+  for (const Direction& d : dir_extra)
+    if (std::find(out.begin(), out.end(), d) == out.end()) out.push_back(d);
+  return out;
+}
+
+std::vector<std::string> direction_settings(const Direction& d) {
+  char a[64], b[64];
+  std::snprintf(a, sizeof a, "gust_az=%g", d.gust_az_deg);
+  std::snprintf(b, sizeof b, "misalign_az=%g", d.mis_az_deg);
+  return {a, b};
+}
+
+std::string direction_label(const Direction& d) {
+  char b[64];
+  std::snprintf(b, sizeof b, "g%g/m%g", d.gust_az_deg, d.mis_az_deg);
+  return b;
+}
+
 const Decided& decided(const std::string& rocket) {
-  // Decided values (RESULTS.md). The steps K, Q, T, G, H, R print the search results and
+  // Decided values (RESULTS.md). The steps W, K, Q, T, G, H, S, R print their results and
   // check these constants against them.
   static const Decided a = [] {
     Decided d;
     d.kick_deg = 1.6892;
     d.gust_start = 61.54;
+    d.dir_angle = {90, 45};
+    d.dir_rate = {90, 45};
     d.tau = 0.0729;
-    d.gimbal_deg = 2.573;
-    d.gimbal_rate_dps = 12.517;
     d.rcs_py = {0.0, 108.5, 0.0};     // stage-1 pitch/yaw thrusters are never used
     d.rcs_roll = {276.5, 25.5, 0.0};
+    d.gimbal_deg = 1.5 * d.s_min * d.theta_min_deg;
+    d.gimbal_rate_dps = 1.5 * d.s_min * d.rate_min_dps;
     return d;
   }();
   static const Decided b = [] {
     Decided d;
     d.kick_deg = 1.5160;
     d.gust_start = 65.34;
+    d.dir_angle = {90, 45};
+    d.dir_rate = {90, 45};
     d.tau = 0.0669;
-    d.gimbal_deg = 4.917;
-    d.gimbal_rate_dps = 18.934;
     d.rcs_py = {0.0, 13465.3, 2073.6};
     d.rcs_roll = {11556.1, 1597.5, 378.8};
+    d.gimbal_deg = 1.5 * d.s_min * d.theta_min_deg;
+    d.gimbal_rate_dps = 1.5 * d.s_min * d.rate_min_dps;
     return d;
   }();
   return rocket == "A" ? a : b;
@@ -113,6 +139,7 @@ void apply_setting(FlightConfig& c, const std::string& kv) {
   else if (k == "cmd_rate") c.cmd.rate_limit = x * kDeg;
   else if (k == "dt") c.dt = x;
   else if (k == "jet") c.jet_damping = x != 0;
+  else if (k == "cmd_gust") c.cmd_sees_gust = x != 0;
   else if (k == "idot") c.inertia_rate = x != 0;
   else if (k == "schedule_dt") c.schedule_dt = x;
   else if (k == "rot") c.aero_var.rotary_scale = x;
@@ -223,6 +250,8 @@ MetricMap metrics_map(const Flight& f) {
           {"cpu", m.cpu_s},                      {"pass", m.pass() ? 1.0 : 0.0},
           {"pass_att", m.pass_attitude() ? 1.0 : 0.0}, {"pass_alpha", m.pass_alpha() ? 1.0 : 0.0},
           {"pass_sat", m.pass_saturation() ? 1.0 : 0.0},
+          {"finite", m.finite ? 1.0 : 0.0}, {"events_ok", m.events_ok ? 1.0 : 0.0},
+          {"p3_ok", m.p3_ok ? 1.0 : 0.0}, {"p3_min", m.p3_min},
           {"rx", f.state().r.x}, {"ry", f.state().r.y}, {"rz", f.state().r.z},
           {"vx", f.state().v.x}, {"vy", f.state().v.y}, {"vz", f.state().v.z}};
 }

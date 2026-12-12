@@ -128,407 +128,7 @@ bool step_nominal(const std::filesystem::path& dir) {
   return ok;
 }
 
-// ------------------------------------------------------------------ shared search helper
-namespace {
-std::vector<std::string> base_settings(const std::string& rk) {
-  return {"ref_dist=" + fmt("%.6g", decided(rk).gust_start)};
-}
 
-struct SearchItem {
-  std::string rocket, label;          // label: case name (and stage)
-  std::vector<std::string> settings;  // fixed settings of this item
-  std::string key;                    // the searched setting
-  double lo, hi;                      // bracket; pass_above: fails at lo, passes at hi
-  bool pass_above;                    // true: passes for x >= threshold; false: for x <= threshold
-  bool lo_tested = false, hi_tested = false;
-};
-
-// Per-item geometric bisection, all items in parallel per iteration. Returns the passing
-// end of each final bracket (smallest passing value for pass_above, largest otherwise).
-std::vector<double> bisect(std::vector<SearchItem>& items, int iters, Csv& csv) {
-  for (int it = 0; it < iters; ++it) {
-    std::vector<Job> jobs;
-    std::vector<double> mids;
-    for (const SearchItem& s : items) {
-      const double mid = std::sqrt(s.lo * s.hi);
-      mids.push_back(mid);
-      Job j{s.rocket, s.settings, ""};
-      j.settings.push_back(s.key + "=" + fmt("%.9g", mid));
-      jobs.push_back(j);
-    }
-    const auto res = run_parallel(jobs);
-    for (std::size_t i = 0; i < items.size(); ++i) {
-      SearchItem& s = items[i];
-      const bool pass = get(res[i], "pass") == 1.0;
-      if (pass == s.pass_above) {
-        s.hi = mids[i];
-        s.hi_tested = true;
-      } else {
-        s.lo = mids[i];
-        s.lo_tested = true;
-      }
-      csv.row({static_cast<double>(it), mids[i], pass ? 1.0 : 0.0, get(res[i], "err_out"), get(res[i], "t_err_out"),
-               get(res[i], "err_win"), get(res[i], "t_err_win"), get(res[i], "sat_max"), get(res[i], "t_sat_max"),
-               get(res[i], "alpha_maxq"), get(res[i], "gimbal_max"), get(res[i], "gimbal_rate_max"),
-               get(res[i], "rcs_sat")},
-              s.rocket + "," + s.label + "," + s.key);
-    }
-    say("  iteration %d/%d done (%zu flights)", it + 1, iters, jobs.size());
-  }
-  std::vector<double> out;
-  for (const SearchItem& s : items) out.push_back(s.pass_above ? s.hi : s.lo);
-  return out;
-}
-
-const char* kSearchHeader =
-    "rocket,case,key,iteration,value,pass,err_out_deg,t_err_out_s,err_win_deg,t_err_win_s,sat_max_s,t_sat_max_s,"
-    "alpha_maxq_deg,gimbal_max_deg,gimbal_rate_max_dps,rcs_sat_s";
-// Values not yet decided at a step are held "unlimited", reproducing the decision order
-// K, Q, D, T (tau), G (angle), H (rate), R (thrusters).
-const std::vector<std::string> kRcsUnlimited = {"rcs_py0=1e9", "rcs_py1=1e9", "rcs_py2=1e9",
-                                                "rcs_roll0=1e9", "rcs_roll1=1e9", "rcs_roll2=1e9"};
-}  // namespace
-
-// ------------------------------------------------------------------ D: design scan
-bool step_design(const std::filesystem::path& dir) {
-  say("== D: gain-rule scan (reference disturbances, reference aero, unlimited actuators, tau as decided) ==");
-  struct Variant {
-    const char* name;
-    std::vector<std::string> s;
-  };
-  const std::vector<Variant> vars = {{"decided (kappa 3, wn_min 2, p_i wn/4, zeta 0.7)", {}},
-                                     {"kappa 2", {"kappa=2"}},
-                                     {"kappa 4", {"kappa=4"}},
-                                     {"wn_min 1.5", {"wn_min=1.5"}},
-                                     {"wn_min 2.5", {"wn_min=2.5"}},
-                                     {"PD (no integral)", {"iratio=0"}},
-                                     {"zeta 0.5", {"zeta=0.5"}},
-                                     {"zeta 1.0", {"zeta=1.0"}}};
-  std::vector<Job> jobs;
-  for (const std::string rk : {"A", "B"})
-    for (const Variant& v : vars) {
-      Job j{rk, base_settings(rk), ""};
-      j.settings.push_back("gimbal_deg=1e9");
-      j.settings.push_back("gimbal_rate=1e9");
-      j.settings.insert(j.settings.end(), kRcsUnlimited.begin(), kRcsUnlimited.end());
-      j.settings.insert(j.settings.end(), v.s.begin(), v.s.end());
-      jobs.push_back(j);
-    }
-  const auto res = run_parallel(jobs);
-  Csv csv(dir / "d_design_scan.csv",
-          "rocket,variant,err_out_deg,t_err_out,err_win_deg,err_stage1,err_gust,err_ignition,err_upper,alpha_maxq,"
-          "gimbal_max_deg,gimbal_rate_max_dps,pass");
-  say("| rocket | variant | max err outside windows (t) | gust | after ignitions | upper stages | in windows | gimbal max | gimbal rate max | pass |");
-  say("|---|---|---|---|---|---|---|---|---|---|");
-  std::size_t i = 0;
-  for (const std::string rk : {"A", "B"})
-    for (const Variant& v : vars) {
-      const auto& m = res[i++];
-      say("| %s | %s | %.3f (%.1f s) | %.3f | %.3f | %.3f | %.3f | %.2f | %.1f | %s |", rk.c_str(), v.name,
-          get(m, "err_out"), get(m, "t_err_out"), get(m, "err_gust"), get(m, "err_ignition"), get(m, "err_upper"),
-          get(m, "err_win"), get(m, "gimbal_max"), get(m, "gimbal_rate_max"), get(m, "pass") == 1 ? "PASS" : "FAIL");
-      csv.row({get(m, "err_out"), get(m, "t_err_out"), get(m, "err_win"), get(m, "err_stage1"), get(m, "err_gust"),
-               get(m, "err_ignition"), get(m, "err_upper"), get(m, "alpha_maxq"), get(m, "gimbal_max"),
-               get(m, "gimbal_rate_max"), get(m, "pass")},
-              rk + ",\"" + v.name + "\"");
-    }
-  say("");
-  return true;
-}
-
-// ------------------------------------------------------------------ T: actuator time constant
-bool step_tau(const std::filesystem::path& dir) {
-  say("== T: gimbal actuator time constant (largest tau passing every case, unlimited limits, then / 1.5) ==");
-  Csv csv(dir / "t_tau_search.csv", kSearchHeader);
-  std::vector<SearchItem> items;
-  for (const std::string rk : {"A", "B"})
-    for (const CaseDef& c : flight_cases()) {
-      SearchItem s{rk, c.name, base_settings(rk), "tau", 0.01, 0.4, false};
-      s.settings.insert(s.settings.end(), c.settings.begin(), c.settings.end());
-      s.settings.push_back("gimbal_deg=1e9");
-      s.settings.push_back("gimbal_rate=1e9");
-      s.settings.insert(s.settings.end(), kRcsUnlimited.begin(), kRcsUnlimited.end());
-      items.push_back(s);
-    }
-  const auto v = bisect(items, 7, csv);
-  bool ok = true;
-  for (const std::string rk : {"A", "B"}) {
-    double worst = 1e9;
-    std::string which;
-    for (std::size_t i = 0; i < items.size(); ++i)
-      if (items[i].rocket == rk) {
-        say("  %s %-18s largest passing tau %.4f s (bracket %.4f-%.4f)", rk.c_str(), items[i].label.c_str(), v[i],
-            items[i].lo, items[i].hi);
-        if (v[i] < worst) worst = v[i], which = items[i].label;
-      }
-    say("Rocket %s: limiting case %s, tau_max %.4f s -> decided tau = tau_max / 1.5 = %.4f s (constant used: %.4f s)",
-        rk.c_str(), which.c_str(), worst, worst / 1.5, decided(rk).tau);
-    ok = ok && std::fabs(decided(rk).tau - worst / 1.5) <= 0.002;
-  }
-  say("T %s (decided constant within 2 ms of the search result)", verdict(ok));
-  say("");
-  return ok;
-}
-
-// ------------------------------------------------------------------ G: gimbal limits
-bool step_gimbal(const std::filesystem::path& dir) {
-  say("== G: gimbal angle limit (SPEC 9: smallest value passing every case with the rate unlimited, then x 1.5) ==");
-  Csv csv(dir / "g_gimbal_angle_search.csv", kSearchHeader);
-  bool ok = true;
-  // angle (rate unlimited)
-  std::vector<SearchItem> items;
-  for (const std::string rk : {"A", "B"})
-    for (const CaseDef& c : flight_cases()) {
-      SearchItem s{rk, c.name, base_settings(rk), "gimbal_deg", 0.1, 10.0, true};
-      s.settings.insert(s.settings.end(), c.settings.begin(), c.settings.end());
-      s.settings.push_back("gimbal_rate=1e9");
-      s.settings.insert(s.settings.end(), kRcsUnlimited.begin(), kRcsUnlimited.end());
-      items.push_back(s);
-    }
-  say("Angle limit (rate unlimited, thrusters unlimited):");
-  const auto va = bisect(items, 7, csv);
-  double ang[2] = {0, 0};
-  for (int r = 0; r < 2; ++r) {
-    const std::string rk = r == 0 ? "A" : "B";
-    std::string which;
-    for (std::size_t i = 0; i < items.size(); ++i)
-      if (items[i].rocket == rk) {
-        say("  %s %-18s smallest passing angle %.3f deg", rk.c_str(), items[i].label.c_str(), va[i]);
-        if (va[i] > ang[r]) ang[r] = va[i], which = items[i].label;
-      }
-    say("Rocket %s: limiting case %s, %.3f deg -> decided angle limit %.3f deg (constant used: %.3f deg)",
-        rk.c_str(), which.c_str(), ang[r], 1.5 * ang[r], decided(rk).gimbal_deg);
-    ok = ok && std::fabs(decided(rk).gimbal_deg - 1.5 * ang[r]) <= 0.02;
-  }
-  say("G %s (decided angle constants equal 1.5 x the search results)", verdict(ok));
-  say("");
-  return ok;
-}
-
-bool step_gimbal_rate(const std::filesystem::path& dir) {
-  say("== H: gimbal rate limit (smallest value passing every case with the decided angle limit, then x 1.5) ==");
-  Csv csv(dir / "h_gimbal_rate_search.csv", kSearchHeader);
-  bool ok = true;
-  std::vector<SearchItem> items;
-  for (const std::string rk : {"A", "B"})
-    for (const CaseDef& c : flight_cases()) {
-      SearchItem s{rk, c.name, base_settings(rk), "gimbal_rate", 0.5, 100.0, true};
-      s.settings.insert(s.settings.end(), c.settings.begin(), c.settings.end());
-      s.settings.insert(s.settings.end(), kRcsUnlimited.begin(), kRcsUnlimited.end());
-      items.push_back(s);
-    }
-  say("Rate limit (angle limit at the decided value, thrusters unlimited):");
-  const auto vr = bisect(items, 7, csv);
-  for (int r = 0; r < 2; ++r) {
-    const std::string rk = r == 0 ? "A" : "B";
-    std::string which;
-    double rate = 0;
-    for (std::size_t i = 0; i < items.size(); ++i)
-      if (items[i].rocket == rk) {
-        say("  %s %-18s smallest passing rate %.3f deg/s", rk.c_str(), items[i].label.c_str(), vr[i]);
-        if (vr[i] > rate) rate = vr[i], which = items[i].label;
-      }
-    say("Rocket %s: limiting case %s, %.3f deg/s -> decided rate limit %.3f deg/s (constant used: %.3f deg/s)",
-        rk.c_str(), which.c_str(), rate, 1.5 * rate, decided(rk).gimbal_rate_dps);
-    ok = ok && std::fabs(decided(rk).gimbal_rate_dps - 1.5 * rate) <= 0.1;
-  }
-  say("H %s (decided rate constants equal 1.5 x the search results)", verdict(ok));
-  say("");
-  return ok;
-}
-
-// ------------------------------------------------------------------ R: thruster torques
-bool step_rcs(const std::filesystem::path& dir) {
-  say("== R: thruster torques per stage (smallest value passing, then x 1.5) ==");
-  say("Pitch/yaw thrusters act only while no engine burns: the 2 s staging coasts and the 60 s restart "
-      "coast (90 deg maneuver). Roll has no disturbance in the SPEC 7 set; it is sized with a separate case "
-      "[가정]: roll rate 2 deg/s at lift-off and after every separation (reference disturbances otherwise).");
-  Csv csv(dir / "r_rcs_search.csv", kSearchHeader);
-  std::vector<SearchItem> items;
-  for (const std::string rk : {"A", "B"}) {
-    const int n = rocket_by_name(rk).n_stages();
-    for (int k = 1; k < n; ++k)
-      for (const CaseDef& c : flight_cases()) {
-        SearchItem s{rk, c.name + "/stage" + std::to_string(k + 1), base_settings(rk),
-                     "rcs_py" + std::to_string(k), 10.0, 1e5, true};
-        s.settings.insert(s.settings.end(), c.settings.begin(), c.settings.end());
-        items.push_back(s);
-      }
-    for (int k = 0; k < n; ++k) {
-      SearchItem s{rk, "roll_sizing/stage" + std::to_string(k + 1), base_settings(rk),
-                   "rcs_roll" + std::to_string(k), 1.0, 1e5, true};
-      s.settings.push_back("roll0=2");
-      s.settings.push_back("sep_roll=2");
-      items.push_back(s);
-    }
-  }
-  const auto v = bisect(items, 8, csv);
-  bool ok = true;
-  for (std::size_t i = 0; i < items.size(); ++i)
-    say("  %s %-28s smallest passing %.1f N m", items[i].rocket.c_str(), items[i].label.c_str(), v[i]);
-  for (const std::string rk : {"A", "B"}) {
-    const int n = rocket_by_name(rk).n_stages();
-    for (int k = 0; k < n; ++k)
-      for (const std::string axis : {"py", "roll"}) {
-        if (axis == "py" && k == 0) continue;
-        double worst = 0;
-        std::string which;
-        const std::string tag = "/stage" + std::to_string(k + 1);
-        for (std::size_t i = 0; i < items.size(); ++i) {
-          if (items[i].rocket != rk || items[i].key != "rcs_" + axis + std::to_string(k)) continue;
-          if (v[i] > worst) worst = v[i], which = items[i].label;
-        }
-        const double used = axis == "py" ? decided(rk).rcs_py[k] : decided(rk).rcs_roll[k];
-        say("Rocket %s stage %d %s: limiting case %s, %.1f N m -> decided %.1f N m (constant used: %.1f N m)",
-            rk.c_str(), k + 1, axis == "py" ? "pitch/yaw" : "roll", which.c_str(), worst, 1.5 * worst, used);
-        ok = ok && std::fabs(used - 1.5 * worst) <= 0.02 * 1.5 * worst + 0.1;
-      }
-  }
-  say("R %s (decided constants equal 1.5 x the search results within 2%%)", verdict(ok));
-  say("");
-  return ok;
-}
-// ------------------------------------------------------------------ F: reference flights
-bool step_flights(const std::filesystem::path& dir) {
-  say("== F1/F2: reference flights and sensitivity cases with the decided values (SPEC 9 criteria) ==");
-  say("Criteria: attitude error <= 1 deg, <= 3 deg for 3 s after each separation / re-ignition; alpha <= 5 deg "
-      "where q >= 0.8 q_max [가정: max-q region]; no gimbal saturation (angle or rate) longer than 1 s.");
-  std::vector<Job> jobs;
-  std::vector<std::string> labels;
-  for (const std::string rk : {"A", "B"})
-    for (const CaseDef& c : flight_cases()) {
-      Job j{rk, base_settings(rk), ""};
-      j.settings.insert(j.settings.end(), c.settings.begin(), c.settings.end());
-      if (c.name == "reference") {
-        j.settings.push_back("log_dt=0.1");
-        j.log_file = (dir / (std::string(rk == "A" ? "f1" : "f2") + "_reference_" + rk + ".csv")).string();
-      }
-      jobs.push_back(j);
-      labels.push_back(rk + "," + c.name);
-    }
-  // assumption-effect variants (reference disturbances otherwise)
-  struct Var {
-    const char* name;
-    std::vector<std::string> s;
-  };
-  const std::vector<Var> vars = {{"gust_headwind", {"gust_az=0"}},
-                                 {"gust_tailwind", {"gust_az=180"}},
-                                 {"misalign_az0", {"misalign_az=0"}},
-                                 {"misalign_az90", {"misalign_az=90"}},
-                                 {"sep_rate_negative", {"sep_py=-2"}},
-                                 {"no_disturbance", {"gust=0", "misalign=0", "sep_py=0"}},
-                                 {"roll_sizing_case", {"roll0=2", "sep_roll=2"}},
-                                 {"control_period_2ms", {"control_dt=0.002"}},
-                                 {"gain_schedule_every_1ms", {"schedule_dt=0.001"}},
-                                 {"all_variable_mass_terms_off", {"jet=0", "idot=0"}},
-                                 // disturbance range (one disturbance scaled, the others at the reference)
-                                 {"gust_30mps", {"gust=30"}},
-                                 {"gust_40mps", {"gust=40"}},
-                                 {"misalign_0.5deg", {"misalign=0.5"}},
-                                 {"misalign_1.0deg", {"misalign=1.0"}},
-                                 {"sep_rate_4dps", {"sep_py=4"}},
-                                 {"sep_rate_6dps", {"sep_py=6"}}};
-  for (const std::string rk : {"A", "B"}) {
-    const double k = decided(rk).kick_deg;
-    std::vector<Var> extra = vars;
-    extra.push_back({"kick_minus10pct", {"kick=" + fmt("%.6g", 0.9 * k)}});
-    extra.push_back({"kick_plus10pct", {"kick=" + fmt("%.6g", 1.1 * k)}});
-    extra.push_back({"kick_rate_0.5", {"kick_rate=0.5"}});
-    extra.push_back({"kick_rate_2", {"kick_rate=2"}});
-    for (const Var& v : extra) {
-      Job j{rk, base_settings(rk), ""};
-      j.settings.insert(j.settings.end(), v.s.begin(), v.s.end());
-      jobs.push_back(j);
-      labels.push_back(rk + ",variant:" + v.name);
-    }
-  }
-  const auto res = run_parallel(jobs);
-  Csv csv(dir / "f_flights.csv",
-          "rocket,case,pass,pass_attitude,pass_alpha,pass_saturation,err_out_deg,t_err_out_s,err_win_deg,"
-          "t_err_win_s,err_stage1,err_gust,err_ignition,err_upper,alpha_maxq_deg,alpha_atm_deg,q_max_pa,t_q_max_s,"
-          "sat_max_s,sat_total_s,gimbal_max_deg,gimbal_rate_max_dps,rcs_sat_s,coriolis_ratio,added_mass_ratio,"
-          "added_inertia_ratio,q_fairing_pa,apogee_km,perigee_km,final_alt_km,cpu_s,end_pos_diff_vs_reference_m");
-  bool ok = true;
-  // end-of-flight position difference from the same rocket's reference flight: shows that a
-  // case option changed the flight even where the judged numbers hardly move
-  auto pos_diff = [&](std::size_t i) {
-    const std::string rk = labels[i].substr(0, 1);
-    for (std::size_t r = 0; r < jobs.size(); ++r)
-      if (labels[r] == rk + ",reference")
-        return std::sqrt(std::pow(get(res[i], "rx") - get(res[r], "rx"), 2) +
-                         std::pow(get(res[i], "ry") - get(res[r], "ry"), 2) +
-                         std::pow(get(res[i], "rz") - get(res[r], "rz"), 2));
-    return std::nan("");
-  };
-  say("| rocket | case | err outside (t) | err in windows (t) | alpha max-q | longest sat | gimbal max | gimbal rate max | end position vs reference [m] | verdict |");
-  say("|---|---|---|---|---|---|---|---|---|---|");
-  for (std::size_t i = 0; i < jobs.size(); ++i) {
-    const auto& m = res[i];
-    const bool pass = get(m, "pass") == 1.0;
-    const bool is_case = labels[i].find("variant:") == std::string::npos;
-    if (is_case) ok = ok && pass;
-    say("| %s | %.3f (%.1f) | %.3f (%.1f) | %.2f | %.3f | %.2f | %.1f | %.4g | %s |", labels[i].c_str(),
-        get(m, "err_out"), get(m, "t_err_out"), get(m, "err_win"), get(m, "t_err_win"), get(m, "alpha_maxq"),
-        get(m, "sat_max"), get(m, "gimbal_max"), get(m, "gimbal_rate_max"), pos_diff(i), pass ? "PASS" : "FAIL");
-    csv.row({pass ? 1.0 : 0.0, get(m, "pass_att"), get(m, "pass_alpha"), get(m, "pass_sat"), get(m, "err_out"),
-             get(m, "t_err_out"), get(m, "err_win"), get(m, "t_err_win"), get(m, "err_stage1"), get(m, "err_gust"),
-             get(m, "err_ignition"), get(m, "err_upper"), get(m, "alpha_maxq"), get(m, "alpha_atm"), get(m, "q_max"),
-             get(m, "t_q_max"), get(m, "sat_max"), get(m, "sat_total"), get(m, "gimbal_max"), get(m, "gimbal_rate_max"),
-             get(m, "rcs_sat"), get(m, "coriolis"), get(m, "added_mass"), get(m, "added_inertia"), get(m, "q_fairing"),
-             get(m, "apogee") / 1e3, get(m, "perigee") / 1e3, get(m, "final_alt") / 1e3, get(m, "cpu"),
-             pos_diff(i)},
-            labels[i]);
-  }
-  for (std::size_t i = 0; i < jobs.size(); ++i)
-    if (labels[i] == "A,reference" || labels[i] == "B,reference")
-      say("%s: mass-flow Coriolis force / thrust max %.2e; added air mass / rocket mass max %.2e; added air "
-          "pitch inertia / It max %.2e; q at fairing separation %.3f Pa; one ascent %.1f s CPU (one core, "
-          "parallel load)",
-          labels[i].c_str(), get(res[i], "coriolis"), get(res[i], "added_mass"), get(res[i], "added_inertia"),
-          get(res[i], "q_fairing"), get(res[i], "cpu"));
-  // aero vs variable-mass ("jet") pitch damping along the reference flights
-  for (const std::string rk : {"A", "B"}) {
-    const std::string file = (dir / (std::string(rk == "A" ? "f1" : "f2") + "_reference_" + rk + ".csv")).string();
-    std::ifstream in(file);
-    std::string line;
-    std::getline(in, line);
-    say("%s pitch damping [N m s/rad]: aero = -dM/dq of the plant model (q terms only), jet = mdot (l_e^2 + "
-        "R_e^2/4), Idot = Idot_t (negative), net variable-mass = jet + Idot", rk.c_str());
-    say("| t [s] | q [kPa] | aero | jet | Idot | net variable-mass | It [kg m2] |");
-    say("|---|---|---|---|---|---|---|");
-    double t_first = -1, t_back = -1, max_ratio_atm = 0;
-    bool had_ratio = false;
-    double prev_ratio = 0;
-    const std::vector<double> marks = {1, 10, 30, decided(rk).gust_start, 100, 130, 145};
-    std::size_t mi = 0;
-    while (std::getline(in, line)) {
-      std::vector<double> v;
-      std::stringstream ss(line);
-      std::string x;
-      while (std::getline(ss, x, ',')) v.push_back(std::strtod(x.c_str(), nullptr));
-      const double t = v[0], qp = v[3], ca = v[18], cj = v[19], id = v[20], it = v[16];
-      const double ratio = ca > 0 ? (cj + id) / ca : 1e9;
-      if (had_ratio && t_first < 0 && prev_ratio >= 1 && ratio < 1) t_first = t;  // aero takes over
-      if (had_ratio && t >= decided(rk).gust_start && t_back < 0 && prev_ratio < 1 && ratio >= 1)
-        t_back = t;  // variable-mass terms take over again after max q
-      if (qp >= 1000.0 && ca > 0) max_ratio_atm = std::max(max_ratio_atm, ca / (cj + id));
-      had_ratio = ca > 0;
-      prev_ratio = ratio;
-      if (mi < marks.size() && t >= marks[mi] - 1e-6) {
-        say("| %.1f | %.2f | %.4g | %.4g | %.4g | %.4g | %.4g |", t, qp / 1e3, ca, cj, id, cj + id, it);
-        ++mi;
-      }
-    }
-    say("%s: aero damping exceeds the net variable-mass damping from t = %.1f s to t = %.1f s; largest ratio "
-        "aero / net variable-mass where q >= 1 kPa: %.2f",
-        rk.c_str(), t_first, t_back, max_ratio_atm);
-  }
-  say("F1/F2 %s (all 12 cases per rocket; variants are reported, not judged)", verdict(ok));
-  say("");
-  return ok;
-}
-
-// ------------------------------------------------------------------ C1
 namespace {
 // Roots of a monic quartic by Durand-Kerner.
 std::vector<std::complex<double>> quartic_roots(const double c[5]) {
@@ -659,6 +259,681 @@ Margins loop_margins(double at, double aq, double b, const PitchGains& g, double
 }
 }  // namespace
 
+// ------------------------------------------------------------------ shared search helpers
+namespace {
+std::vector<std::string> base_settings(const std::string& rk) {
+  return {"ref_dist=" + fmt("%.6g", decided(rk).gust_start)};
+}
+const std::vector<std::string> kRcsUnlimited = {"rcs_py0=1e9", "rcs_py1=1e9", "rcs_py2=1e9",
+                                                "rcs_roll0=1e9", "rcs_roll1=1e9", "rcs_roll2=1e9"};
+const std::vector<std::string> kGimbalUnlimited = {"gimbal_deg=1e9", "gimbal_rate=1e9"};
+
+void add(std::vector<std::string>& v, const std::vector<std::string>& w) { v.insert(v.end(), w.begin(), w.end()); }
+
+// Which criterion a flight failed (empty when it passed).
+std::string why_fail(const MetricMap& m) {
+  std::string s;
+  auto app = [&](const std::string& x) { s += (s.empty() ? "" : "; ") + x; };
+  if (get(m, "finite") != 1.0) app("state not finite");
+  if (get(m, "events_ok") != 1.0) app("events incomplete");
+  if (get(m, "p3_ok") != 1.0) app("design pole p3 <= 0 (min " + fmt("%.3g", get(m, "p3_min")) + ")");
+  if (!(get(m, "err_out") <= 1.0)) app("err " + fmt("%.3f", get(m, "err_out")) + " deg at " + fmt("%.1f", get(m, "t_err_out")) + " s");
+  if (!(get(m, "err_win") <= 3.0)) app("window err " + fmt("%.3f", get(m, "err_win")) + " deg at " + fmt("%.1f", get(m, "t_err_win")) + " s");
+  if (!(get(m, "alpha_maxq") <= 5.0)) app("alpha " + fmt("%.2f", get(m, "alpha_maxq")) + " deg");
+  if (!(get(m, "sat_max") <= 1.0)) app("saturation " + fmt("%.3f", get(m, "sat_max")) + " s from " + fmt("%.1f", get(m, "t_sat_max")) + " s");
+  return s;
+}
+
+std::string brief(const MetricMap& m) {
+  return "err " + fmt("%.3f", get(m, "err_out")) + "@" + fmt("%.1f", get(m, "t_err_out")) + " s, win " +
+         fmt("%.3f", get(m, "err_win")) + ", alpha " + fmt("%.2f", get(m, "alpha_maxq")) + ", sat " +
+         fmt("%.3f", get(m, "sat_max")) + "@" + fmt("%.1f", get(m, "t_sat_max")) + " s";
+}
+
+struct SearchItem {
+  std::string rocket, label;
+  std::vector<std::string> settings;  // fixed settings of this item
+  std::string key;                    // searched setting; "gimbal_pair" scales (theta_min, r_min)
+  double pass_end = 0, fail_end = 0;  // bracket: passes at pass_end, fails at fail_end
+  double theta_min = 0, rate_min = 0;  // gimbal_pair only
+  bool pass_tested = false, fail_tested = false;
+  bool bracket_ok = true;
+  std::string note;
+  MetricMap pass_m, fail_m;  // metrics at the final bracket ends
+};
+
+std::vector<std::string> item_settings(const SearchItem& s, double x) {
+  std::vector<std::string> v = s.settings;
+  if (s.key == "gimbal_pair") {
+    v.push_back("gimbal_deg=" + fmt("%.9g", x * s.theta_min));
+    v.push_back("gimbal_rate=" + fmt("%.9g", x * s.rate_min));
+  } else {
+    v.push_back(s.key + "=" + fmt("%.9g", x));
+  }
+  return v;
+}
+
+const char* kSearchHeader =
+    "rocket,case,key,iteration,value,pass,err_out_deg,t_err_out_s,err_win_deg,t_err_win_s,sat_max_s,t_sat_max_s,"
+    "alpha_maxq_deg,gimbal_max_deg,gimbal_rate_max_dps,rcs_sat_s,finite,events_ok,p3_ok,p3_min";
+
+void search_row(Csv& csv, const SearchItem& s, int it, double x, const MetricMap& m) {
+  csv.row({static_cast<double>(it), x, get(m, "pass"), get(m, "err_out"), get(m, "t_err_out"), get(m, "err_win"),
+           get(m, "t_err_win"), get(m, "sat_max"), get(m, "t_sat_max"), get(m, "alpha_maxq"), get(m, "gimbal_max"),
+           get(m, "gimbal_rate_max"), get(m, "rcs_sat"), get(m, "finite"), get(m, "events_ok"), get(m, "p3_ok"),
+           get(m, "p3_min")},
+          s.rocket + ",\"" + s.label + "\"," + s.key);
+}
+
+// Geometric bisection of every item in parallel, then confirmation of any bracket end that
+// was never computed (SPEC 9: both ends must be computed; an end that contradicts makes the
+// item fail loudly). Returns the passing end of each item.
+std::vector<double> bisect(std::vector<SearchItem>& items, int iters, Csv& csv) {
+  auto update = [](SearchItem& s, double x, const MetricMap& m) {
+    if (get(m, "pass") == 1.0) {
+      s.pass_end = x;
+      s.pass_tested = true;
+      s.pass_m = m;
+    } else {
+      s.fail_end = x;
+      s.fail_tested = true;
+      s.fail_m = m;
+    }
+  };
+  for (int it = 0; it < iters; ++it) {
+    std::vector<Job> jobs;
+    std::vector<double> mids;
+    for (const SearchItem& s : items) {
+      const double mid = std::sqrt(s.pass_end * s.fail_end);
+      mids.push_back(mid);
+      jobs.push_back({s.rocket, item_settings(s, mid), ""});
+    }
+    const auto res = run_parallel(jobs);
+    for (std::size_t i = 0; i < items.size(); ++i) {
+      update(items[i], mids[i], res[i]);
+      search_row(csv, items[i], it, mids[i], res[i]);
+    }
+    say("  iteration %d/%d done (%zu flights)", it + 1, iters, jobs.size());
+  }
+  // confirm ends never computed
+  std::vector<Job> jobs;
+  std::vector<std::pair<std::size_t, bool>> which;  // item, true = passing end
+  for (std::size_t i = 0; i < items.size(); ++i) {
+    if (!items[i].pass_tested) {
+      jobs.push_back({items[i].rocket, item_settings(items[i], items[i].pass_end), ""});
+      which.push_back({i, true});
+    }
+    if (!items[i].fail_tested) {
+      jobs.push_back({items[i].rocket, item_settings(items[i], items[i].fail_end), ""});
+      which.push_back({i, false});
+    }
+  }
+  if (!jobs.empty()) {
+    const auto res = run_parallel(jobs);
+    for (std::size_t k = 0; k < jobs.size(); ++k) {
+      SearchItem& s = items[which[k].first];
+      const double x = which[k].second ? s.pass_end : s.fail_end;
+      const bool pass = get(res[k], "pass") == 1.0;
+      search_row(csv, s, iters, x, res[k]);
+      if (which[k].second) {
+        s.pass_tested = true;
+        s.pass_m = res[k];
+        if (!pass) s.bracket_ok = false, s.note += "passing end " + fmt("%.6g", x) + " fails: " + why_fail(res[k]) + ". ";
+      } else {
+        s.fail_tested = true;
+        s.fail_m = res[k];
+        if (pass) s.bracket_ok = false, s.note += "failing end " + fmt("%.6g", x) + " passes (limit lies beyond the bracket). ";
+      }
+    }
+    say("  confirmed %zu untested bracket ends", jobs.size());
+  }
+  std::vector<double> out;
+  for (const SearchItem& s : items) out.push_back(s.pass_end);
+  return out;
+}
+
+void print_items(const std::vector<SearchItem>& items, const std::vector<double>& v, const char* unit) {
+  for (std::size_t i = 0; i < items.size(); ++i) {
+    const SearchItem& s = items[i];
+    say("  %s %-34s %.4g %s | pass at %.4g: %s | fail at %.4g: %s%s%s", s.rocket.c_str(), s.label.c_str(), v[i],
+        unit, s.pass_end, brief(s.pass_m).c_str(), s.fail_end, why_fail(s.fail_m).c_str(),
+        s.bracket_ok ? "" : " | BRACKET NOT CONFIRMED: ", s.note.c_str());
+  }
+}
+
+bool brackets_ok(const std::vector<SearchItem>& items) {
+  bool ok = true;
+  for (const SearchItem& s : items) ok = ok && s.bracket_ok;
+  if (!ok) say("  SEARCH FAILED: at least one bracket end contradicts (see BRACKET NOT CONFIRMED above)");
+  return ok;
+}
+
+// Items for every case x every sizing direction of each rocket.
+std::vector<SearchItem> case_items(const std::string& key, double pass_end, double fail_end,
+                                   const std::vector<std::string>& extra) {
+  std::vector<SearchItem> items;
+  for (const std::string rk : {"A", "B"})
+    for (const Direction& d : decided(rk).sizing())
+      for (const CaseDef& c : flight_cases()) {
+        SearchItem s;
+        s.rocket = rk;
+        s.label = c.name + "@" + direction_label(d);
+        s.settings = base_settings(rk);
+        add(s.settings, c.settings);
+        add(s.settings, direction_settings(d));
+        add(s.settings, extra);
+        s.key = key;
+        s.pass_end = pass_end;
+        s.fail_end = fail_end;
+        items.push_back(s);
+      }
+  return items;
+}
+
+bool close(double a, double b, double rel) { return std::fabs(a - b) <= rel * std::fabs(b); }
+}  // namespace
+
+// ------------------------------------------------------------------ W: disturbance directions
+bool step_directions(const std::filesystem::path& dir) {
+  say("== W: disturbance directions (SPEC 7): 4 gust directions x 5 misalignment azimuths, reference aero, "
+      "no gimbal or thruster limits ==");
+  const double gaz[4] = {0, 90, 180, 270}, maz[5] = {0, 90, 180, 270, 45};
+  std::vector<Job> jobs;
+  for (const std::string rk : {"A", "B"})
+    for (double g : gaz)
+      for (double m : maz) {
+        Job j{rk, base_settings(rk), ""};
+        add(j.settings, kGimbalUnlimited);
+        add(j.settings, kRcsUnlimited);
+        add(j.settings, direction_settings({g, m}));
+        jobs.push_back(j);
+      }
+  const auto res = run_parallel(jobs);
+  Csv csv(dir / "w_directions.csv",
+          "rocket,gust_az_deg,misalign_az_deg,gimbal_max_deg,gimbal_rate_max_dps,err_gust_deg,err_out_deg,t_err_out_s,"
+          "alpha_maxq_deg,pass");
+  bool ok = true;
+  std::size_t i = 0;
+  for (const std::string rk : {"A", "B"}) {
+    say("Rocket %s (gust direction: 0 = tailwind, 180 = headwind; misalignment azimuth from +pitch):", rk.c_str());
+    say("| gust \\ misalignment | 0 | 90 | 180 | 270 | 45 |");
+    say("|---|---|---|---|---|---|");
+    double best_a = -1, best_r = -1;
+    Direction da, dr;
+    std::array<double, 4> worst_mis{};
+    for (int gi = 0; gi < 4; ++gi) {
+      std::string line = "| " + fmt("%g", gaz[gi]) + " |";
+      double bg = -1;
+      for (int mi = 0; mi < 5; ++mi, ++i) {
+        const auto& m = res[i];
+        const double ga = get(m, "gimbal_max"), gr = get(m, "gimbal_rate_max");
+        line += " " + fmt("%.3f", ga) + "° / " + fmt("%.1f", gr) + "°/s / " + fmt("%.3f", get(m, "err_gust")) + "° / α " +
+                fmt("%.2f", get(m, "alpha_maxq")) + "° |";
+        csv.row({gaz[gi], maz[mi], ga, gr, get(m, "err_gust"), get(m, "err_out"), get(m, "t_err_out"),
+                 get(m, "alpha_maxq"), get(m, "pass")},
+                rk);
+        if (ga > best_a) best_a = ga, da = {gaz[gi], maz[mi]};
+        if (gr > best_r) best_r = gr, dr = {gaz[gi], maz[mi]};
+        if (ga > bg) bg = ga, worst_mis[gi] = maz[mi];
+      }
+      say("%s", line.c_str());
+    }
+    say("  cell: gimbal max angle / max rate / gust-region attitude error / alpha at max q");
+    say("Rocket %s: largest gimbal angle %.3f deg at gust %g / misalignment %g; largest rate %.2f deg/s at gust %g "
+        "/ misalignment %g; worst misalignment per gust direction (0, 90, 180, 270): %g, %g, %g, %g",
+        rk.c_str(), best_a, da.gust_az_deg, da.mis_az_deg, best_r, dr.gust_az_deg, dr.mis_az_deg, worst_mis[0],
+        worst_mis[1], worst_mis[2], worst_mis[3]);
+    const Decided& d = decided(rk);
+    const bool same = d.dir_angle == da && d.dir_rate == dr && d.worst_mis_for_gust == worst_mis;
+    say("  constants: angle %s, rate %s, worst misalignment %g/%g/%g/%g -> %s", direction_label(d.dir_angle).c_str(),
+        direction_label(d.dir_rate).c_str(), d.worst_mis_for_gust[0], d.worst_mis_for_gust[1], d.worst_mis_for_gust[2],
+        d.worst_mis_for_gust[3], same ? "same" : "DIFFERENT");
+    ok = ok && same;
+  }
+  say("W %s (constants equal the scan)", verdict(ok));
+  say("");
+  return ok;
+}
+
+// ------------------------------------------------------------------ D: gain rule
+bool step_design(const std::filesystem::path& dir) {
+  say("== D: gain-rule scan (gust-blind command, reference aero, sizing directions, no gimbal or thruster "
+      "limits, tau as decided) ==");
+  struct Variant {
+    const char* name;
+    std::vector<std::string> s;
+    double kappa, wn_min, zeta, iratio;
+  };
+  const std::vector<Variant> vars = {{"base_config rule", {}, 3, 2, 0.7, 0.25},
+                                     {"kappa 2", {"kappa=2"}, 2, 2, 0.7, 0.25},
+                                     {"kappa 2.5", {"kappa=2.5"}, 2.5, 2, 0.7, 0.25},
+                                     {"kappa 3", {"kappa=3"}, 3, 2, 0.7, 0.25},
+                                     {"kappa 4", {"kappa=4"}, 4, 2, 0.7, 0.25},
+                                     {"wn_min 1.5", {"wn_min=1.5"}, 3, 1.5, 0.7, 0.25},
+                                     {"wn_min 2.5", {"wn_min=2.5"}, 3, 2.5, 0.7, 0.25},
+                                     {"zeta 0.5", {"zeta=0.5"}, 3, 2, 0.5, 0.25},
+                                     {"zeta 1.0", {"zeta=1.0"}, 3, 2, 1.0, 0.25},
+                                     {"integral 0 (PD)", {"iratio=0"}, 3, 2, 0.7, 0.0},
+                                     {"integral 0.15", {"iratio=0.15"}, 3, 2, 0.7, 0.15},
+                                     {"integral 0.4", {"iratio=0.4"}, 3, 2, 0.7, 0.4}};
+  // design plant of A at max q (nominal flight), for the margins of each variant
+  FlightConfig ca = job_config({"A", {}, ""});
+  ca.log_dt = -1;
+  Flight fa(ca, shared_world());
+  while (fa.state().t < decided("A").gust_start - 1e-9) fa.step_frame();
+  fa.force_schedule_update();
+  fa.step_frame();
+  const PlantCoefficients pa = fa.plant_coefficients();
+  const ControlDesign& base = ca.ctl;
+  say("A at max q (t %.2f s): It %.4g kg m2, M_alpha %.4g N m/rad, M_delta %.4g N m/rad, c %.4g N m s/rad, "
+      "sqrt(M_alpha/It) %.3f rad/s; base rule kappa %.2g, wn_min %.2g, zeta %.2g, integral %.2g; tau %.4f s",
+      fa.state().t, pa.it, pa.m_alpha, pa.m_delta, pa.c_damp, std::sqrt(pa.m_alpha / pa.it), base.wn_aero_ratio,
+      base.wn_min, base.zeta, base.integral_ratio, ca.gimbal.tau);
+  std::vector<Job> jobs;
+  std::vector<std::pair<std::size_t, std::string>> lab;
+  for (const std::string rk : {"A", "B"})
+    for (std::size_t v = 0; v < vars.size(); ++v)
+      for (const Direction& d : decided(rk).sizing()) {
+        Job j{rk, base_settings(rk), ""};
+        add(j.settings, kGimbalUnlimited);
+        add(j.settings, kRcsUnlimited);
+        add(j.settings, direction_settings(d));
+        add(j.settings, vars[v].s);
+        jobs.push_back(j);
+        lab.push_back({v, rk});
+      }
+  const auto res = run_parallel(jobs);
+  Csv csv(dir / "d_design_scan.csv",
+          "rocket,variant,err_out_deg,t_err_out,err_win_deg,err_gust,err_ignition,alpha_maxq,gimbal_max_deg,"
+          "gimbal_rate_max_dps,p3_min,pass,wn_maxq_A,p3_maxq_A,phase_margin_A_deg,delay_margin_A_s,gain_low_A");
+  say("| rocket | variant | max err outside windows (t) | gust | after ignitions | alpha max q | gimbal max | "
+      "gimbal rate max | min p3 | pass | A max q: wn, p3, phase margin, delay margin, gain may fall to |");
+  say("|---|---|---|---|---|---|---|---|---|---|---|");
+  for (const std::string rk : {"A", "B"})
+    for (std::size_t v = 0; v < vars.size(); ++v) {
+      MetricMap worst;
+      bool pass = true;
+      double t_err = 0;
+      for (std::size_t k = 0; k < jobs.size(); ++k) {
+        if (lab[k].first != v || lab[k].second != rk) continue;
+        const auto& m = res[k];
+        pass = pass && get(m, "pass") == 1.0;
+        for (const char* key : {"err_out", "err_win", "err_gust", "err_ignition", "alpha_maxq", "gimbal_max",
+                                "gimbal_rate_max"}) {
+          if (!worst.count(key) || get(m, key) > worst[key]) {
+            worst[key] = get(m, key);
+            if (std::string(key) == "err_out") t_err = get(m, "t_err_out");
+          }
+        }
+        if (!worst.count("p3_min") || get(m, "p3_min") < worst["p3_min"]) worst["p3_min"] = get(m, "p3_min");
+      }
+      const Variant& V = vars[v];
+      ControlDesign cd = base;
+      cd.wn_aero_ratio = V.kappa;
+      cd.wn_min = V.wn_min;
+      const double wn = design_wn(cd, pa);
+      const PitchGains g = design_pitch(pa, wn, V.zeta, ca.gimbal.tau, V.iratio);
+      const Margins mg = loop_margins(pa.m_alpha / pa.it, -pa.c_damp / pa.it, pa.m_delta / pa.it, g, ca.gimbal.tau,
+                                      0.5 * ca.control_dt);
+      say("| %s | %s | %.3f (%.1f s) | %.3f | %.3f | %.2f | %.2f | %.1f | %.2f | %s | %.2f, %.2f, %.1f°, %.3f s, %.2f |",
+          rk.c_str(), V.name, worst["err_out"], t_err, worst["err_gust"], worst["err_ignition"], worst["alpha_maxq"],
+          worst["gimbal_max"], worst["gimbal_rate_max"], worst["p3_min"], pass ? "PASS" : "FAIL", g.wn, g.p3, mg.pm_deg,
+          mg.delay_margin, mg.gm_low);
+      csv.row({worst["err_out"], t_err, worst["err_win"], worst["err_gust"], worst["err_ignition"], worst["alpha_maxq"],
+               worst["gimbal_max"], worst["gimbal_rate_max"], worst["p3_min"], pass ? 1.0 : 0.0, g.wn, g.p3, mg.pm_deg,
+               mg.delay_margin, mg.gm_low},
+              rk + ",\"" + V.name + "\"");
+    }
+  say("");
+  return true;
+}
+
+// ------------------------------------------------------------------ T: actuator time constant
+bool step_tau(const std::filesystem::path& dir) {
+  say("== T: gimbal actuator time constant [가정]: largest tau passing every case x sizing direction "
+      "(gimbal and thrusters unlimited, p3 rule), then / 1.5 ==");
+  Csv csv(dir / "t_tau_search.csv", kSearchHeader);
+  std::vector<std::string> extra = kGimbalUnlimited;
+  add(extra, kRcsUnlimited);
+  std::vector<SearchItem> items = case_items("tau", 0.01, 0.4, extra);
+  const auto v = bisect(items, 8, csv);
+  print_items(items, v, "s");
+  bool ok = brackets_ok(items);
+  for (const std::string rk : {"A", "B"}) {
+    double worst = 1e9;
+    std::string which;
+    for (std::size_t i = 0; i < items.size(); ++i)
+      if (items[i].rocket == rk && v[i] < worst) worst = v[i], which = items[i].label;
+    say("Rocket %s: limiting %s, tau_max %.4f s -> tau = tau_max / 1.5 = %.4f s (constant used: %.4f s)", rk.c_str(),
+        which.c_str(), worst, worst / 1.5, decided(rk).tau);
+    ok = ok && close(decided(rk).tau, worst / 1.5, 0.01);
+  }
+  say("T %s (search brackets confirmed; constant within 1 %% of the result)", verdict(ok));
+  say("");
+  return ok;
+}
+
+// ------------------------------------------------------------------ G, H, S: gimbal limits
+bool step_gimbal(const std::filesystem::path& dir) {
+  say("== G: theta_min = smallest gimbal angle passing every case x sizing direction (rate and thrusters "
+      "unlimited) ==");
+  Csv csv(dir / "g_gimbal_angle_search.csv", kSearchHeader);
+  std::vector<std::string> extra = {"gimbal_rate=1e9"};
+  add(extra, kRcsUnlimited);
+  std::vector<SearchItem> items = case_items("gimbal_deg", 15.0, 0.1, extra);
+  const auto v = bisect(items, 8, csv);
+  print_items(items, v, "deg");
+  bool ok = brackets_ok(items);
+  for (const std::string rk : {"A", "B"}) {
+    double worst = 0;
+    std::string which;
+    for (std::size_t i = 0; i < items.size(); ++i)
+      if (items[i].rocket == rk && v[i] > worst) worst = v[i], which = items[i].label;
+    say("Rocket %s: theta_min %.4f deg (limiting %s); constant used %.4f deg", rk.c_str(), worst, which.c_str(),
+        decided(rk).theta_min_deg);
+    ok = ok && close(decided(rk).theta_min_deg, worst, 0.002);
+  }
+  say("G %s", verdict(ok));
+  say("");
+  return ok;
+}
+
+bool step_gimbal_rate(const std::filesystem::path& dir) {
+  say("== H: r_min = smallest gimbal rate passing every case x sizing direction (angle and thrusters "
+      "unlimited) ==");
+  Csv csv(dir / "h_gimbal_rate_search.csv", kSearchHeader);
+  std::vector<std::string> extra = {"gimbal_deg=1e9"};
+  add(extra, kRcsUnlimited);
+  std::vector<SearchItem> items = case_items("gimbal_rate", 150.0, 0.5, extra);
+  const auto v = bisect(items, 8, csv);
+  print_items(items, v, "deg/s");
+  bool ok = brackets_ok(items);
+  for (const std::string rk : {"A", "B"}) {
+    double worst = 0;
+    std::string which;
+    for (std::size_t i = 0; i < items.size(); ++i)
+      if (items[i].rocket == rk && v[i] > worst) worst = v[i], which = items[i].label;
+    say("Rocket %s: r_min %.4f deg/s (limiting %s); constant used %.4f deg/s", rk.c_str(), worst, which.c_str(),
+        decided(rk).rate_min_dps);
+    ok = ok && close(decided(rk).rate_min_dps, worst, 0.002);
+  }
+  say("H %s", verdict(ok));
+  say("");
+  return ok;
+}
+
+bool step_gimbal_pair(const std::filesystem::path& dir) {
+  say("== S: joint margin: smallest s >= 1 for which (s theta_min, s r_min) passes every case x sizing "
+      "direction (thrusters unlimited); decided = 1.5 s_min (theta_min, r_min) ==");
+  Csv csv(dir / "s_gimbal_pair_search.csv", kSearchHeader);
+  std::vector<SearchItem> items = case_items("gimbal_pair", 4.0, 1.0, kRcsUnlimited);
+  for (SearchItem& s : items) {
+    s.theta_min = decided(s.rocket).theta_min_deg;
+    s.rate_min = decided(s.rocket).rate_min_dps;
+  }
+  // s = 1 first: items passing there have s_min = 1 (s >= 1 by rule)
+  std::vector<Job> jobs;
+  for (const SearchItem& s : items) jobs.push_back({s.rocket, item_settings(s, 1.0), ""});
+  const auto r1 = run_parallel(jobs);
+  std::vector<SearchItem> rest;
+  std::vector<std::size_t> rest_idx;
+  std::vector<double> v(items.size(), 1.0);
+  for (std::size_t i = 0; i < items.size(); ++i) {
+    search_row(csv, items[i], -1, 1.0, r1[i]);
+    if (get(r1[i], "pass") == 1.0) {
+      items[i].pass_end = 1.0;
+      items[i].pass_tested = true;
+      items[i].pass_m = r1[i];
+      items[i].fail_tested = true;  // no failing end below s = 1 is needed
+    } else {
+      items[i].fail_tested = true;
+      items[i].fail_m = r1[i];
+      rest.push_back(items[i]);
+      rest_idx.push_back(i);
+    }
+  }
+  say("  s = 1: %zu of %zu items pass", items.size() - rest.size(), items.size());
+  if (!rest.empty()) {
+    const auto vr = bisect(rest, 7, csv);
+    for (std::size_t k = 0; k < rest.size(); ++k) {
+      items[rest_idx[k]] = rest[k];
+      v[rest_idx[k]] = vr[k];
+    }
+  }
+  print_items(items, v, "");
+  bool ok = brackets_ok(items);
+  for (const std::string rk : {"A", "B"}) {
+    double worst = 1.0;
+    std::string which = "(all pass at s = 1)";
+    for (std::size_t i = 0; i < items.size(); ++i)
+      if (items[i].rocket == rk && v[i] > worst) worst = v[i], which = items[i].label;
+    const Decided& d = decided(rk);
+    say("Rocket %s: s_min %.4f (limiting %s) -> angle %.4f deg, rate %.4f deg/s (constants: s_min %.4f, angle %.4f deg, "
+        "rate %.4f deg/s)",
+        rk.c_str(), worst, which.c_str(), 1.5 * worst * d.theta_min_deg, 1.5 * worst * d.rate_min_dps, d.s_min,
+        d.gimbal_deg, d.gimbal_rate_dps);
+    ok = ok && close(d.s_min, worst, 0.002);
+  }
+  say("S %s", verdict(ok));
+  say("");
+  return ok;
+}
+
+// ------------------------------------------------------------------ R: thruster torques
+bool step_rcs(const std::filesystem::path& dir) {
+  say("== R: thruster torques per stage [가정] (smallest value passing every case x sizing direction with the "
+      "decided gimbal values, then x 1.5) ==");
+  say("Pitch/yaw thrusters act only while no engine burns. Roll is sized with a separate case [가정]: roll rate "
+      "2 deg/s at lift-off and after every separation (reference disturbances, angle-sizing direction).");
+  Csv csv(dir / "r_rcs_search.csv", kSearchHeader);
+  std::vector<SearchItem> items;
+  for (const std::string rk : {"A", "B"}) {
+    const int n = rocket_by_name(rk).n_stages();
+    for (int k = 1; k < n; ++k)
+      for (const Direction& d : decided(rk).sizing())
+        for (const CaseDef& c : flight_cases()) {
+          SearchItem s;
+          s.rocket = rk;
+          s.label = c.name + "@" + direction_label(d) + "/stage" + std::to_string(k + 1);
+          s.settings = base_settings(rk);
+          add(s.settings, c.settings);
+          add(s.settings, direction_settings(d));
+          s.key = "rcs_py" + std::to_string(k);
+          s.pass_end = 1e5;
+          s.fail_end = 10.0;
+          items.push_back(s);
+        }
+    for (int k = 0; k < n; ++k) {
+      SearchItem s;
+      s.rocket = rk;
+      s.label = "roll_sizing@" + direction_label(decided(rk).dir_angle) + "/stage" + std::to_string(k + 1);
+      s.settings = base_settings(rk);
+      add(s.settings, direction_settings(decided(rk).dir_angle));
+      s.settings.push_back("roll0=2");
+      s.settings.push_back("sep_roll=2");
+      s.key = "rcs_roll" + std::to_string(k);
+      s.pass_end = 1e5;
+      s.fail_end = 1.0;
+      items.push_back(s);
+    }
+  }
+  const auto v = bisect(items, 8, csv);
+  print_items(items, v, "N m");
+  bool ok = brackets_ok(items);
+  for (const std::string rk : {"A", "B"}) {
+    const int n = rocket_by_name(rk).n_stages();
+    for (int k = 0; k < n; ++k)
+      for (const std::string axis : {"py", "roll"}) {
+        if (axis == "py" && k == 0) continue;
+        double worst = 0;
+        std::string which;
+        for (std::size_t i = 0; i < items.size(); ++i) {
+          if (items[i].rocket != rk || items[i].key != "rcs_" + axis + std::to_string(k)) continue;
+          if (v[i] > worst) worst = v[i], which = items[i].label;
+        }
+        const double used = axis == "py" ? decided(rk).rcs_py[k] : decided(rk).rcs_roll[k];
+        say("Rocket %s stage %d %s: limiting %s, %.1f N m -> decided %.1f N m (constant used: %.1f N m)", rk.c_str(),
+            k + 1, axis == "py" ? "pitch/yaw" : "roll", which.c_str(), worst, 1.5 * worst, used);
+        ok = ok && close(used, 1.5 * worst, 0.02);
+      }
+  }
+  say("R %s (brackets confirmed; constants equal 1.5 x the search results within 2%%)", verdict(ok));
+  say("");
+  return ok;
+}
+
+// ------------------------------------------------------------------ F: final check
+bool step_flights(const std::filesystem::path& dir) {
+  say("== F1/F2: decided values, 12 cases x 4 gust directions (misalignment azimuth = the worst one found in W "
+      "for that gust direction), all judged ==");
+  say("Criteria: finite state and all planned events; design pole p3 > 0; attitude error <= 1 deg, <= 3 deg for "
+      "3 s after each separation / re-ignition; alpha <= 5 deg where q >= 0.8 q_max [가정]; no gimbal saturation "
+      "(either axis at the stop or rate-limited, gaps < 0.1 s bridged [가정]) longer than 1 s. Thruster saturation "
+      "is reported, not judged [가정].");
+  const double gaz[4] = {0, 90, 180, 270};
+  std::vector<Job> jobs;
+  std::vector<std::string> labels;
+  for (const std::string rk : {"A", "B"}) {
+    const Decided& d = decided(rk);
+    for (int gi = 0; gi < 4; ++gi)
+      for (const CaseDef& c : flight_cases()) {
+        const Direction dd{gaz[gi], d.worst_mis_for_gust[gi]};
+        Job j{rk, base_settings(rk), ""};
+        add(j.settings, c.settings);
+        add(j.settings, direction_settings(dd));
+        if (c.name == "reference" && dd == d.dir_angle) {
+          j.settings.push_back("log_dt=0.1");
+          j.log_file = (dir / (std::string(rk == "A" ? "f1" : "f2") + "_reference_" + rk + ".csv")).string();
+        }
+        jobs.push_back(j);
+        labels.push_back(rk + "," + c.name + "," + direction_label(dd));
+      }
+  }
+  const std::size_t n_judged = jobs.size();
+  struct Var {
+    const char* name;
+    std::vector<std::string> s;
+  };
+  const std::vector<Var> vars = {{"command_sees_gust", {"cmd_gust=1"}},
+                                 {"cna_plus35", {"cna=1.35"}},
+                                 {"cp_forward_1D_and_cna_plus20", {"cp=-1", "cna=1.2"}},
+                                 {"sep_rate_negative", {"sep_py=-2"}},
+                                 {"no_disturbance", {"gust=0", "misalign=0", "sep_py=0"}},
+                                 {"roll_sizing_case", {"roll0=2", "sep_roll=2"}},
+                                 {"control_period_2ms", {"control_dt=0.002"}},
+                                 {"gain_schedule_every_1ms", {"schedule_dt=0.001"}},
+                                 {"all_variable_mass_terms_off", {"jet=0", "idot=0"}},
+                                 {"gust_30mps", {"gust=30"}},
+                                 {"gust_40mps", {"gust=40"}},
+                                 {"misalign_0.5deg", {"misalign=0.5"}},
+                                 {"misalign_1.0deg", {"misalign=1.0"}},
+                                 {"sep_rate_4dps", {"sep_py=4"}},
+                                 {"sep_rate_6dps", {"sep_py=6"}}};
+  for (const std::string rk : {"A", "B"}) {
+    const double k = decided(rk).kick_deg;
+    std::vector<Var> extra = vars;
+    extra.push_back({"kick_minus10pct", {"kick=" + fmt("%.6g", 0.9 * k)}});
+    extra.push_back({"kick_plus10pct", {"kick=" + fmt("%.6g", 1.1 * k)}});
+    extra.push_back({"kick_rate_0.5", {"kick_rate=0.5"}});
+    extra.push_back({"kick_rate_2", {"kick_rate=2"}});
+    for (const Var& v : extra) {
+      Job j{rk, base_settings(rk), ""};
+      add(j.settings, direction_settings(decided(rk).dir_angle));
+      add(j.settings, v.s);
+      jobs.push_back(j);
+      labels.push_back(rk + ",variant:" + v.name + "," + direction_label(decided(rk).dir_angle));
+    }
+  }
+  const auto res = run_parallel(jobs);
+  auto ref_index = [&](const std::string& rk) {
+    for (std::size_t r = 0; r < n_judged; ++r)
+      if (labels[r] == rk + ",reference," + direction_label(decided(rk).dir_angle)) return r;
+    return std::size_t(0);
+  };
+  auto pos_diff = [&](std::size_t i) {
+    const std::size_t r = ref_index(labels[i].substr(0, 1));
+    return std::sqrt(std::pow(get(res[i], "rx") - get(res[r], "rx"), 2) +
+                     std::pow(get(res[i], "ry") - get(res[r], "ry"), 2) +
+                     std::pow(get(res[i], "rz") - get(res[r], "rz"), 2));
+  };
+  Csv csv(dir / "f_flights.csv",
+          "rocket,case,direction,pass,pass_attitude,pass_alpha,pass_saturation,finite,events_ok,p3_ok,p3_min,"
+          "err_out_deg,t_err_out_s,err_win_deg,t_err_win_s,err_stage1,err_gust,err_ignition,err_upper,alpha_maxq_deg,"
+          "alpha_atm_deg,q_max_pa,t_q_max_s,sat_max_s,t_sat_max_s,sat_total_s,gimbal_max_deg,gimbal_rate_max_dps,"
+          "rcs_sat_s,coriolis_ratio,added_mass_ratio,added_inertia_ratio,q_fairing_pa,apogee_km,perigee_km,"
+          "final_alt_km,cpu_s,end_pos_diff_vs_reference_m");
+  bool ok = true;
+  int fails = 0;
+  say("| rocket, case, direction | err outside (t) | err in windows (t) | alpha max-q | longest sat (start) | gimbal max | "
+      "gimbal rate max | end position vs reference [m] | verdict |");
+  say("|---|---|---|---|---|---|---|---|---|");
+  for (std::size_t i = 0; i < jobs.size(); ++i) {
+    const auto& m = res[i];
+    const bool pass = get(m, "pass") == 1.0;
+    if (i < n_judged && !pass) ok = false, ++fails;
+    say("| %s | %.3f (%.1f) | %.3f (%.1f) | %.2f | %.3f (%.1f) | %.2f | %.1f | %.4g | %s%s%s |", labels[i].c_str(),
+        get(m, "err_out"), get(m, "t_err_out"), get(m, "err_win"), get(m, "t_err_win"), get(m, "alpha_maxq"),
+        get(m, "sat_max"), get(m, "t_sat_max"), get(m, "gimbal_max"), get(m, "gimbal_rate_max"), pos_diff(i),
+        pass ? "PASS" : "FAIL", pass ? "" : ": ", why_fail(m).c_str());
+    csv.row({pass ? 1.0 : 0.0, get(m, "pass_att"), get(m, "pass_alpha"), get(m, "pass_sat"), get(m, "finite"),
+             get(m, "events_ok"), get(m, "p3_ok"), get(m, "p3_min"), get(m, "err_out"), get(m, "t_err_out"),
+             get(m, "err_win"), get(m, "t_err_win"), get(m, "err_stage1"), get(m, "err_gust"), get(m, "err_ignition"),
+             get(m, "err_upper"), get(m, "alpha_maxq"), get(m, "alpha_atm"), get(m, "q_max"), get(m, "t_q_max"),
+             get(m, "sat_max"), get(m, "t_sat_max"), get(m, "sat_total"), get(m, "gimbal_max"),
+             get(m, "gimbal_rate_max"), get(m, "rcs_sat"), get(m, "coriolis"), get(m, "added_mass"),
+             get(m, "added_inertia"), get(m, "q_fairing"), get(m, "apogee") / 1e3, get(m, "perigee") / 1e3,
+             get(m, "final_alt") / 1e3, get(m, "cpu"), pos_diff(i)},
+            labels[i]);
+  }
+  for (const std::string rk : {"A", "B"}) {
+    const std::size_t i = ref_index(rk);
+    say("%s reference: mass-flow Coriolis force / thrust max %.2e; added air mass / rocket mass max %.2e; added air "
+        "pitch inertia / It max %.2e; q at fairing separation %.3f Pa; one ascent %.1f s CPU (parallel load)",
+        rk.c_str(), get(res[i], "coriolis"), get(res[i], "added_mass"), get(res[i], "added_inertia"),
+        get(res[i], "q_fairing"), get(res[i], "cpu"));
+  }
+  // aero vs variable-mass ("jet") pitch damping along the reference flights
+  for (const std::string rk : {"A", "B"}) {
+    const std::string file = (dir / (std::string(rk == "A" ? "f1" : "f2") + "_reference_" + rk + ".csv")).string();
+    std::ifstream in(file);
+    std::string line;
+    std::getline(in, line);
+    say("%s pitch damping [N m s/rad]: aero = -dM/dq of the plant model (q terms only), jet = mdot (l_e^2 + "
+        "R_e^2/4), Idot = Idot_t (negative), net variable-mass = jet + Idot",
+        rk.c_str());
+    say("| t [s] | q [kPa] | aero | jet | Idot | net variable-mass | It [kg m2] |");
+    say("|---|---|---|---|---|---|---|");
+    double t_first = -1, t_back = -1, max_ratio_atm = 0;
+    bool had_ratio = false;
+    double prev_ratio = 0;
+    const std::vector<double> marks = {1, 10, 30, decided(rk).gust_start, 100, 130, 145};
+    std::size_t mi = 0;
+    while (std::getline(in, line)) {
+      std::vector<double> v;
+      std::stringstream ss(line);
+      std::string x;
+      while (std::getline(ss, x, ',')) v.push_back(std::strtod(x.c_str(), nullptr));
+      const double t = v[0], qp = v[3], ca = v[18], cj = v[19], id = v[20], it = v[16];
+      const double ratio = ca > 0 ? (cj + id) / ca : 1e9;
+      if (had_ratio && t_first < 0 && prev_ratio >= 1 && ratio < 1) t_first = t;
+      if (had_ratio && t >= decided(rk).gust_start && t_back < 0 && prev_ratio < 1 && ratio >= 1) t_back = t;
+      if (qp >= 1000.0 && ca > 0) max_ratio_atm = std::max(max_ratio_atm, ca / (cj + id));
+      had_ratio = ca > 0;
+      prev_ratio = ratio;
+      if (mi < marks.size() && t >= marks[mi] - 1e-6) {
+        say("| %.1f | %.2f | %.4g | %.4g | %.4g | %.4g | %.4g |", t, qp / 1e3, ca, cj, id, cj + id, it);
+        ++mi;
+      }
+    }
+    say("%s: aero damping exceeds the net variable-mass damping from t = %.1f s to t = %.1f s; largest ratio "
+        "aero / net variable-mass where q >= 1 kPa: %.2f",
+        rk.c_str(), t_first, t_back, max_ratio_atm);
+  }
+  say("F1/F2 %s (%d of %zu judged flights fail; variants are reported, not judged)", verdict(ok), fails, n_judged);
+  say("");
+  return ok;
+}
+
 bool test_c1(const std::filesystem::path& dir) {
   say("== C1: closed-loop poles (design vs numerical linearisation of the 6DOF plant) and response ==");
   say("At points of the nominal flight (no disturbances, decided values) the plant derivative is "
@@ -772,11 +1047,14 @@ bool test_c1(const std::filesystem::path& dir) {
 
 // ------------------------------------------------------------------ N1
 bool test_n1(const std::filesystem::path& dir) {
-  say("== N1: integration step 1 ms vs 0.5 ms (control period 1 ms in both) ==");
+  say("== N1: integration step 1 ms vs 0.5 ms (control period 1 ms in both; reference case, angle-sizing "
+      "direction) ==");
+  bool ok = true;
   std::vector<Job> jobs;
   for (const std::string rk : {"A", "B"})
     for (const char* dt : {"0.001", "0.0005"}) {
       Job j{rk, base_settings(rk), ""};
+      add(j.settings, direction_settings(decided(rk).dir_angle));
       j.settings.push_back(std::string("dt=") + dt);
       j.settings.push_back("log_dt=0.01");
       j.log_file = (dir / ("n1_" + rk + "_dt" + dt + ".csv")).string();
@@ -817,16 +1095,23 @@ bool test_n1(const std::filesystem::path& dir) {
                                 std::pow(get(a, "rz") - get(b, "rz"), 2));
     const double dv = std::sqrt(std::pow(get(a, "vx") - get(b, "vx"), 2) + std::pow(get(a, "vy") - get(b, "vy"), 2) +
                                 std::pow(get(a, "vz") - get(b, "vz"), 2));
+    const bool same = get(a, "pass") == get(b, "pass") && get(a, "pass_att") == get(b, "pass_att") &&
+                      get(a, "pass_alpha") == get(b, "pass_alpha") && get(a, "pass_sat") == get(b, "pass_sat");
+    const bool pass = de <= 0.01 && same;
+    ok = ok && pass;
     say("Rocket %s: max |difference| attitude error %.2e deg, alpha %.2e deg, gimbal %.2e deg (%zu common samples "
-        "at 10 ms); end of flight position %.3e m, velocity %.3e m/s; max error %.4f / %.4f deg; CPU %.1f / %.1f s",
-        rk.c_str(), de, da, dg, n, dr, dv, get(a, "err_out"), get(b, "err_out"), get(a, "cpu"), get(b, "cpu"));
+        "at 10 ms); end of flight position %.3e m, velocity %.3e m/s; max error %.4f / %.4f deg, alpha %.3f / %.3f "
+        "deg, longest saturation %.3f / %.3f s, verdicts %s / %s; CPU %.1f / %.1f s -> %s",
+        rk.c_str(), de, da, dg, n, dr, dv, get(a, "err_out"), get(b, "err_out"), get(a, "alpha_maxq"),
+        get(b, "alpha_maxq"), get(a, "sat_max"), get(b, "sat_max"), get(a, "pass") == 1 ? "PASS" : "FAIL",
+        get(b, "pass") == 1 ? "PASS" : "FAIL", get(a, "cpu"), get(b, "cpu"), verdict(pass));
     csv.row({de, da, dg, dr, dv, get(a, "err_out"), get(b, "err_out"), get(a, "cpu"), get(b, "cpu")}, rk);
     std::filesystem::remove(jobs[2 * r].log_file);
     std::filesystem::remove(jobs[2 * r + 1].log_file);
   }
-  say("N1 reported (differences above)");
+  say("N1 %s (criterion: same-time attitude error difference <= 0.01 deg and identical verdicts)", verdict(ok));
   say("");
-  return true;
+  return ok;
 }
 
 }  // namespace fts::d3

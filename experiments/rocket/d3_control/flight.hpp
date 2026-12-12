@@ -44,6 +44,7 @@ struct FlightConfig {
   AeroVariation aero_var;             // plant
   bool jet_damping = true;            // plant: -mdot r_e x (w x r_e) and the exit-area term
   bool inertia_rate = true;           // plant: -Idot w (variant runs only)
+  bool cmd_sees_gust = false;         // guidance follows the gusty air velocity (reported variant)
   CommandParams cmd;
   ControlDesign ctl;
   GimbalLimits gimbal;
@@ -90,10 +91,15 @@ struct FlightMetrics {
   double t_sep1 = 0;
   double t_end = 0, cpu_s = 0;
   long frames = 0;
+  // judge prerequisites (SPEC 9): finite state to the end, all planned events done, design
+  // pole p3 > 0 at every gain update with an engine burning
+  bool finite = true, events_ok = false, p3_ok = true;
+  double p3_min = 1e300;
   bool pass_attitude() const;
   bool pass_alpha() const;
   bool pass_saturation() const;
-  bool pass() const { return pass_attitude() && pass_alpha() && pass_saturation(); }
+  bool pass_prerequisites() const { return finite && events_ok && p3_ok; }
+  bool pass() const { return pass_prerequisites() && pass_attitude() && pass_alpha() && pass_saturation(); }
 };
 
 struct FrameRecord {  // per control frame, for windows and post-processing
@@ -189,7 +195,7 @@ class Flight {
   double next_schedule_ = -1, next_log_ = 0;
   double last_q_ = 0;
   std::vector<std::pair<double, double>> windows_;
-  double sat_run_[2] = {0, 0}, rcs_sat_run_ = 0;
+  double sat_ep_start_ = -1, sat_last_ = -1e9, rcs_sat_run_ = 0;
   FlightMetrics m_;
   std::vector<FlightEvent> events_;
   std::vector<LogRow> log_;

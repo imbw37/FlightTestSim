@@ -7,11 +7,11 @@ namespace fts::d3 {
 
 GimbalRate gimbal_rate(double delta, double cmd, const GimbalLimits& g) {
   GimbalRate r;
-  const double target = clampd(cmd, -g.angle_max, g.angle_max);
-  r.angle_saturated = std::fabs(cmd) > g.angle_max;
-  const double want = (target - delta) / g.tau;
+  const double want = (cmd - delta) / g.tau;
   r.rate_saturated = std::fabs(want) > g.rate_max;
   r.rate = clampd(want, -g.rate_max, g.rate_max);
+  r.angle_saturated = std::fabs(delta) >= g.angle_max;
+  if ((delta >= g.angle_max && r.rate > 0) || (delta <= -g.angle_max && r.rate < 0)) r.rate = 0;  // stop
   return r;
 }
 

@@ -136,6 +136,8 @@ namespace {
 struct J1Options {
   bool drop_idot = false;  // negative control: omit -Idot w
   bool drop_jet = false;   // negative control: omit -mdot r_e x (w x r_e)
+  double exit_radius = 0;  // J1b: finite exit disc
+  bool disc_ledger = true; // J1b: book the exhaust disc's own angular momentum
 };
 
 struct J1Result {
@@ -162,7 +164,7 @@ J1Result run_j1(const VehicleSpec& v, const Vec3& w0, double t_end, double dt, c
     if (o.drop_idot) rt.inertia_dot = {};
     rt.mdot = o.drop_jet ? 0.0 : mdot;
     rt.r_exit = {p.s_cg - mm.exit_station(cfg), 0, 0};
-    rt.exit_radius = 0.0;  // J1: point nozzle (R_e = 0)
+    rt.exit_radius = o.exit_radius;  // J1: point nozzle (R_e = 0); J1b: finite disc
     d.w = angular_acceleration(s.w, {0, 0, 0}, rt);
     d.q = quaternion_rate(s.q, s.w);
     d.prop[0] = -mdot;
@@ -173,7 +175,12 @@ J1Result run_j1(const VehicleSpec& v, const Vec3& w0, double t_end, double dt, c
     const double xdot_cg = p.ds_cg_dmp * mdot;  // x_cg = -s_cg, s_cg' = ds/dm * (-mdot)
     const Vec3 v_b{-xdot_cg, 0, 0};
     const Vec3 v_ex = v_b + cross(s.w, r_e) + Vec3{-u_ex, 0, 0};
-    d.aux = rotate(s.q, mdot * cross(r_e, v_ex));
+    Vec3 h_ex = mdot * cross(r_e, v_ex);
+    if (o.disc_ledger && o.exit_radius > 0) {  // the exhaust disc's own angular momentum
+      const double re2 = o.exit_radius * o.exit_radius;
+      h_ex = h_ex + mdot * Vec3{re2 / 2.0 * s.w.x, re2 / 4.0 * s.w.y, re2 / 4.0 * s.w.z};
+    }
+    d.aux = rotate(s.q, h_ex);
     return d;
   };
   auto total_h = [&](const State& s) {
@@ -315,4 +322,34 @@ bool test_j2(const std::filesystem::path& dir) {
   return ok;
 }
 
+}  // namespace fts::d3
+
+namespace fts::d3 {
+bool test_j1b(const std::filesystem::path& dir) {
+  say("== J1b: as J1 with a finite nozzle exit (R_e > 0); the ledger also books each exhausted disc's own "
+      "angular momentum dm diag(R_e^2/2, R_e^2/4, R_e^2/4) w (SPEC 10) ==");
+  VehicleSpec v = rocket_a();
+  const double re = 0.6;  // [m], below the body radius 0.7 m
+  v.stages[0].exit_radius_override = re;
+  const Vec3 w0{0.5, 0.2, 0.0};
+  const double t_end = 150.0, dt = 1e-3;
+  J1Options o;
+  o.exit_radius = re;
+  Csv csv(dir / "j1b_conservation.csv",
+          "t_s,prop_kg,wx,wy,wz,hbody_x,hbody_y,hbody_z,hex_x,hex_y,hex_z,rel_err");
+  const J1Result r = run_j1(v, w0, t_end, dt, o, &csv);
+  J1Options nd = o;
+  nd.disc_ledger = false;
+  const J1Result rn = run_j1(v, w0, t_end, dt, nd, nullptr);
+  const bool ok = r.max_rel <= 1e-8;
+  say("Rocket A full stack, R_e %.2f m, w0 = (%.2f, %.2f, %.2f) rad/s, %.0f s, RK4 %.0f ms: |H(0)| %.6g, max rel "
+      "error %.2e (end %.2e). %s (criterion 1e-8)",
+      re, w0.x, w0.y, w0.z, t_end, dt * 1e3, r.h0, r.max_rel, r.final_rel, verdict(ok));
+  say("Negative control: same run with the disc term left out of the ledger: %.2e (the exit-plane term of the "
+      "equation is then unmatched).",
+      rn.max_rel);
+  say("J1b %s", verdict(ok));
+  say("");
+  return ok;
+}
 }  // namespace fts::d3

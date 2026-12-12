@@ -39,7 +39,7 @@ const DistributedAero* cached_aero(const VehicleSpec& v, const Configuration& c,
 }  // namespace
 
 bool FlightMetrics::pass_attitude() const {
-  return max_err_outside <= 1.0 * kDeg && max_err_window <= 3.0 * kDeg;
+  return max_err_outside <= 1.0 * kDeg && max_err_window <= 3.0 * kDeg;  // false for NaN
 }
 bool FlightMetrics::pass_alpha() const { return max_alpha_maxq <= 5.0 * kDeg; }
 bool FlightMetrics::pass_saturation() const { return max_sat_episode <= 1.0; }
@@ -248,6 +248,10 @@ void Flight::schedule(const AtmosphereState& atm) {
   plant_ = compute_plant_coefficients(y_, atm);
   const double wn = design_wn(cfg_.ctl, plant_);
   gains_ = design_pitch(plant_, wn, cfg_.ctl.zeta, cfg_.gimbal.tau, cfg_.ctl.integral_ratio);
+  if (engine_on_) {  // the gimbal design is in use only while an engine burns
+    m_.p3_min = std::min(m_.p3_min, gains_.p3);
+    if (!(gains_.p3 > 0)) m_.p3_ok = false;
+  }
 }
 
 double Flight::attitude_error_now() const { return attitude_error_angle(y_.q, cmdgen_.command()); }
@@ -259,11 +263,17 @@ void Flight::control(const Diag& /*d*/, double frame_len) {
   if (engine_on_) {
     gp_cmd_ = gains_.kp * e.y + gains_.kd * edot.y + ui_p_;
     gy_cmd_ = gains_.kp * e.z + gains_.kd * edot.z + ui_y_;
-    // integral (u_i' = ki e), conditional integration as anti-windup: hold while the command
-    // is beyond the angle limit in the direction the error pushes
+    // integral (u_i' = ki e) with conditional integration as anti-windup: hold while the actual
+    // angle sits at the stop and both the command and the integral push further outward.
+    // (Rate-limited transients do not hold the integral: they are short and the angle keeps
+    // moving.)
     const double lim = cfg_.gimbal.angle_max;
-    if (!(std::fabs(gp_cmd_) > lim && gp_cmd_ * e.y > 0)) ui_p_ += gains_.ki * e.y * frame_len;
-    if (!(std::fabs(gy_cmd_) > lim && gy_cmd_ * e.z > 0)) ui_y_ += gains_.ki * e.z * frame_len;
+    auto hold = [&](double delta, double cmd, double di) {
+      return std::fabs(delta) >= lim && cmd * delta > 0 && std::fabs(cmd) > std::fabs(delta) && di * delta > 0;
+    };
+    const double dip = gains_.ki * e.y * frame_len, diy = gains_.ki * e.z * frame_len;
+    if (!hold(y_.gp, gp_cmd_, dip)) ui_p_ += dip;
+    if (!hold(y_.gy, gy_cmd_, diy)) ui_y_ += diy;
   } else {
     gp_cmd_ = gy_cmd_ = 0.0;
     ui_p_ = ui_y_ = 0.0;  // reset for the next ignition
@@ -332,20 +342,23 @@ void Flight::record(const Diag& d) {
                   static_cast<float>(err)});
   if (d.q_inf > m_.q_max) m_.q_max = d.q_inf, m_.t_q_max = t;
   if (d.q_inf >= 1000.0) m_.max_alpha_atmos = std::max(m_.max_alpha_atmos, d.alpha);
-  // gimbal saturation episodes (angle or rate), per axis
+  // gimbal saturation (SPEC 9): either axis at the stop or rate-limited; gaps shorter than
+  // 0.1 s are bridged [가정]. Episode length = last saturated frame end - episode start.
   if (engine_on_) {
     const GimbalRate rp = gimbal_rate(y_.gp, gp_cmd_, cfg_.gimbal);
     const GimbalRate ry = gimbal_rate(y_.gy, gy_cmd_, cfg_.gimbal);
-    const bool sp = rp.angle_saturated || rp.rate_saturated, sy = ry.angle_saturated || ry.rate_saturated;
-    sat_run_[0] = sp ? sat_run_[0] + cfg_.control_dt : 0.0;
-    sat_run_[1] = sy ? sat_run_[1] + cfg_.control_dt : 0.0;
-    if (sp || sy) m_.total_sat_time += cfg_.control_dt;
-    for (double r : sat_run_)
-      if (r > m_.max_sat_episode) m_.max_sat_episode = r, m_.t_max_sat_episode = t;
+    const bool sat = rp.angle_saturated || rp.rate_saturated || ry.angle_saturated || ry.rate_saturated;
+    if (sat) {
+      if (sat_ep_start_ < 0 || t - sat_last_ > 0.1 + 0.5 * cfg_.control_dt) sat_ep_start_ = t;
+      sat_last_ = t;
+      m_.total_sat_time += cfg_.control_dt;
+      const double ep = t + cfg_.control_dt - sat_ep_start_;
+      if (ep > m_.max_sat_episode) m_.max_sat_episode = ep, m_.t_max_sat_episode = sat_ep_start_;
+    }
     m_.max_gimbal = std::max({m_.max_gimbal, std::fabs(y_.gp), std::fabs(y_.gy)});
     m_.max_gimbal_rate = std::max({m_.max_gimbal_rate, std::fabs(rp.rate), std::fabs(ry.rate)});
   } else {
-    sat_run_[0] = sat_run_[1] = 0;
+    sat_ep_start_ = -1;  // a new engine starts a new count
   }
   m_.max_coriolis_ratio = std::max(m_.max_coriolis_ratio, d.coriolis_ratio);
   m_.max_added_mass_ratio = std::max(m_.max_added_mass_ratio, d.added_mass_ratio);
@@ -433,9 +446,16 @@ void Flight::step_frame() {
   }
   // command (advanced to the frame start), schedule, control law
   {
-    Vec3 W, Wd;
-    wind(y_.t, y_.r, &W, &Wd);
-    CommandInputs in{y_.t, y_.r, y_.v, y_.v - cross(World::earth_rate(), y_.r) - W, last_.q_inf};
+    // SPEC 6: the guidance does not know the gust. It follows v - w_E x r, and the phase
+    // switches (40 m/s, 1 kPa) use the same velocity. cmd_sees_gust flies the first-result
+    // behaviour (reported variant only).
+    Vec3 v_cmd = y_.v - cross(World::earth_rate(), y_.r);
+    if (cfg_.cmd_sees_gust) {
+      Vec3 W, Wd;
+      wind(y_.t, y_.r, &W, &Wd);
+      v_cmd = v_cmd - W;
+    }
+    CommandInputs in{y_.t, y_.r, y_.v, v_cmd, 0.5 * last_.atm.rho * dot(v_cmd, v_cmd)};
     const double dt_cmd = y_.t - (rec_.empty() ? y_.t : static_cast<double>(last_cmd_t_));
     if (freeze_cmd_) cmdgen_.hold();
     else cmdgen_.update(*world_, in, dt_cmd);
@@ -462,9 +482,20 @@ void Flight::step_frame() {
       const StateDot k4 = derivative(advance(y_, k3, h));
       y_ = advance(y_, combine4(k1, k2, k3, k4), h);
       y_.q = normalized(y_.q);
+      const double lim = cfg_.gimbal.angle_max;  // the stop holds the actual angle
+      y_.gp = clampd(y_.gp, -lim, lim);
+      y_.gy = clampd(y_.gy, -lim, lim);
     }
     for (double& p : y_.prop) p = std::max(0.0, p);
     ++m_.frames;
+    const bool fin = std::isfinite(y_.r.x + y_.r.y + y_.r.z + y_.v.x + y_.v.y + y_.v.z + y_.q.w + y_.q.x +
+                                   y_.q.y + y_.q.z + y_.w.x + y_.w.y + y_.w.z + y_.gp + y_.gy);
+    if (!fin) {
+      m_.finite = false;
+      done_ = true;
+      event("state not finite: flight stopped");
+      return;
+    }
   }
   if (event_due) {
     y_.t = t_event;
@@ -539,6 +570,22 @@ void Flight::run() {
 
 void Flight::finish() {
   m_.t_end = y_.t;
+  {  // all planned events done (SPEC 9)
+    const int n = cfg_.vehicle.n_stages();
+    int seps = 0, igns = 0, reign = 0, end = 0;
+    for (const FlightEvent& e : events_) {
+      if (e.what.find("burnout and separation") != std::string::npos) ++seps;
+      if (e.what.find("stage ") == 0 && e.what.find("ignition") != std::string::npos) ++igns;
+      if (e.what == "last stage re-ignition") ++reign;
+      if (e.what == "end of the restart burn" || e.what == "final shutdown") ++end;
+    }
+    m_.events_ok = seps == n - 1 && igns == n - 1 && end == 1 && (!cfg_.restart_test || reign == 1) &&
+                   m_.finite;
+    const double vals[] = {m_.max_err_outside, m_.max_err_window, m_.max_alpha_maxq, m_.max_sat_episode};
+    for (double v : vals)
+      if (!std::isfinite(v)) m_.finite = false;
+    if (!m_.finite) m_.events_ok = false;
+  }
   std::vector<double> ignitions;
   double t_sep1 = 1e300;
   for (const FlightEvent& e : events_) {

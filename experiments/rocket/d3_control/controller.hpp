@@ -6,7 +6,9 @@
 
 namespace fts::d3 {
 
-// Gimbal actuator: command -> first-order lag (tau) -> rate limit -> angle limit.
+// Gimbal actuator (SPEC 5): delta' = clamp((delta_c - delta)/tau, +-rate_max); the angle limit
+// is a stop on the actual angle (at |delta| = angle_max the outward rate is zero). The
+// command is not clipped first.
 struct GimbalLimits {
   double tau = 0.05;        // [s]
   double rate_max = 1e9;    // [rad/s]
@@ -15,7 +17,7 @@ struct GimbalLimits {
 
 struct GimbalRate {
   double rate = 0;
-  bool angle_saturated = false;  // the command lies beyond the angle limit
+  bool angle_saturated = false;  // the actual angle is at the stop
   bool rate_saturated = false;   // the lag asks for more than the rate limit
 };
 GimbalRate gimbal_rate(double delta, double delta_cmd, const GimbalLimits& g);
