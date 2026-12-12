@@ -249,7 +249,7 @@ std::string time_text(const sim::Timeline& tl, double t) {
   return text("T+ %lld일 %02lld:%02lld:%02lld", s / 86400, s / 3600 % 24, s / 60 % 60, s % 60);
 }
 
-void info_details(PlaybackState& pb, const sim::MissionResult& r, const sim::MissionInputs& in, float reserve_h) {
+void info_details(PlaybackState& pb, const sim::MissionResult& r, const sim::MissionInputs& in) {
   const sim::Timeline& tl = pb.clock.timeline();
   const double t = pb.clock.t();
   if (sim::phase_at(tl, t) == sim::Phase::Ascent) {
@@ -264,8 +264,10 @@ void info_details(PlaybackState& pb, const sim::MissionResult& r, const sim::Mis
     insertion_table(r.insertion, in);
   }
   ImGui::SeparatorText("사건");
-  const float min_h = 4 * ImGui::GetTextLineHeightWithSpacing();
-  event_list(pb, r, std::max(min_h, ImGui::GetContentRegionAvail().y - reserve_h));
+  // 4 table rows and the child's padding; with less room left, the column scrolls instead
+  const ImGuiStyle& style = ImGui::GetStyle();
+  const float min_h = 4 * (ImGui::GetTextLineHeight() + 2 * style.CellPadding.y) + 2 * style.WindowPadding.y;
+  event_list(pb, r, std::max(min_h, ImGui::GetContentRegionAvail().y));
 }
 
 void graph_section(PlaybackState& pb, const sim::MissionResult& r) {

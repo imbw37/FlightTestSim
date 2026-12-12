@@ -3,7 +3,8 @@
 // then the readouts, the insertion table and the event list of ui_panels.cpp) and the control
 // bar at the bottom: ▶/||, the time bar (the ascent stretched over its first 20 %, marks at
 // the stage separations, the payload separation and the reentry), the current phase's speeds,
-// the camera and the ground track.
+// the camera, the ground track and 설정으로 at the right end of the second row (always
+// visible, also when the information column scrolls).
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -115,12 +116,11 @@ void speed_buttons(PlaybackState& pb, sim::Phase phase) {
   }
 }
 
-// The right column. Returns true when 설정으로 was pressed.
-bool info_panel(AppState& app, const ImVec2& pos, const ImVec2& size) {
+// The right column.
+void info_panel(AppState& app, const ImVec2& pos, const ImVec2& size) {
   PlaybackState& pb = app.playback;
   const sim::Timeline& tl = pb.clock.timeline();
   const sim::InsertionSummary& ins = app.result.insertion;
-  bool back = false;
   ImGui::SetNextWindowPos(pos);
   ImGui::SetNextWindowSize(size);
   if (ImGui::Begin("##playback_info", nullptr, kPanelFlags)) {
@@ -136,11 +136,9 @@ bool info_panel(AppState& app, const ImVec2& pos, const ImVec2& size) {
       ImGui::TextUnformatted("궤도 계산을 도중에 취소한 결과입니다.");
       ImGui::PopTextWrapPos();
     }
-    info_details(pb, app.result, app.inputs, ImGui::GetFrameHeightWithSpacing());
-    back = ImGui::Button("설정으로");
+    info_details(pb, app.result, app.inputs);
   }
   ImGui::End();
-  return back;
 }
 
 // The graph section's height in a body of body_h px: a third of it (at least 12 lines, at most
@@ -158,12 +156,15 @@ void graph_window(PlaybackState& pb, const sim::MissionResult& r, const ImVec2& 
   ImGui::End();
 }
 
-void control_bar(PlaybackState& pb, const sim::MissionResult& r, const ImVec2& pos, const ImVec2& size) {
+// The bottom bar. Returns true when 설정으로 was pressed.
+bool control_bar(PlaybackState& pb, const sim::MissionResult& r, const ImVec2& pos, const ImVec2& size) {
+  bool back = false;
   ImGui::SetNextWindowPos(pos);
   ImGui::SetNextWindowSize(size);
   if (ImGui::Begin("##playback_controls", nullptr, kPanelFlags)) {
     const sim::Timeline& tl = pb.clock.timeline();
     const ImGuiStyle& style = ImGui::GetStyle();
+    const float line_right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
     // ▶ at the end starts again from lift-off
     const char* play = pb.clock.paused ? "▶" : "||";  // ASCII: every font has it (U+275A was missing)
     if (ImGui::Button(play, {ImGui::GetFrameHeight() * 1.6f, 0})) {
@@ -190,8 +191,16 @@ void control_bar(PlaybackState& pb, const sim::MissionResult& r, const ImVec2& p
     }
     ImGui::SameLine(0, ImGui::GetFontSize() * 2);
     ImGui::Checkbox("지상 궤적", &pb.view.ground_track);
+
+    // right end of the second row (the time text is on the first): after the checkbox when narrow
+    const char* back_label = "설정으로";
+    const float back_w = ImGui::CalcTextSize(back_label).x + 2 * style.FramePadding.x;
+    ImGui::SameLine(0, ImGui::GetFontSize() * 2);
+    ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), line_right - back_w));
+    back = ImGui::Button(back_label);
   }
   ImGui::End();
+  return back;
 }
 
 }  // namespace
@@ -212,9 +221,9 @@ void draw_playback(AppState& app, float top) {
 
   handle_camera_input(pb.view, view);
   draw_scene(pb.view, pb.scene, app.result, pb.clock.t(), view);
-  const bool back = info_panel(app, {view.w, top}, {width - view.w, body_h});
+  info_panel(app, {view.w, top}, {width - view.w, body_h});
   graph_window(pb, app.result, {0, top + view_h}, {view.w, body_h - view_h});
-  control_bar(pb, app.result, {0, top + body_h}, {width, height - top - body_h});
+  const bool back = control_bar(pb, app.result, {0, top + body_h}, {width, height - top - body_h});
   if (back) back_to_setup(app);  // last: it clears the result and this state
 }
 

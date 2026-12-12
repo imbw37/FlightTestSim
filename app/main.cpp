@@ -74,18 +74,25 @@ float display_scale() {
   return std::clamp(s.y, 1.0f, 3.0f);
 }
 
-// The default size times the display scale, kept within the monitor.
+// The default size times the display scale, kept within the monitor and clear of a taskbar:
+// at most 95 % of its width and 85 % of its height, centred across, and from the top at most
+// 6 % of the height down, so the bottom edge stays at or above 91 % of the monitor height (a
+// Windows 11 taskbar takes 4.4-7.8 % at 100-175 % scaling; the monitor size includes it).
 void fit_window(float scale) {
   const int m = GetCurrentMonitor();
   const int mw = GetMonitorWidth(m), mh = GetMonitorHeight(m);
   if (mw <= 0 || mh <= 0) return;
   const int want_w = static_cast<int>(kWidth * scale), want_h = static_cast<int>(kHeight * scale);
-  const int w = want_w <= mw ? want_w : mw * 95 / 100;
-  const int h = want_h <= mh ? want_h : mh * 90 / 100;
-  if (w == GetScreenWidth() && h == GetScreenHeight()) return;
-  SetWindowSize(w, h);
+  const int w = std::min(want_w, mw * 95 / 100);
+  const int h = std::min(want_h, mh * 85 / 100);
   const Vector2 origin = GetMonitorPosition(m);
-  SetWindowPosition(static_cast<int>(origin.x) + (mw - w) / 2, static_cast<int>(origin.y) + (mh - h) / 2);
+  const int x = static_cast<int>(origin.x) + (mw - w) / 2;
+  const int y = static_cast<int>(origin.y) + std::min((mh - h) / 2, mh * 6 / 100);
+  const Vector2 now = GetWindowPosition();
+  if (w == GetScreenWidth() && h == GetScreenHeight() && x == static_cast<int>(now.x) && y == static_cast<int>(now.y))
+    return;
+  SetWindowSize(w, h);
+  SetWindowPosition(x, y);
 }
 
 // The frame drawn so far as a PNG, written through the path (no narrow file API).

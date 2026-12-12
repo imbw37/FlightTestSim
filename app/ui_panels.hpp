@@ -15,8 +15,9 @@ std::string time_text(const sim::Timeline& tl, double t);
 
 // The readouts of the phase at the playback time (ascent: FlightReadout; orbit: OrbitReadout),
 // the insertion-vs-target table from the separation on, and the event list filling the
-// height left above reserve_h px. Clicking an event seeks the clock to it.
-void info_details(PlaybackState& pb, const sim::MissionResult& r, const sim::MissionInputs& in, float reserve_h);
+// height left (at least 4 rows: below that the column scrolls). Clicking an event seeks the
+// clock to it.
+void info_details(PlaybackState& pb, const sim::MissionResult& r, const sim::MissionInputs& in);
 
 // The graph section: a header row (open/close, the graph set) and, while open, the ascent's
 // altitude, speed and dynamic pressure against flight time, or the orbit's daily mean
