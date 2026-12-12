@@ -34,6 +34,9 @@ struct PlaybackState {
   SceneData scene;
   SceneView view;
   GraphState graphs;
+  // The event list's highlighted row (ui_panels.cpp) when it was last scrolled into view:
+  // -1 none passed yet, -2 not drawn yet (the first frame scrolls too).
+  int event_in_view = -2;
 };
 
 // One mission computation on one std::jthread (physics, NRLMSISE-00 included, runs only there).

@@ -111,21 +111,26 @@ void insertion_table(const sim::InsertionSummary& s, const sim::MissionInputs& i
 
 // Events in time order: passed ones in normal text, the latest of them selected, later ones
 // dimmed. A click seeks there, the path the time bar takes (the speed set follows the phase).
+// The list scrolls the selected row into view on the frame it changes (playback, a seek, a
+// click, the first frame), and leaves the scrolling to the user in between.
 void event_list(PlaybackState& pb, const sim::MissionResult& r, float height) {
   const sim::Timeline& tl = pb.clock.timeline();
   const double now = pb.clock.t();
   const std::vector<sim::MissionEvent>& ev = r.events;
+  int selected = -1;
   ImGui::BeginChild("##events", {0, height}, ImGuiChildFlags_Borders);
   if (ImGui::BeginTable("##event_rows", 2, ImGuiTableFlags_SizingFixedFit)) {
     for (std::size_t i = 0; i < ev.size(); ++i) {
       const bool passed = ev[i].t <= now;
       const bool latest = passed && (i + 1 == ev.size() || ev[i + 1].t > now);
+      if (latest) selected = static_cast<int>(i);
       ImGui::PushID(static_cast<int>(i));
       if (!passed) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
       ImGui::TableNextRow();
       ImGui::TableNextColumn();
       if (ImGui::Selectable(time_text(tl, ev[i].t).c_str(), latest, ImGuiSelectableFlags_SpanAllColumns))
         pb.clock.seek(ev[i].t);
+      if (latest && selected != pb.event_in_view) ImGui::SetScrollHereY(0.5f);  // clamped at the ends
       ImGui::TableNextColumn();
       ImGui::TextUnformatted(ev[i].label_ko.c_str());
       if (!passed) ImGui::PopStyleColor();
@@ -134,6 +139,7 @@ void event_list(PlaybackState& pb, const sim::MissionResult& r, float height) {
     ImGui::EndTable();
   }
   ImGui::EndChild();
+  pb.event_in_view = selected;
 }
 
 // ---- graphs
