@@ -23,6 +23,7 @@ constexpr int kMaxGraphPoints = 2000;  // per line: longer series are thinned ev
 constexpr int kMarkerPoints = 60;      // daily means up to this many also get markers (short runs)
 constexpr ImPlotFlags kPlotFlags = ImPlotFlags_NoLegend | ImPlotFlags_NoMenus | ImPlotFlags_NoBoxSelect;
 constexpr ImPlotSubplotFlags kSubplotFlags = ImPlotSubplotFlags_NoTitle | ImPlotSubplotFlags_LinkAllX;
+constexpr float kPadX = 0.02f, kPadY = 0.08f;  // room around the data, so that its ends stay off the frame
 const ImVec4 kNowLine{1.0f, 0.85f, 0.35f, 0.9f};
 
 std::string text(const char* fmt, ...) IM_FMTARGS(1);
@@ -38,7 +39,8 @@ std::string text(const char* fmt, ...) {
 std::string km_text(double km) {
   if (std::isinf(km) && km > 0) return "∞ (탈출 궤도)";
   if (!std::isfinite(km)) return "—";
-  return text("%.1f km", km);
+  const double shown = std::round(km * 10) / 10;
+  return text("%.1f km", shown == 0 ? 0.0 : shown);  // not "-0.0 km" (ground contact)
 }
 
 std::string deg_text(double deg) { return std::isfinite(deg) ? text("%.2f°", deg) : "—"; }
@@ -64,7 +66,7 @@ void ascent_rows(const sim::MissionResult& r, double t) {
   const sim::FlightReadout f = sim::ascent_readout(r, t);
   if (!begin_rows("##flight", {"##value"})) return;
   row({"비행 시간", text("%.1f s", f.t_flight)});
-  row({"고도", text("%.1f km", f.alt_km)});
+  row({"고도", km_text(f.alt_km)});
   row({"속도(관성)", text("%.0f m/s", f.speed)});
   row({"마하", text("%.2f", f.mach)});
   row({"동압", text("%.1f kPa", f.q_kpa)});
@@ -202,12 +204,15 @@ void orbit_graphs(const sim::MissionResult& r, const sim::Timeline& tl, double n
     double DailyMean::*field;
   };
   const int n = static_cast<int>(daily.size()), step = thin_step(daily.size());
+  // the whole computed period, also when it is shorter than a day or ends inside its last day
+  const double days = std::max((tl.t_end - tl.t_sep) / c::DAY, static_cast<double>(daily.back().day));
   ImPlotSpec spec;
   if (n <= kMarkerPoints) spec.Marker = ImPlotMarker_Circle;
   if (!ImPlot::BeginSubplots("##orbit_graphs", 1, 2, size, kSubplotFlags)) return;
   for (const Graph& g : {Graph{"평균 고도 [km] (일평균)", &DailyMean::mean_alt_km}, Graph{"F10.7 (일평균)", &DailyMean::f107}}) {
     if (!ImPlot::BeginPlot(g.title, {-1, 0}, kPlotFlags)) continue;
-    ImPlot::SetupAxes("분리 후 일수", nullptr, ImPlotAxisFlags_AutoFit, ImPlotAxisFlags_AutoFit);
+    ImPlot::SetupAxes("분리 후 일수", nullptr, ImPlotAxisFlags_None, ImPlotAxisFlags_AutoFit);
+    ImPlot::SetupAxisLimits(ImAxis_X1, -kPadX * days, (1 + kPadX) * days, ImPlotCond_Always);
     DailySeries s{daily.data(), n, step, g.field};
     ImPlot::PlotLineG("##value", daily_point, &s, thin_count(n, step), spec);
     if (sim::phase_at(tl, now) == sim::Phase::Orbit) now_line((now - tl.t_sep) / c::DAY);
@@ -262,8 +267,10 @@ void graph_section(PlaybackState& pb, const sim::MissionResult& r) {
 
   const ImVec2 avail = ImGui::GetContentRegionAvail();
   if (avail.x < 4 * ImGui::GetFontSize() || avail.y < 4 * ImGui::GetFontSize()) return;  // too small to read
+  ImPlot::PushStyleVar(ImPlotStyleVar_FitPadding, ImVec2(kPadX, kPadY));
   if (g.shown == sim::Phase::Ascent) ascent_graphs(r, tl, now, avail);
   else orbit_graphs(r, tl, now, avail);
+  ImPlot::PopStyleVar();
 }
 
 }  // namespace fts::app
