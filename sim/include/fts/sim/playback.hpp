@@ -77,6 +77,8 @@ std::vector<TimeMark> time_marks(const MissionResult& r);
 std::size_t find_index(const std::vector<double>& times, double t);
 std::size_t find_index(const std::vector<Snapshot>& snapshots, double t);
 std::size_t find_index(const std::vector<AscentSample>& samples, double t);
+// The same over the daily means: the last one whose DailyMean::day is <= day.
+std::size_t find_index(const std::vector<DailyMean>& daily, int day);
 
 // The vehicle between the 10 Hz ascent samples: position and velocity from the cubic Hermite
 // curve through r, v of the two neighbouring samples, the attitude normalised-linearly

@@ -125,6 +125,10 @@ std::size_t find_index(const std::vector<AscentSample>& samples, double t) {
   return index_at(samples, t, [](const AscentSample& a) { return a.t; });
 }
 
+std::size_t find_index(const std::vector<DailyMean>& daily, int day) {
+  return index_at(daily, static_cast<double>(day), [](const DailyMean& d) { return static_cast<double>(d.day); });
+}
+
 AscentPose ascent_pose_at(const std::vector<AscentSample>& samples, double t) {
   if (samples.empty()) return {};
   const std::size_t i = find_index(samples, t);
