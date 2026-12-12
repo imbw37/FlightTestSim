@@ -18,9 +18,12 @@
 
 설치는 필요 없습니다. 지우려면 폴더를 지우면 됩니다.
 
-창이 뜨지 않고 바로 꺼지면 그래픽 드라이버가 OpenGL 3.3을 지원하지 않는 환경(원격 데스크톱,
-일부 가상 머신 등)일 수 있습니다. 그래픽 드라이버를 최신으로 바꾸거나 컴퓨터 앞에서 직접
-실행해 보십시오.
+이 Windows판은 자동 빌드(CI)에서 빌드하고 시험(계산 단위 시험, 필요한 DLL 확인)했지만, 화면이
+있는 실제 Windows PC에서 실행해 본 적은 아직 없습니다. 처음 실행하는 것이 첫 실제 확인입니다.
+
+"창을 열 수 없습니다" 알림이 뜨거나 창이 뜨지 않고 바로 꺼지면 그래픽 드라이버가 OpenGL 3.3을
+지원하지 않는 환경(원격 데스크톱, 일부 가상 머신 등)일 수 있습니다. 그래픽 드라이버를 최신으로
+바꾸거나 컴퓨터 앞에서 직접 실행해 보십시오.
 
 폴더 구성
   FlightTestSim.exe                     프로그램
@@ -35,8 +38,8 @@
 
 1) 설정 화면
    예시 로켓(A 소형 2단, B 중형 3단)과 탑재 질량, 발사장 위치·날짜·시각, 목표 궤도(원궤도 또는
-   타원, 경사각), 위성의 항력·복사압 값, 태양 활동, 궤도 계산 기간(1일~재진입까지 최대 20년)을
-   정하고 "계산 시작"을 누릅니다. 기본값은 예시 로켓 A, 탑재 300 kg, 원궤도 500 km, 경사각
+   타원, 경사각), 위성의 항력·복사압 값, 태양 활동, 궤도 계산 기간(1년·5년·10년·재진입까지(최대
+   20년) 중 선택)을 정하고 "계산 시작"을 누릅니다. 기본값은 예시 로켓 A, 탑재 300 kg, 원궤도 500 km, 경사각
    51.6°, 기간 1년입니다.
 2) 계산 진행 화면
    로켓 상승 계산(6자유도)과 위성 궤도 계산의 진행 정도, 지난 시간, 남은 시간(최대)을
@@ -92,6 +95,10 @@
 - rlImGui (zlib 사용 허가) — Copyright (c) 2020-2021 Jeffery Myers
 - Dear ImGui 1.91.9 (MIT 사용 허가) — Copyright (c) 2014-2025 Omar Cornut
 - ImPlot (MIT 사용 허가) — Copyright (c) 2020 Evan Pezent
+- raylib과 Dear ImGui 안에 함께 들어 있는 코드: raylib에는 stb_image·stb_truetype·
+  stb_rect_pack 등 stb 계열, miniaudio, dr_wav·dr_mp3·dr_flac, cgltf, par_shapes, glad 등이,
+  Dear ImGui에는 imstb_truetype·imstb_rectpack·imstb_textedit(stb 계열)가 들어 있습니다. 대부분
+  퍼블릭 도메인이나 MIT 계열 사용 허가이며, 각 사용 허가는 해당 소스 파일 머리말에 있습니다.
 - Noto Sans KR (SIL Open Font License 1.1) — Copyright 2014-2021 Adobe
   (http://www.adobe.com/), with Reserved Font Name 'Source'. 사용 허가 전문은
   글꼴과 함께 data\fonts\OFL.txt에 있습니다(https://openfontlicense.org).

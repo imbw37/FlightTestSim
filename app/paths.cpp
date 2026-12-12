@@ -1,5 +1,6 @@
 #include "paths.hpp"
 
+#include <cstdio>
 #include <string>
 #include <system_error>
 
@@ -33,6 +34,17 @@ std::filesystem::path executable_dir() {
   std::error_code ec;
   const std::filesystem::path exe = std::filesystem::read_symlink("/proc/self/exe", ec);
   return ec ? std::filesystem::path{} : exe.parent_path();
+#endif
+}
+
+void report_fatal(const std::string& text) {
+#ifdef _WIN32
+  const int n = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+  std::wstring wide(static_cast<size_t>(n > 0 ? n : 0), L'\0');
+  if (n > 0) MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), wide.data(), n);
+  MessageBoxW(nullptr, wide.c_str(), L"FlightTestSim", MB_OK | MB_ICONERROR);
+#else
+  std::fprintf(stderr, "FlightTestSim: %s\n", text.c_str());
 #endif
 }
 

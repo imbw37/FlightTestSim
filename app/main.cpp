@@ -216,7 +216,8 @@ class AutoDemo {
 int main(int argc, char** argv) {
   const std::optional<Options> opt = parse_args(argc, argv);
   if (!opt) {
-    std::fprintf(stderr, "usage: FlightTestSim [--auto-demo <out_dir>] [--rocket A|B] [--days N (0 < N <= 7305)]\n");
+    report_fatal("명령줄 인자가 잘못되었습니다.\n"
+                 "usage: FlightTestSim [--auto-demo <out_dir>] [--rocket A|B] [--days N (0 < N <= 7305)]");
     return 2;
   }
 
@@ -240,7 +241,10 @@ int main(int argc, char** argv) {
   SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT | FLAG_WINDOW_ALWAYS_RUN);
   InitWindow(kWidth, kHeight, kTitle);
   if (!IsWindowReady()) {
-    std::fprintf(stderr, "FlightTestSim: cannot open a window\n");
+    // Seen only when raylib returns: with no display or no OpenGL driver at all, raylib 5.5
+    // crashes inside InitWindow (rlglInit through null GL pointers) before this check.
+    report_fatal("창을 열 수 없습니다. 그래픽 드라이버가 OpenGL 3.3을 지원하는지 확인하십시오.\n"
+                 "(원격 데스크톱이나 일부 가상 머신에서는 실행되지 않을 수 있습니다.)");
     return 1;
   }
   SetExitKey(KEY_NULL);  // Esc must not close the program while typing
