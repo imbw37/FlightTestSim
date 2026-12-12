@@ -271,6 +271,7 @@ int main(int argc, char** argv) {
   ImGui::StyleColorsDark();
   ImGui::GetStyle().ScaleAllSizes(scale);
   app.font_name = load_fonts(app.data_dir, std::round(kFontPx * scale));
+  if (demo) std::fprintf(stderr, "FlightTestSim --auto-demo: font: %s\n", app.font_name.c_str());
   rlImGuiEndInitImGui();
   ImPlot::CreateContext();
 

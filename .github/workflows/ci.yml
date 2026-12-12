@@ -170,6 +170,8 @@ jobs:
           $got = (Get-Item "$pkg\data\gravity\EGM2008_120.gfc").Length
           if ($got -ne $want) { throw "EGM2008_120.gfc is $got bytes, the repository has $want" }
           if (Test-Path "$pkg\data\fonts\NotoSansKR-Regular.otf") { "font: packaged" } else { "font: not packaged (Malgun Gothic fallback)" }
+          # The Mesa DLLs of the CI-only run below must never reach the user's package.
+          if (Get-ChildItem dist -Recurse -Include opengl32.dll, libgallium_wgl.dll) { throw "a Mesa DLL is in the package" }
       - uses: actions/upload-artifact@v4
         with:
           # Downloaded as FlightTestSim-demo-windows.zip with the folder FlightTestSim-demo/ inside.
@@ -190,8 +192,63 @@ jobs:
           elseif ($code -eq 3) { Write-Host "auto-demo exit code 3: clean refusal, the runner has no OpenGL 3.3" }
           else { throw ("auto-demo exit code {0} (0x{0:X8}): neither screenshots nor a clean refusal" -f $code) }
           exit 0
+      - name: Run the packaged exe under Mesa software OpenGL, from a Hangul folder (CI only)
+        # The runner has no OpenGL driver, so the exe runs with Mesa's llvmpipe (mesa-dist-win,
+        # pinned tag and SHA256 of the 7z, seen 2026-12-12). For this Mesa version the per-app
+        # deployment of desktop OpenGL needs exactly opengl32.dll and libgallium_wgl.dll (no
+        # libglapi.dll; checked with perappdeploy.cmd and the DLL imports). They go next to the
+        # exe in a COPY of the package under "mesa-run\시연 폴더" (Hangul and a space), never into
+        # dist\: this step stays after the package upload. A failed download or SHA256 check
+        # skips the run; once Mesa is in place, any failed check below fails the job.
+        timeout-minutes: 20
+        run: |
+          $tag = "25.2.7"
+          $sha256 = "476317BD7F0BA692965E26A449DC0B54EE6AB475297F0D644BFD1F795DB2887D"
+          try {
+            Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$tag/mesa3d-$tag-release-msvc.7z" -OutFile mesa.7z
+            $got = (Get-FileHash mesa.7z -Algorithm SHA256).Hash
+            Write-Host "mesa.7z SHA256 $got"
+            if ($got -ne $sha256) { throw "SHA256 mismatch" }
+            & "$env:ProgramFiles\7-Zip\7z.exe" e -y -omesa mesa.7z x64/opengl32.dll x64/libgallium_wgl.dll | Out-Null
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path mesa\libgallium_wgl.dll)) { throw "7z extraction failed" }
+          } catch {
+            Write-Warning "Mesa $tag not available, the run is skipped: $_"
+            exit 0
+          }
+          $run = New-Item -ItemType Directory -Force "mesa-run\시연 폴더"
+          Copy-Item -Recurse dist\FlightTestSim-demo $run.FullName
+          $app = Join-Path $run.FullName "FlightTestSim-demo"
+          Copy-Item mesa\opengl32.dll, mesa\libgallium_wgl.dll $app
+          $exe = Join-Path $app "FlightTestSim.exe"
+          Write-Host "exe: $exe"
+          Get-ChildItem $app -Name
+          # ASCII output folder (narrow argv); working directory without a data folder, so the
+          # data must be found next to the exe under the Hangul path.
+          $out = Join-Path (Get-Location).Path "mesa-shots"
+          $p = Start-Process $exe -ArgumentList "--auto-demo", $out, "--days", "1" -WorkingDirectory $env:RUNNER_TEMP `
+            -Wait -PassThru -RedirectStandardOutput mesa-out.txt -RedirectStandardError mesa-err.txt
+          Get-Content mesa-out.txt, mesa-err.txt
+          $code = $p.ExitCode
+          Write-Host ("Mesa auto-demo exit code {0} (0x{0:X8})" -f $code)
+          $font = Select-String -Path mesa-err.txt -Pattern "--auto-demo: font: " -SimpleMatch | Select-Object -First 1
+          Write-Host "font line: $(if ($font) { $font.Line } else { '(none)' })"
+          $fail = @()
+          if ($code -ne 0) { $fail += "exit code $code" }
+          # A blank 1600x900 frame compresses to a few kB; the real screens are 78-245 kB on Linux.
+          foreach ($n in "01_setup", "02_progress", "03_ascent", "04_orbit") {
+            $f = Join-Path $out "$n.png"
+            if (-not (Test-Path $f)) { $fail += "$n.png missing"; continue }
+            $len = (Get-Item $f).Length
+            Write-Host ("{0}.png {1} bytes SHA256 {2}" -f $n, $len, (Get-FileHash $f).Hash)
+            if ($len -lt 20000) { $fail += "$n.png is only $len bytes" }
+          }
+          if ((Test-Path "$app\data\fonts\NotoSansKR-Regular.otf") -and -not ($font -and $font.Line -match "Noto Sans KR")) {
+            $fail += "the packaged Noto Sans KR was not loaded"
+          }
+          if ($fail) { throw ("Mesa run failed: " + ($fail -join "; ")) }
+          Write-Host "Mesa run passed"
       - uses: actions/upload-artifact@v4
         with:
           name: demo-screenshots-windows
-          path: win-shots/
+          path: mesa-shots/
           if-no-files-found: ignore
