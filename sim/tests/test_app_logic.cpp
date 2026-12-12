@@ -251,5 +251,6 @@ TEST_CASE("inclination message shows the same range") {
   MissionInputs in;
   in.site_lat_deg = 35.04;
   in.incl_deg = 35.0;
-  CHECK(check_mission_inputs(in).find("갈 수 있는 범위: 35.1° ~ 144.9°") != std::string::npos);
+  // the values as entered (the fields show "%g"), the range as on the setup screen
+  CHECK(check_mission_inputs(in) == "경사각 35°는 위도 35.04°에서 갈 수 없습니다 (갈 수 있는 범위: 35.1° ~ 144.9°).");
 }
