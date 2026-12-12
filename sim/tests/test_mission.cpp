@@ -50,7 +50,7 @@ void check_default_mission(const MissionInputs& in, const MissionResult& r, cons
   }
   CHECK(r.ascent.front().t == 0.0);
   CHECK(r.ascent.back().t == doctest::Approx(ins.sep_time));
-  CHECK(r.ascent.size() == doctest::Approx(ins.sep_time * 10).epsilon(0.01));
+  CHECK(static_cast<double>(r.ascent.size()) == doctest::Approx(ins.sep_time * 10).epsilon(0.01));
   CHECK(r.ascent.front().stage == 0);
   CHECK(r.ascent.back().stage == (in.rocket == RocketId::A ? 1 : 2));
   CHECK(r.ascent.front().prop_kg > 1000);
