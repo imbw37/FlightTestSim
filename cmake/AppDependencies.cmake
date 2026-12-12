@@ -22,6 +22,11 @@ FetchContent_Declare(implot
 # raylib: the library only (desktop GLFW, OpenGL 3.3).
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
+# Static MSVC runtime (top-level CMakeLists.txt) also for raylib and its GLFW: raylib's
+# cmake_minimum_required(3.5) leaves CMP0091 unset, which would ignore
+# CMAKE_MSVC_RUNTIME_LIBRARY; GLFW picks the DLL runtime unless told otherwise.
+set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
+set(USE_MSVC_RUNTIME_LIBRARY_DLL OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(raylib)
 # raylib.h and rlgl.h as system headers for our targets (no warnings from them under /W4).
 get_target_property(_fts_raylib_includes raylib INTERFACE_INCLUDE_DIRECTORIES)

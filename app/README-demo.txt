@@ -1,0 +1,133 @@
+﻿FlightTestSim 시연판 (Windows)
+==============================
+
+지구에서 예시 로켓을 발사해 위성을 궤도에 넣고, 그 위성의 궤도를 계산해 3D로 다시 보여 주는
+시연용 프로그램입니다.
+
+
+1. 실행 방법
+------------
+
+1) 내려받은 FlightTestSim-demo-windows.zip의 압축을 풉니다(마우스 오른쪽 단추 → 모두 압축 풀기).
+   압축 파일 안에서 바로 실행하지 말고, 꼭 압축을 푼 다음 실행하십시오.
+2) 압축을 푼 FlightTestSim-demo 폴더의 FlightTestSim.exe를 두 번 누릅니다.
+   폴더 이름과 위치는 한글이 들어가도 괜찮습니다. 다만 data 폴더는 FlightTestSim.exe 옆에
+   그대로 두어야 합니다.
+3) 서명하지 않은 프로그램이라 "Windows의 PC 보호" (SmartScreen) 창이 뜰 수 있습니다.
+   "추가 정보"를 누른 뒤 "실행"을 누르면 시작됩니다.
+
+설치는 필요 없습니다. 지우려면 폴더를 지우면 됩니다.
+
+폴더 구성
+  FlightTestSim.exe                     프로그램
+  data\gravity\EGM2008_120.gfc          지구 중력 계수
+  data\fonts\NotoSansKR-Regular.otf     화면 글꼴(없으면 Windows의 맑은 고딕을 씀)
+  README-demo.txt                       이 안내
+
+
+2. 화면 3개
+-----------
+
+1) 설정 화면
+   예시 로켓(A 소형 2단, B 중형 3단)과 탑재 질량, 발사장 위치·날짜·시각, 목표 궤도(원궤도 또는
+   타원, 경사각), 위성의 항력·복사압 값, 태양 활동, 궤도 계산 기간(1일~재진입까지 최대 20년)을
+   정하고 "계산 시작"을 누릅니다. 기본값은 예시 로켓 A, 탑재 300 kg, 원궤도 500 km, 경사각
+   51.6°, 기간 1년입니다.
+2) 계산 진행 화면
+   로켓 상승 계산(6자유도)과 위성 궤도 계산의 진행 정도, 지난 시간, 남은 시간(최대)을
+   보여 줍니다. "취소"로 멈출 수 있고, 궤도 계산 도중에 멈추면 그때까지의 결과로 재생할 수
+   있습니다.
+3) 재생 화면
+   계산 결과를 3D로 재생합니다. 카메라(로켓 따라가기, 발사장, 지구 전체), 배속, 지상 궤적을
+   고를 수 있고, 오른쪽 칸에 비행·궤도 값과 사건 목록, 아래쪽에 그래프가 있습니다.
+
+화면 오른쪽 위의 "정보" 단추를 누르면 잠정 제어 값 표와 고지를 볼 수 있습니다.
+
+
+3. 걸리는 시간
+--------------
+
+기본값(예시 로켓 A, 원궤도 500 km, 기간 1년)으로 개발용 컴퓨터(2.3 GHz 서버 CPU)에서 잰 시간:
+  - 로켓 상승 계산: 약 26초
+  - 위성 궤도 계산(1년): 약 37초
+궤도 계산 시간은 기간에 거의 비례해 늘어납니다(10년이면 몇 분). 갈 수 있는 범위의 위쪽 끝에
+가까운 목표(예: 가벼운 탑재로 아주 높은 원궤도)는 상승 계산만 약 3분 걸립니다. 계산하는 동안에도
+창은 멈추지 않으며, 언제든 "취소"할 수 있습니다.
+
+
+4. 시연판의 한계
+----------------
+
+- 유도는 임시 규칙입니다. 마지막 단의 유도는 시연용 임시 규칙이며, 정밀 유도(D4)로 바꿀
+  예정입니다.
+- 자세 제어 값은 잠정 값입니다. 결과를 검증된 값으로 쓰지 마십시오.
+- 목표 범위가 제한됩니다. 로켓·탑재 질량마다 갈 수 있는 목표 고도의 범위를 미리 재어 두었고,
+  그 밖의 목표는 "갈 수 없음(추정)"으로 표시되어 시작할 수 없습니다. 예를 들어 예시 로켓 A는
+  타원 목표에 갈 수 없습니다. 이 범위는 북위 35°, 경사각 51.6°에서 잰 값이라 다른 발사장이나
+  경사각에서는 어림값입니다.
+- 고도의 기준이 두 가지입니다. 목표·투입·근지점·원지점 고도는 적도 반지름 6,378.137 km를
+  기준으로 잰 값이고, 평균 고도는 지표(타원체) 위의 높이입니다. 경사각 51.6°에서는 평균 고도가
+  평균 약 6.6 km 더 크게 나오고, 순간 궤도 요소는 지구가 납작한 탓에 한 바퀴 도는 동안 몇 km씩
+  오르내립니다. 그래서 목표 500 km인데 평균 고도가 약 510 km로 보이는 것은 오류가 아닙니다.
+
+
+5. 고지
+-------
+
+미국 정부가 작성한 자료(NRLMSISE-00)가 포함되어 있으며, 이 자료는 저작권 보호 대상이 아님
+이 프로그램은 미국 해군연구소(NRL)의 보증을 받거나 NRL과 관련된 것이 아닙니다.
+
+
+6. 함께 쓴 소프트웨어와 자료의 사용 허가
+-----------------------------------------
+
+- raylib 5.5 (zlib 사용 허가) — Copyright (c) 2013-2024 Ramon Santamaria (@raysan5)
+  raylib에 들어 있는 GLFW 3.4 (zlib 사용 허가) — Copyright (c) 2002-2006 Marcus Geelnard,
+  Copyright (c) 2006-2019 Camilla Löwy
+- rlImGui (zlib 사용 허가) — Copyright (c) 2020-2021 Jeffery Myers
+- Dear ImGui 1.91.9 (MIT 사용 허가) — Copyright (c) 2014-2025 Omar Cornut
+- ImPlot (MIT 사용 허가) — Copyright (c) 2020 Evan Pezent
+- Noto Sans KR (SIL Open Font License 1.1) — Copyright 2014-2021 Adobe
+  (http://www.adobe.com/), with Reserved Font Name 'Source'. 사용 허가 전문은
+  https://openfontlicense.org 에 있고, 글꼴 파일 안에도 들어 있습니다.
+- EGM2008 중력 계수 120차: 미국 국가지리정보국(NGA)의 EGM2008 모델입니다. brahe 1.10.0
+  (MIT 사용 허가)에 들어 있는 파일을 꺼낸 것이며, ICGEM에 공개된 EGM2008 계수와 모두 같음을
+  확인했습니다.
+
+MIT 사용 허가 (Dear ImGui, ImPlot에 적용)
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+zlib 사용 허가 (raylib, GLFW, rlImGui에 적용)
+
+  This software is provided 'as-is', without any express or implied
+  warranty. In no event will the authors be held liable for any damages
+  arising from the use of this software.
+
+  Permission is granted to anyone to use this software for any purpose,
+  including commercial applications, and to alter it and redistribute it
+  freely, subject to the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you must not
+     claim that you wrote the original software. If you use this software
+     in a product, an acknowledgment in the product documentation would be
+     appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and must not be
+     misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source distribution.

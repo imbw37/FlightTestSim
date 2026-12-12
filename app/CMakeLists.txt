@@ -34,6 +34,9 @@ target_include_directories(FlightTestSim PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/gen
 target_link_libraries(FlightTestSim PRIVATE fts_sim fts_rlimgui fts_implot fts_imgui raylib)
 if(MSVC)
   target_compile_options(FlightTestSim PRIVATE /W4 /utf-8)
+  # A windowed program (no console window next to it); the entry point stays main(argc, argv).
+  set_target_properties(FlightTestSim PROPERTIES WIN32_EXECUTABLE ON)
+  target_link_options(FlightTestSim PRIVATE /ENTRY:mainCRTStartup)
 else()
   target_compile_options(FlightTestSim PRIVATE -Wall -Wextra)
 endif()

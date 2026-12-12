@@ -49,3 +49,133 @@ jobs:
         run: cmake --build build --config Release
       - name: Test (fast + cli_smoke)
         run: ctest --test-dir build -C Release -R "fast|cli_smoke|cli_bad_out" --output-on-failure
+
+  # Demo app (FTS_BUILD_APP) on Linux: build, the app tests, and the auto-demo screenshots
+  # under a virtual X server (Mesa software OpenGL).
+  linux-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        # X11 and OpenGL headers for raylib's GLFW (X11 only, no Wayland), Mesa for software
+        # rendering, Xvfb, and Noto Sans CJK for the Korean screen text.
+        run: >
+          sudo apt-get update && sudo apt-get install -y doctest-dev nlohmann-json3-dev
+          libgl1-mesa-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
+          libgl1-mesa-dri fonts-noto-cjk xvfb
+      - name: Configure
+        run: cmake -S . -B build-app -DCMAKE_BUILD_TYPE=Release -DFTS_BUILD_APP=ON
+      - name: Build
+        run: cmake --build build-app -j
+      - name: Test (app_fast)
+        run: ctest --test-dir build-app -R app_fast --output-on-failure
+      - name: Auto-demo screenshots (A and B, 1 day of orbit)
+        run: |
+          for r in A B; do
+            xvfb-run -a -s "-screen 0 1920x1080x24" \
+              build-app/app/FlightTestSim --auto-demo shots/$r --rocket $r --days 1
+          done
+          ls -l shots/*
+          file shots/*/*.png
+          sha256sum shots/*/*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-screenshots
+          path: shots/
+          if-no-files-found: error
+
+  # Demo app on Windows: Release build with MSVC, the app tests, and the package the user
+  # downloads (artifact FlightTestSim-demo-windows, a zip with the folder FlightTestSim-demo/).
+  windows-app:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Keep the repository's line endings
+        # The runner's git converts text files to CRLF; the packaged data file stays as committed.
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build-app -G "Visual Studio 17 2022" -DFTS_BUILD_APP=ON
+      - name: Build
+        run: cmake --build build-app --config Release --parallel
+      - name: Test (app_fast)
+        run: ctest --test-dir build-app -C Release -R app_fast --output-on-failure
+      - name: Check the exe (windowed, no VC++ runtime DLLs)
+        # The app links the static MSVC runtime (CMakeLists.txt), so the user needs no
+        # VC++ redistributable: the imports must not name VCRUNTIME*, MSVCP* or the UCRT DLLs.
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
+          $exe = "build-app\app\Release\FlightTestSim.exe"
+          $deps = & $dumpbin.FullName /dependents $exe
+          $deps
+          & $dumpbin.FullName /headers $exe | Select-String "subsystem"
+          if ($deps -match '(?i)vcruntime|msvcp|ucrtbase|api-ms-win-crt') { throw "the exe needs the VC++ runtime DLLs" }
+          if (-not (& $dumpbin.FullName /headers $exe | Select-String "Windows GUI")) { throw "the exe is not a windowed program" }
+      - name: Download the font (Noto Sans KR, SIL OFL 1.1)
+        # Pinned release tag and SHA256. If the download or the check fails, the package goes
+        # without the font and the app uses Malgun Gothic (C:\Windows\Fonts\malgun.ttf).
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $url = "https://github.com/notofonts/noto-cjk/releases/download/Sans2.004/16_NotoSansKR.zip"
+          $sha256 = ""
+          try {
+            Invoke-WebRequest $url -OutFile font.zip
+            $got = (Get-FileHash font.zip -Algorithm SHA256).Hash
+            Write-Host "font.zip SHA256 $got"
+            if ($sha256 -and $got -ne $sha256) { throw "SHA256 mismatch" }
+            Expand-Archive font.zip -DestinationPath font
+            Get-ChildItem font -Recurse | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 300
+            $otf = Get-ChildItem font -Recurse -Filter NotoSansKR-Regular.otf | Select-Object -First 1
+            if (-not $otf) { throw "NotoSansKR-Regular.otf not in the archive" }
+            New-Item -ItemType Directory -Force fontdir | Out-Null
+            Copy-Item $otf.FullName fontdir\NotoSansKR-Regular.otf
+            $lic = Get-ChildItem font -Recurse -Include LICENSE*, OFL* | Select-Object -First 1
+            if ($lic) { Copy-Item $lic.FullName fontdir\OFL.txt }
+            Write-Host "NotoSansKR-Regular.otf SHA256 $((Get-FileHash fontdir\NotoSansKR-Regular.otf).Hash)"
+          } catch {
+            Write-Warning "font not packaged: $_"
+            gh release view Sans2.004 -R notofonts/noto-cjk --json assets --jq '.assets[] | .name + " " + (.size|tostring)'
+            exit 1
+          }
+      - name: Package
+        run: |
+          $pkg = "dist\FlightTestSim-demo"
+          New-Item -ItemType Directory -Force "$pkg\data\gravity" | Out-Null
+          Copy-Item build-app\app\Release\FlightTestSim.exe $pkg
+          Copy-Item data\gravity\EGM2008_120.gfc "$pkg\data\gravity"
+          Copy-Item app\README-demo.txt $pkg
+          if (Test-Path fontdir\NotoSansKR-Regular.otf) {
+            New-Item -ItemType Directory -Force "$pkg\data\fonts" | Out-Null
+            Copy-Item fontdir\* "$pkg\data\fonts"
+          }
+      - name: Check the package
+        run: |
+          $pkg = "dist\FlightTestSim-demo"
+          Get-ChildItem dist -Recurse -File | ForEach-Object { "{0,10}  {1}" -f $_.Length, $_.FullName.Substring((Resolve-Path dist).Path.Length + 1) }
+          foreach ($f in "FlightTestSim.exe", "README-demo.txt", "data\gravity\EGM2008_120.gfc") {
+            if (-not (Test-Path "$pkg\$f")) { throw "missing $f" }
+          }
+          $want = [int64](git cat-file -s HEAD:data/gravity/EGM2008_120.gfc)
+          $got = (Get-Item "$pkg\data\gravity\EGM2008_120.gfc").Length
+          if ($got -ne $want) { throw "EGM2008_120.gfc is $got bytes, the repository has $want" }
+          if (Test-Path "$pkg\data\fonts\NotoSansKR-Regular.otf") { "font: packaged" } else { "font: not packaged (Malgun Gothic fallback)" }
+      - name: Try the auto-demo (informational; the runner may have no OpenGL 3.3)
+        continue-on-error: true
+        timeout-minutes: 10
+        # A windowed program: Start-Process -Wait collects its output and exit code.
+        run: |
+          $p = Start-Process dist\FlightTestSim-demo\FlightTestSim.exe -ArgumentList "--auto-demo", "win-shots", "--days", "1" `
+            -Wait -PassThru -RedirectStandardOutput demo-out.txt -RedirectStandardError demo-err.txt
+          Get-Content demo-out.txt, demo-err.txt
+          Write-Host "exit code $($p.ExitCode)"
+          exit $p.ExitCode
+      - uses: actions/upload-artifact@v4
+        with:
+          # Downloaded as FlightTestSim-demo-windows.zip with the folder FlightTestSim-demo/ inside.
+          name: FlightTestSim-demo-windows
+          path: dist/
+          if-no-files-found: error

@@ -20,6 +20,29 @@
 실행: `./build/tools/fts_orbit tests/data/scenario_1day.json --out out` (`--data <폴더>` 로 데이터 폴더 지정, 기본은 실행 파일 옆 `data/`).
 결과는 출력 폴더의 `daily.csv`, `snapshots.csv`, `summary.txt` 에 저장됩니다.
 
+## 시연판 받기와 실행 (Windows)
+
+시연판(로켓 발사부터 위성 궤도까지 계산하고 3D로 재생하는 창 프로그램)은 GitHub Actions가 자동으로 빌드합니다. 내려받으려면 GitHub에 로그인해야 합니다.
+
+1. 저장소의 **Actions** 탭에서 `CI` 작업 흐름의 최신 실행을 엽니다. 병합 전에는 브랜치 `claude/demo-prototype`의 실행을 고릅니다.
+2. 실행 화면 아래 **Artifacts**에서 `FlightTestSim-demo-windows`를 내려받습니다(`FlightTestSim-demo-windows.zip`).
+3. 압축을 풉니다. `FlightTestSim-demo` 폴더에 `FlightTestSim.exe`, `data/`, `README-demo.txt`가 있습니다.
+4. `FlightTestSim.exe`를 실행합니다. 서명하지 않은 프로그램이라 SmartScreen 경고가 뜨면 "추가 정보" → "실행"을 누릅니다. 설치나 VC++ 런타임은 필요 없습니다.
+
+화면은 세 가지입니다.
+
+- 설정: 예시 로켓(A 소형 2단, B 중형 3단)과 탑재 질량, 발사장·날짜·시각, 목표 궤도(원궤도·타원, 경사각), 위성 값, 계산 기간을 정하고 "계산 시작"을 누릅니다.
+- 계산 진행: 상승 계산(6DOF)과 궤도 계산의 진행, 남은 시간(최대)을 보여 주고 취소할 수 있습니다. 기본값(A, 500 km, 1년)은 개발용 컴퓨터에서 상승 약 26초, 궤도 약 37초 걸렸습니다.
+- 재생: 결과를 3D로 재생합니다(카메라 3종, 배속, 지상 궤적, 비행·궤도 값, 사건 목록, 그래프).
+
+시연판의 한계는 다음과 같습니다.
+
+- 마지막 단의 유도는 시연용 임시 규칙이고(정밀 유도는 D4), 자세 제어 값은 잠정 값입니다. 결과를 검증된 값으로 쓰지 않습니다.
+- 목표 범위가 제한됩니다. 로켓·탑재마다 미리 잰 범위 밖의 목표는 "갈 수 없음(추정)"으로 표시되어 시작할 수 없습니다(예: A는 타원 목표 불가). 범위는 북위 35°, 경사각 51.6°에서 잰 값입니다.
+- 목표·투입·근지점·원지점 고도는 적도 반지름 6,378.137 km 기준이고, 평균 고도는 지표(타원체) 기준입니다. 경사각 51.6°에서는 평균 고도가 평균 약 6.6 km 크고, 순간 궤도 요소는 지구 편평 때문에 한 바퀴 동안 몇 km씩 오르내리므로, 목표 500 km에 평균 고도 약 510 km는 정상입니다.
+
+자세한 실행 안내와 사용 허가 고지는 꾸러미 안의 `README-demo.txt`([app/README-demo.txt](app/README-demo.txt))에 있습니다. Linux에서는 `cmake -S . -B build-app -DFTS_BUILD_APP=ON && cmake --build build-app -j` 로 빌드하고 `./build-app/app/FlightTestSim` 으로 실행합니다(`--auto-demo <폴더> [--rocket A|B] [--days N]`: 정해진 입력으로 계산하고 화면 4장을 PNG로 저장한 뒤 끝남).
+
 ## 폴더
 
 | 폴더 | 내용 |
