@@ -11,7 +11,7 @@
 확인한 것 (커밋 1cb2bbd):
 
 - 자동 빌드의 네 작업(linux, windows, linux-app, windows-app)이 모두 성공했다.
-- Linux에서 경고 없이 빌드되고, 빠른 시험(`app_fast`)이 통과한다.
+- Linux에서 경고 없이 빌드되고, 느린 시험을 포함한 전체 시험 6종이 통과한다(약 26분).
 - Windows 실행 파일을 빌드 서버에서 소프트웨어 OpenGL(Mesa 25.2.7)로 실행했다. 한글과 공백이
   들어간 폴더에서 정상 종료했고, 화면 5장을 저장했고, 포함된 Noto Sans KR 글꼴을 읽었다.
 - OpenGL 3.3을 쓸 수 없으면 죽지 않고 종료 코드 3으로 끝난다(Linux와 Windows 빌드 서버 모두).
