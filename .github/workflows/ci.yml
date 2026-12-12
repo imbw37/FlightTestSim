@@ -250,9 +250,20 @@ jobs:
             Get-WinEvent -FilterHashtable @{ LogName = "Application"; StartTime = (Get-Date).AddMinutes(-20) } -ErrorAction SilentlyContinue |
               Where-Object { $_.ProviderName -match "Application Error|Windows Error Reporting|Application Hang" } |
               Select-Object -First 6 | Format-List TimeCreated, ProviderName, Id, Message | Out-String -Width 400
-            throw ("Mesa run failed: " + ($fail -join "; "))
+            Write-Host ("Mesa run failed: " + ($fail -join "; "))
+            exit 1
           }
           Write-Host "Mesa run passed"
+      - name: Diagnose the Mesa run (temporary)
+        if: failure()
+        run: |
+          $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"
+          if (-not (Test-Path $cdb)) { Write-Host "no cdb"; exit 0 }
+          $app = (Resolve-Path "mesa-run\시연 폴더\FlightTestSim-demo").Path
+          $env:_NT_SYMBOL_PATH = "srv*$env:RUNNER_TEMP\sym*https://msdl.microsoft.com/download/symbols"
+          Set-Location $env:RUNNER_TEMP
+          $cmds = 'sxe -c "kb 30; g" eh; sxe -c "kb 30; g" av; bp ntdll!RtlExitUserProcess "kb 30; g"; bp KERNELBASE!TerminateProcess "kb 30; g"; g'
+          & $cdb -g -G -c $cmds "$app\FlightTestSim.exe" --auto-demo "$env:RUNNER_TEMP\diag" --days 1 2>&1 | Select-Object -Last 200
       - uses: actions/upload-artifact@v4
         with:
           name: demo-screenshots-windows
