@@ -44,15 +44,17 @@ Disturbances reference_disturbances(double gust_start) {
 }
 
 const Decided& decided(const std::string& rocket) {
-  // Provisional values while the experiment runs; replaced by the step results.
+  // Decided values (RESULTS.md). The steps K, Q, T, G, H, R print the search results and
+  // check these constants against them.
   static const Decided a = [] {
     Decided d;
     d.kick_deg = 1.6892;
     d.gust_start = 61.54;
     d.tau = 0.0729;
     d.gimbal_deg = 2.573;
-    d.rcs_py = {1e9, 1e9, 1e9};
-    d.rcs_roll = {1e9, 1e9, 1e9};
+    d.gimbal_rate_dps = 12.517;
+    d.rcs_py = {0.0, 108.5, 0.0};     // stage-1 pitch/yaw thrusters are never used
+    d.rcs_roll = {276.5, 25.5, 0.0};
     return d;
   }();
   static const Decided b = [] {
@@ -61,8 +63,9 @@ const Decided& decided(const std::string& rocket) {
     d.gust_start = 65.34;
     d.tau = 0.0669;
     d.gimbal_deg = 4.917;
-    d.rcs_py = {1e9, 1e9, 1e9};
-    d.rcs_roll = {1e9, 1e9, 1e9};
+    d.gimbal_rate_dps = 18.934;
+    d.rcs_py = {0.0, 13465.3, 2073.6};
+    d.rcs_roll = {11556.1, 1597.5, 378.8};
     return d;
   }();
   return rocket == "A" ? a : b;
@@ -260,7 +263,7 @@ std::vector<MetricMap> run_parallel(const std::vector<Job>& jobs, int nproc) {
         std::string kv;
         while (ss >> kv) {
           const auto eq = kv.find('=');
-          if (eq != std::string::npos) m[kv.substr(0, eq)] = std::stod(kv.substr(eq + 1));
+          if (eq != std::string::npos) m[kv.substr(0, eq)] = std::strtod(kv.substr(eq + 1).c_str(), nullptr);
         }
       }
 #ifdef _WIN32

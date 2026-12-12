@@ -161,9 +161,10 @@ std::vector<double> bisect(std::vector<SearchItem>& items, int iters, Csv& csv) 
         s.lo = mids[i];
         s.lo_tested = true;
       }
-      csv.row({static_cast<double>(it), mids[i], pass ? 1.0 : 0.0, get(res[i], "err_out"), get(res[i], "err_win"),
-               get(res[i], "sat_max"), get(res[i], "alpha_maxq"), get(res[i], "gimbal_max"),
-               get(res[i], "gimbal_rate_max"), get(res[i], "rcs_sat")},
+      csv.row({static_cast<double>(it), mids[i], pass ? 1.0 : 0.0, get(res[i], "err_out"), get(res[i], "t_err_out"),
+               get(res[i], "err_win"), get(res[i], "t_err_win"), get(res[i], "sat_max"), get(res[i], "t_sat_max"),
+               get(res[i], "alpha_maxq"), get(res[i], "gimbal_max"), get(res[i], "gimbal_rate_max"),
+               get(res[i], "rcs_sat")},
               s.rocket + "," + s.label + "," + s.key);
     }
     say("  iteration %d/%d done (%zu flights)", it + 1, iters, jobs.size());
@@ -174,8 +175,12 @@ std::vector<double> bisect(std::vector<SearchItem>& items, int iters, Csv& csv) 
 }
 
 const char* kSearchHeader =
-    "rocket,case,key,iteration,value,pass,err_out_deg,err_win_deg,sat_max_s,alpha_maxq_deg,gimbal_max_deg,"
-    "gimbal_rate_max_dps,rcs_sat_s";
+    "rocket,case,key,iteration,value,pass,err_out_deg,t_err_out_s,err_win_deg,t_err_win_s,sat_max_s,t_sat_max_s,"
+    "alpha_maxq_deg,gimbal_max_deg,gimbal_rate_max_dps,rcs_sat_s";
+// Values not yet decided at a step are held "unlimited", reproducing the decision order
+// K, Q, D, T (tau), G (angle), H (rate), R (thrusters).
+const std::vector<std::string> kRcsUnlimited = {"rcs_py0=1e9", "rcs_py1=1e9", "rcs_py2=1e9",
+                                                "rcs_roll0=1e9", "rcs_roll1=1e9", "rcs_roll2=1e9"};
 }  // namespace
 
 // ------------------------------------------------------------------ D: design scan
@@ -197,6 +202,9 @@ bool step_design(const std::filesystem::path& dir) {
   for (const std::string rk : {"A", "B"})
     for (const Variant& v : vars) {
       Job j{rk, base_settings(rk), ""};
+      j.settings.push_back("gimbal_deg=1e9");
+      j.settings.push_back("gimbal_rate=1e9");
+      j.settings.insert(j.settings.end(), kRcsUnlimited.begin(), kRcsUnlimited.end());
       j.settings.insert(j.settings.end(), v.s.begin(), v.s.end());
       jobs.push_back(j);
     }
@@ -233,6 +241,7 @@ bool step_tau(const std::filesystem::path& dir) {
       s.settings.insert(s.settings.end(), c.settings.begin(), c.settings.end());
       s.settings.push_back("gimbal_deg=1e9");
       s.settings.push_back("gimbal_rate=1e9");
+      s.settings.insert(s.settings.end(), kRcsUnlimited.begin(), kRcsUnlimited.end());
       items.push_back(s);
     }
   const auto v = bisect(items, 7, csv);
@@ -267,9 +276,10 @@ bool step_gimbal(const std::filesystem::path& dir) {
       SearchItem s{rk, c.name, base_settings(rk), "gimbal_deg", 0.1, 10.0, true};
       s.settings.insert(s.settings.end(), c.settings.begin(), c.settings.end());
       s.settings.push_back("gimbal_rate=1e9");
+      s.settings.insert(s.settings.end(), kRcsUnlimited.begin(), kRcsUnlimited.end());
       items.push_back(s);
     }
-  say("Angle limit (rate unlimited):");
+  say("Angle limit (rate unlimited, thrusters unlimited):");
   const auto va = bisect(items, 7, csv);
   double ang[2] = {0, 0};
   for (int r = 0; r < 2; ++r) {
@@ -298,9 +308,10 @@ bool step_gimbal_rate(const std::filesystem::path& dir) {
     for (const CaseDef& c : flight_cases()) {
       SearchItem s{rk, c.name, base_settings(rk), "gimbal_rate", 0.5, 100.0, true};
       s.settings.insert(s.settings.end(), c.settings.begin(), c.settings.end());
+      s.settings.insert(s.settings.end(), kRcsUnlimited.begin(), kRcsUnlimited.end());
       items.push_back(s);
     }
-  say("Rate limit (angle limit at the decided value):");
+  say("Rate limit (angle limit at the decided value, thrusters unlimited):");
   const auto vr = bisect(items, 7, csv);
   for (int r = 0; r < 2; ++r) {
     const std::string rk = r == 0 ? "A" : "B";
@@ -430,24 +441,36 @@ bool step_flights(const std::filesystem::path& dir) {
           "rocket,case,pass,pass_attitude,pass_alpha,pass_saturation,err_out_deg,t_err_out_s,err_win_deg,"
           "t_err_win_s,err_stage1,err_gust,err_ignition,err_upper,alpha_maxq_deg,alpha_atm_deg,q_max_pa,t_q_max_s,"
           "sat_max_s,sat_total_s,gimbal_max_deg,gimbal_rate_max_dps,rcs_sat_s,coriolis_ratio,added_mass_ratio,"
-          "added_inertia_ratio,q_fairing_pa,apogee_km,perigee_km,final_alt_km,cpu_s");
+          "added_inertia_ratio,q_fairing_pa,apogee_km,perigee_km,final_alt_km,cpu_s,end_pos_diff_vs_reference_m");
   bool ok = true;
-  say("| rocket | case | err outside (t) | err in windows (t) | alpha max-q | longest sat | gimbal max | gimbal rate max | verdict |");
-  say("|---|---|---|---|---|---|---|---|---|");
+  // end-of-flight position difference from the same rocket's reference flight: shows that a
+  // case option changed the flight even where the judged numbers hardly move
+  auto pos_diff = [&](std::size_t i) {
+    const std::string rk = labels[i].substr(0, 1);
+    for (std::size_t r = 0; r < jobs.size(); ++r)
+      if (labels[r] == rk + ",reference")
+        return std::sqrt(std::pow(get(res[i], "rx") - get(res[r], "rx"), 2) +
+                         std::pow(get(res[i], "ry") - get(res[r], "ry"), 2) +
+                         std::pow(get(res[i], "rz") - get(res[r], "rz"), 2));
+    return std::nan("");
+  };
+  say("| rocket | case | err outside (t) | err in windows (t) | alpha max-q | longest sat | gimbal max | gimbal rate max | end position vs reference [m] | verdict |");
+  say("|---|---|---|---|---|---|---|---|---|---|");
   for (std::size_t i = 0; i < jobs.size(); ++i) {
     const auto& m = res[i];
     const bool pass = get(m, "pass") == 1.0;
     const bool is_case = labels[i].find("variant:") == std::string::npos;
     if (is_case) ok = ok && pass;
-    say("| %s | %.3f (%.1f) | %.3f (%.1f) | %.2f | %.3f | %.2f | %.1f | %s |", labels[i].c_str(), get(m, "err_out"),
-        get(m, "t_err_out"), get(m, "err_win"), get(m, "t_err_win"), get(m, "alpha_maxq"), get(m, "sat_max"),
-        get(m, "gimbal_max"), get(m, "gimbal_rate_max"), pass ? "PASS" : "FAIL");
+    say("| %s | %.3f (%.1f) | %.3f (%.1f) | %.2f | %.3f | %.2f | %.1f | %.4g | %s |", labels[i].c_str(),
+        get(m, "err_out"), get(m, "t_err_out"), get(m, "err_win"), get(m, "t_err_win"), get(m, "alpha_maxq"),
+        get(m, "sat_max"), get(m, "gimbal_max"), get(m, "gimbal_rate_max"), pos_diff(i), pass ? "PASS" : "FAIL");
     csv.row({pass ? 1.0 : 0.0, get(m, "pass_att"), get(m, "pass_alpha"), get(m, "pass_sat"), get(m, "err_out"),
              get(m, "t_err_out"), get(m, "err_win"), get(m, "t_err_win"), get(m, "err_stage1"), get(m, "err_gust"),
              get(m, "err_ignition"), get(m, "err_upper"), get(m, "alpha_maxq"), get(m, "alpha_atm"), get(m, "q_max"),
              get(m, "t_q_max"), get(m, "sat_max"), get(m, "sat_total"), get(m, "gimbal_max"), get(m, "gimbal_rate_max"),
              get(m, "rcs_sat"), get(m, "coriolis"), get(m, "added_mass"), get(m, "added_inertia"), get(m, "q_fairing"),
-             get(m, "apogee") / 1e3, get(m, "perigee") / 1e3, get(m, "final_alt") / 1e3, get(m, "cpu")},
+             get(m, "apogee") / 1e3, get(m, "perigee") / 1e3, get(m, "final_alt") / 1e3, get(m, "cpu"),
+             pos_diff(i)},
             labels[i]);
   }
   for (std::size_t i = 0; i < jobs.size(); ++i)
@@ -474,7 +497,7 @@ bool step_flights(const std::filesystem::path& dir) {
       std::vector<double> v;
       std::stringstream ss(line);
       std::string x;
-      while (std::getline(ss, x, ',')) v.push_back(std::stod(x));
+      while (std::getline(ss, x, ',')) v.push_back(std::strtod(x.c_str(), nullptr));
       const double t = v[0], qp = v[3], ca = v[18], cj = v[19], id = v[20], it = v[16];
       const double ratio = ca > 0 ? (cj + id) / ca : 1e9;
       if (t > 5 && t_cross < 0 && prev_ratio > 0 && prev_ratio < 1 && ratio >= 1 && qp < 20000) t_cross = t;
@@ -763,7 +786,7 @@ bool test_n1(const std::filesystem::path& dir) {
         std::vector<double> v;
         std::stringstream ss(line);
         std::string x;
-        while (std::getline(ss, x, ',')) v.push_back(std::stod(x));
+        while (std::getline(ss, x, ',')) v.push_back(std::strtod(x.c_str(), nullptr));
         out.push_back(v);
       }
       return out;
