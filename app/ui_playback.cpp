@@ -174,8 +174,9 @@ bool control_bar(PlaybackState& pb, const sim::MissionResult& r, const ImVec2& p
     ImGui::SameLine();
     const std::string now = time_text(tl, pb.clock.t());
     const float text_w = ImGui::CalcTextSize("T+ 7305일 00:00:00").x;
-    time_bar(pb, ImGui::GetContentRegionAvail().x - text_w - style.ItemSpacing.x);
-    ImGui::SameLine();
+    const float gap = style.ItemSpacing.x + ImGui::GetFrameHeight() * 0.3f;  // the knob overhangs the bar's end
+    time_bar(pb, ImGui::GetContentRegionAvail().x - text_w - gap);
+    ImGui::SameLine(0, gap);
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(now.c_str());
 
