@@ -92,10 +92,16 @@ bool step_kick(const std::filesystem::path& dir) {
              get(chk, "perigee") / 1e3},
             rk + std::string("_result"));
     const double used = decided(rk).kick_deg;
-    say("Rocket %s: theta_k = %.4f deg (bracket %.4f-%.4f deg); check run: final altitude %.1f km, speed "
-        "%.0f m/s, apogee %.0f km, perigee %.0f km. Value used by base_config: %.4f deg.",
+    const auto chu = run_parallel({{rk, {"restart=0"}, ""}})[0];  // the constant in base_config
+    csv.row({used, get(chu, "final_alt") / 1e3, get(chu, "final_speed"), get(chu, "apogee") / 1e3,
+             get(chu, "perigee") / 1e3},
+            rk + std::string("_constant"));
+    say("Rocket %s: theta_k = %.4f deg (bracket %.4f-%.4f deg); check run: final altitude %.2f km, speed "
+        "%.0f m/s, apogee %.0f km, perigee %.0f km. Constant used by base_config: %.4f deg -> final altitude "
+        "%.2f km, speed %.0f m/s, apogee %.0f km, perigee %.0f km.",
         rk.c_str(), k, lo, hi, get(chk, "final_alt") / 1e3, get(chk, "final_speed"), get(chk, "apogee") / 1e3,
-        get(chk, "perigee") / 1e3, used);
+        get(chk, "perigee") / 1e3, used, get(chu, "final_alt") / 1e3, get(chu, "final_speed"),
+        get(chu, "apogee") / 1e3, get(chu, "perigee") / 1e3);
     ok = ok && std::fabs(used - k) < 0.01;
   }
   say("K %s (decided constant within 0.01 deg of the search result)", verdict(ok));
