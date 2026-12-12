@@ -225,6 +225,9 @@ jobs:
           # ASCII output folder (narrow argv); working directory without a data folder, so the
           # data must be found next to the exe under the Hangul path.
           $out = Join-Path (Get-Location).Path "mesa-shots"
+          # llvmpipe (CPU). Without this, Mesa picks its D3D12 driver on the runner's WARP device,
+          # whose pipeline creation needs dxil.dll, and Mesa then ends the process (0x80070057).
+          $env:GALLIUM_DRIVER = "llvmpipe"
           $p = Start-Process $exe -ArgumentList "--auto-demo", $out, "--days", "1" -WorkingDirectory $env:RUNNER_TEMP `
             -Wait -PassThru -RedirectStandardOutput mesa-out.txt -RedirectStandardError mesa-err.txt
           Get-Content mesa-out.txt, mesa-err.txt
@@ -254,16 +257,6 @@ jobs:
             exit 1
           }
           Write-Host "Mesa run passed"
-      - name: Diagnose the Mesa run (temporary)
-        if: failure()
-        run: |
-          $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"
-          if (-not (Test-Path $cdb)) { Write-Host "no cdb"; exit 0 }
-          $app = (Resolve-Path "mesa-run\시연 폴더\FlightTestSim-demo").Path
-          $env:_NT_SYMBOL_PATH = "srv*$env:RUNNER_TEMP\sym*https://msdl.microsoft.com/download/symbols"
-          Set-Location $env:RUNNER_TEMP
-          $cmds = 'sxe -c "kb 30; g" eh; sxe -c "kb 30; g" av; bp ntdll!RtlExitUserProcess "kb 30; g"; bp KERNELBASE!TerminateProcess "kb 30; g"; g'
-          & $cdb -g -G -c $cmds "$app\FlightTestSim.exe" --auto-demo "$env:RUNNER_TEMP\diag" --days 1 2>&1 | Select-Object -Last 200
       - uses: actions/upload-artifact@v4
         with:
           name: demo-screenshots-windows
