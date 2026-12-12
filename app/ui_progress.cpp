@@ -22,10 +22,10 @@ std::string mission_summary(const sim::MissionInputs& in) {
   char buf[256];
   const char* rocket = in.rocket == sim::RocketId::A ? "A" : "B";
   if (in.kind == sim::TargetKind::Circular)
-    std::snprintf(buf, sizeof buf, "예시 로켓 %s · 탑재 %g kg · 원궤도 %g km · 경사각 %.1f° · 기간 %g일", rocket,
+    std::snprintf(buf, sizeof buf, "예시 로켓 %s · 탑재 %g kg · 원궤도 %g km(적도 반지름 기준) · 경사각 %.1f° · 기간 %g일", rocket,
                   in.payload_kg, in.alt_km, in.incl_deg, in.orbit_days);
   else
-    std::snprintf(buf, sizeof buf, "예시 로켓 %s · 탑재 %g kg · 타원 %g × %g km · 경사각 %.1f° · 기간 %g일", rocket,
+    std::snprintf(buf, sizeof buf, "예시 로켓 %s · 탑재 %g kg · 타원 %g × %g km(적도 반지름 기준) · 경사각 %.1f° · 기간 %g일", rocket,
                   in.payload_kg, in.perigee_km, in.apogee_km, in.incl_deg, in.orbit_days);
   return buf;
 }

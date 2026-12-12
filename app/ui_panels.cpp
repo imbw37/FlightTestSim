@@ -66,7 +66,7 @@ void ascent_rows(const sim::MissionResult& r, double t) {
   const sim::FlightReadout f = sim::ascent_readout(r, t);
   if (!begin_rows("##flight", {"##value"})) return;
   row({"비행 시간", text("%.1f s", f.t_flight)});
-  row({"고도", km_text(f.alt_km)});
+  row({"고도(지표 기준)", km_text(f.alt_km)});
   row({"속도(관성)", text("%.0f m/s", f.speed)});
   row({"마하", text("%.2f", f.mach)});
   row({"동압", text("%.1f kPa", f.q_kpa)});
@@ -92,20 +92,22 @@ void orbit_rows(const sim::MissionResult& r, double t) {
 }
 
 // The separation state's two-body orbit against the target (design 8.3), and which altitude
-// is measured from where: the daily means are geodetic, the rest from the equatorial radius.
+// is measured from where: the daily means and the ascent altitude are geodetic, the rest from
+// the equatorial radius. An elliptical target's perigee is not steered for (design 6: the
+// last stage stops at the apogee target), which its cell says.
 void insertion_table(const sim::InsertionSummary& s, const sim::MissionInputs& in) {
   const bool circular = in.kind == sim::TargetKind::Circular;
   if (!begin_rows("##insertion", {"투입", "목표"})) return;
   ImGui::TableHeadersRow();
-  row({"근지점 고도", km_text(s.perigee_km), km_text(circular ? in.alt_km : in.perigee_km)});
+  row({"근지점 고도", km_text(s.perigee_km), circular ? km_text(in.alt_km) : km_text(in.perigee_km) + " (조정 안 함)"});
   row({"원지점 고도", km_text(s.apogee_km), km_text(circular ? in.alt_km : in.apogee_km)});
   row({"경사각", deg_text(s.incl_deg), deg_text(in.incl_deg)});
   ImGui::EndTable();
   ImGui::PushTextWrapPos(0.0f);
   ImGui::TextDisabled(
-      "목표, 투입 궤도, 근지점·원지점 고도는 적도 반지름 6,378.137 km에서 잰 값이고, 평균 고도는 "
-      "지표(타원체)에서 잰 높이입니다. 둘은 적도에서 같고 극에서는 평균 고도가 약 21 km 크므로, "
-      "궤도가 그대로여도 몇 km 다를 수 있습니다.");
+      "목표, 투입 궤도, 근지점·원지점 고도는 적도 반지름 6,378.137 km에서 잰 값이고, 평균 고도와 "
+      "상승 중의 고도는 지표(타원체)에서 잰 높이입니다. 둘은 적도에서 같고 극에서는 지표 기준 고도가 "
+      "약 21 km 크므로, 궤도가 그대로여도 몇 km 다를 수 있습니다.");
   ImGui::PopTextWrapPos();
 }
 
@@ -199,7 +201,7 @@ void ascent_graphs(const sim::MissionResult& r, const sim::Timeline& tl, double 
   };
   const int n = static_cast<int>(r.ascent.size()), step = thin_step(r.ascent.size());
   if (!ImPlot::BeginSubplots("##ascent_graphs", 1, 3, size, kSubplotFlags)) return;
-  for (const Graph& g : {Graph{"고도 [km]", &sim::AscentSample::alt_km}, Graph{"속도(관성) [m/s]", &sim::AscentSample::speed},
+  for (const Graph& g : {Graph{"고도 [km] (지표 기준)", &sim::AscentSample::alt_km}, Graph{"속도(관성) [m/s]", &sim::AscentSample::speed},
                          Graph{"동압 [kPa]", &sim::AscentSample::q_kpa}}) {
     if (!ImPlot::BeginPlot(g.title, {-1, 0}, kPlotFlags)) continue;
     ImPlot::SetupAxes("비행 시간 [s]", nullptr, ImPlotAxisFlags_AutoFit, ImPlotAxisFlags_AutoFit);

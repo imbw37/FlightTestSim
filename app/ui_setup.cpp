@@ -123,11 +123,16 @@ void target_rows(sim::MissionInputs& in) {
     gap();
     label("원지점");
     number("##apogee", &in.apogee_km, "%g", "km");
+    // Design 6: the last stage stops at the apogee target and does not burn again.
+    ImGui::TableNextRow();
+    ImGui::TableSetColumnIndex(1);
+    ImGui::TextUnformatted("시연판은 원지점만 맞춥니다. 근지점은 조정하지 않으며, 나온 값을 결과에 그대로 보입니다.");
   }
 
   ImGui::TableNextRow();
   ImGui::TableSetColumnIndex(1);
   ImGui::TextUnformatted(sim::reachable_range_text(in).c_str());
+  ImGui::TextDisabled("목표 고도는 적도 반지름 6,378.137 km에서 잰 값입니다.");
 
   ImGui::TableNextRow();
   ImGui::TableSetColumnIndex(1);
