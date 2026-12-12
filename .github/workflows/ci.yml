@@ -79,6 +79,15 @@ jobs:
           ls -l shots/*
           file shots/*/*.png
           sha256sum shots/*/*.png
+      - name: No display (expects exit code 3, a clean refusal)
+        # Without a display no OpenGL 3.3 context can be made: the app must refuse with exit
+        # code 3 (app/gl_check.cpp) instead of crashing inside raylib.
+        run: |
+          set +e
+          env -u DISPLAY -u WAYLAND_DISPLAY build-app/app/FlightTestSim --auto-demo no-display
+          code=$?
+          echo "exit code $code"
+          test "$code" -eq 3
       - uses: actions/upload-artifact@v4
         with:
           name: demo-screenshots
@@ -167,3 +176,22 @@ jobs:
           name: FlightTestSim-demo-windows
           path: dist/
           if-no-files-found: error
+      - name: Run the auto-demo (exit 0 = screenshots, exit 3 = no OpenGL 3.3 on the runner)
+        # The runner usually has no OpenGL 3.3 driver; then the app must refuse cleanly with
+        # exit code 3. Anything else (e.g. 0xC0000005, a crash) fails the job. A windowed
+        # program: Start-Process -Wait collects its output and exit code.
+        timeout-minutes: 15
+        run: |
+          $p = Start-Process dist\FlightTestSim-demo\FlightTestSim.exe -ArgumentList "--auto-demo", "win-shots", "--days", "1" `
+            -Wait -PassThru -RedirectStandardOutput demo-out.txt -RedirectStandardError demo-err.txt
+          Get-Content demo-out.txt, demo-err.txt
+          $code = $p.ExitCode
+          if ($code -eq 0) { Write-Host "auto-demo exit code 0: the window opened and the screenshots were written" }
+          elseif ($code -eq 3) { Write-Host "auto-demo exit code 3: clean refusal, the runner has no OpenGL 3.3" }
+          else { throw ("auto-demo exit code {0} (0x{0:X8}): neither screenshots nor a clean refusal" -f $code) }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-screenshots-windows
+          path: win-shots/
+          if-no-files-found: ignore

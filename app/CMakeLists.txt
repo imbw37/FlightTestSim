@@ -29,7 +29,12 @@ add_executable(FlightTestSim
   render_earth.cpp
   render_paths.cpp
   render_rocket.cpp
-  paths.cpp)
+  paths.cpp
+  gl_check.cpp)
+# gl_check.cpp calls raylib's bundled GLFW (its objects are inside the raylib library); only
+# that file sees the GLFW header.
+set_source_files_properties(gl_check.cpp PROPERTIES
+  INCLUDE_DIRECTORIES "${raylib_SOURCE_DIR}/src/external/glfw/include")
 target_include_directories(FlightTestSim PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(FlightTestSim PRIVATE fts_sim fts_rlimgui fts_implot fts_imgui raylib)
 if(MSVC)

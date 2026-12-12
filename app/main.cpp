@@ -19,6 +19,7 @@
 #include "fts/sim/app_logic.hpp"
 #include "fts/sim/playback.hpp"
 #include "fts/sim/ranges.hpp"
+#include "gl_check.hpp"
 #include "imgui.h"
 #include "implot.h"
 #include "paths.hpp"
@@ -235,14 +236,27 @@ int main(int argc, char** argv) {
     demo.emplace(*opt->demo_out);
   }
 
+  // No usable OpenGL 3.3 (no display, no driver, Remote Desktop, a VM without 3D): refuse
+  // with exit code 3 before raylib, which would crash. A dialog only when a person started
+  // the program; --auto-demo (CI) writes to stderr.
+  if (const GlCheck gl = check_opengl33(); !gl.ok) {
+    const std::string why =
+        "이 PC의 그래픽 드라이버가 OpenGL 3.3을 제공하지 않아 창을 열 수 없습니다.\n"
+        "그래픽 드라이버를 최신으로 바꿔 보십시오. 원격 데스크톱이나 3D 가속이 없는 가상 머신에서는 "
+        "실행되지 않습니다.\n(GLFW: " + (gl.reason.empty() ? std::string("알 수 없음") : gl.reason) + ")";
+    if (demo) std::fprintf(stderr, "FlightTestSim --auto-demo: no OpenGL 3.3: %s\n", gl.reason.c_str());
+    else report_fatal(why);
+    return 3;
+  }
+
   SetTraceLogLevel(LOG_WARNING);
   // ALWAYS_RUN: raylib would otherwise block in glfwWaitEvents() while minimised (update()
   // and a close request would wait for the restore); the loop below skips drawing instead.
   SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT | FLAG_WINDOW_ALWAYS_RUN);
   InitWindow(kWidth, kHeight, kTitle);
   if (!IsWindowReady()) {
-    // Seen only when raylib returns: with no display or no OpenGL driver at all, raylib 5.5
-    // crashes inside InitWindow (rlglInit through null GL pointers) before this check.
+    // Rare after check_opengl33() above: raylib 5.5 crashes inside InitWindow (rlglInit
+    // through null GL pointers) rather than return here when its window cannot be made.
     report_fatal("창을 열 수 없습니다. 그래픽 드라이버가 OpenGL 3.3을 지원하는지 확인하십시오.\n"
                  "(원격 데스크톱이나 일부 가상 머신에서는 실행되지 않을 수 있습니다.)");
     return 1;
