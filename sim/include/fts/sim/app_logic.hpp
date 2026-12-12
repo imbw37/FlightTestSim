@@ -45,6 +45,16 @@ std::optional<double> remaining_time_s(double elapsed_s, double fraction);
 // Whole seconds (rounded down) as "m:ss", from one hour "h:mm:ss"; below zero "0:00".
 std::string clock_text(double seconds);
 
+// The inclinations reachable from a launch latitude, |lat| <= i <= 180 - |lat|, rounded inwards
+// to the 0.1 deg the screen shows (minimum up, maximum down): a value read off the line is
+// accepted by check_mission_inputs (mission.hpp). Never empty for |lat| < 90.
+struct InclinationRange {
+  double min_deg, max_deg;
+};
+InclinationRange shown_inclination_range(double site_lat_deg);
+// "35.0° ~ 145.0°" (the setup screen's line and check_mission_inputs' message).
+std::string inclination_range_text(double site_lat_deg);
+
 // Code points outside ASCII and Hangul that the screen texts use (string literals of app/ and
 // sim/src/). sim/tests/test_ui_text.cpp fails on a literal with a code point that is neither
 // here nor Hangul; the --auto-demo mode checks that the loaded font has a glyph for each (a

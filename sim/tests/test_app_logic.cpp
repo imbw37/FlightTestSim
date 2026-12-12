@@ -1,6 +1,8 @@
 #include <doctest/doctest.h>
 
 #include <atomic>
+#include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <optional>
@@ -210,4 +212,44 @@ TEST_CASE("clock text") {
   CHECK(clock_text(600) == "10:00");
   CHECK(clock_text(3723) == "1:02:03");
   CHECK(clock_text(-3) == "0:00");
+}
+
+TEST_CASE("inclination range line is rounded inwards") {
+  // The line reads "35.0° ~ 145.0°": a value read off it must pass check_mission_inputs, and
+  // the bounds are tight (0.1° further out is rejected).
+  CHECK(inclination_range_text(35.0) == "35.0° ~ 145.0°");
+  CHECK(inclination_range_text(-35.0) == "35.0° ~ 145.0°");
+  CHECK(inclination_range_text(35.04) == "35.1° ~ 144.9°");  // not "35.0° ~ 145.0°"
+  CHECK(inclination_range_text(35.06) == "35.1° ~ 144.9°");
+  CHECK(inclination_range_text(0.0) == "0.0° ~ 180.0°");
+  CHECK(inclination_range_text(89.99) == "90.0° ~ 90.0°");
+
+  const auto accepted = [](double lat, double incl) {
+    MissionInputs in;
+    in.site_lat_deg = lat;
+    in.incl_deg = incl;
+    return check_mission_inputs(in).find("경사각") == std::string::npos;
+  };
+  for (int k = -89999; k <= 89999; k += 7) {
+    const double lat = k / 1000.0;
+    const InclinationRange r = shown_inclination_range(lat);
+    // The values as the user reads them off the line and types them.
+    char lo[32], hi[32];
+    std::snprintf(lo, sizeof lo, "%.1f", r.min_deg);
+    std::snprintf(hi, sizeof hi, "%.1f", r.max_deg);
+    const double typed_lo = std::strtod(lo, nullptr), typed_hi = std::strtod(hi, nullptr);
+    INFO("lat " << lat << " shown " << lo << " ~ " << hi);
+    CHECK(r.min_deg <= r.max_deg);
+    CHECK(accepted(lat, typed_lo));
+    CHECK(accepted(lat, typed_hi));
+    CHECK_FALSE(accepted(lat, typed_lo - 0.1));  // tight: one step further out is rejected
+    CHECK_FALSE(accepted(lat, typed_hi + 0.1));
+  }
+}
+
+TEST_CASE("inclination message shows the same range") {
+  MissionInputs in;
+  in.site_lat_deg = 35.04;
+  in.incl_deg = 35.0;
+  CHECK(check_mission_inputs(in).find("갈 수 있는 범위: 35.1° ~ 144.9°") != std::string::npos);
 }

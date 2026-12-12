@@ -28,7 +28,9 @@ constexpr Duration kDurations[] = {
 
 float field_width() { return ImGui::GetFontSize() * 6.0f; }
 
-// A number field followed by its unit; true when edited.
+// A number field followed by its unit; true when edited. Formats are "%g": ImGui keeps the
+// typed value and the format only rounds what is shown, so a shorter format would hide digits
+// the run uses (0.0225 shown as 0.022).
 bool number(const char* id, double* value, const char* format, const char* unit) {
   ImGui::SetNextItemWidth(field_width());
   const bool changed = ImGui::InputDouble(id, value, 0.0, 0.0, format);
@@ -80,10 +82,10 @@ void rocket_row(sim::MissionInputs& in) {
 void launch_row(sim::MissionInputs& in) {
   group("발사");
   label("위도");
-  number("##lat", &in.site_lat_deg, "%.1f", "°");
+  number("##lat", &in.site_lat_deg, "%g", "°");
   gap();
   label("경도");
-  number("##lon", &in.site_lon_deg, "%.1f", "°");
+  number("##lon", &in.site_lon_deg, "%g", "°");
   gap();
   label("날짜");
   integer("##month", &in.month, "%d", "월");
@@ -130,22 +132,21 @@ void target_rows(sim::MissionInputs& in) {
   ImGui::TableNextRow();
   ImGui::TableSetColumnIndex(1);
   label("경사각");
-  number("##incl", &in.incl_deg, "%.1f", "°");
-  const double lat = std::fabs(in.site_lat_deg);
-  if (lat < 90) {
+  number("##incl", &in.incl_deg, "%g", "°");
+  if (std::fabs(in.site_lat_deg) < 90) {  // rounded inwards: a value read off the line is accepted
     gap();
     ImGui::AlignTextToFramePadding();
-    ImGui::Text("갈 수 있는 범위: %.1f° ~ %.1f°", lat, 180 - lat);
+    ImGui::Text("갈 수 있는 범위: %s", sim::inclination_range_text(in.site_lat_deg).c_str());
   }
 }
 
 void satellite_row(sim::MissionInputs& in) {
   group("위성");
   label("항력계수×면적÷질량");
-  number("##drag", &in.drag_bc, "%.3f", "m²/kg");
+  number("##drag", &in.drag_bc, "%g", "m²/kg");
   gap();
   label("복사압 계수×면적÷질량");
-  number("##srp", &in.srp_bc, "%.3f", "m²/kg");
+  number("##srp", &in.srp_bc, "%g", "m²/kg");
 }
 
 void solar_row(sim::MissionInputs& in) {
@@ -160,7 +161,7 @@ void solar_row(sim::MissionInputs& in) {
   number("##ap", &in.solar.ap, "%g", "");
   gap();
   label("주기 시작 위치");
-  number("##phase", &in.solar.phase0, "%.2f", "(0 = 극소, 0.36 = 극대)");
+  number("##phase", &in.solar.phase0, "%g", "(0 = 극소, 0.36 = 극대)");
 }
 
 void duration_row(sim::MissionInputs& in) {

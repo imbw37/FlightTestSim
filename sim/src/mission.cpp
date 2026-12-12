@@ -191,8 +191,8 @@ std::string check_mission_inputs(const MissionInputs& in) {
   const double lat = std::fabs(in.site_lat_deg);
   if (in.incl_deg < lat || in.incl_deg > 180 - lat) {
     char buf[256];
-    std::snprintf(buf, sizeof buf, "경사각 %.1f°는 위도 %.1f°에서 갈 수 없습니다 (갈 수 있는 범위: %.1f° ~ %.1f°).",
-                  in.incl_deg, in.site_lat_deg, lat, 180 - lat);
+    std::snprintf(buf, sizeof buf, "경사각 %.1f°는 위도 %.1f°에서 갈 수 없습니다 (갈 수 있는 범위: %s).", in.incl_deg,
+                  in.site_lat_deg, inclination_range_text(in.site_lat_deg).c_str());
     return buf;
   }
   try {

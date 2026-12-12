@@ -76,4 +76,22 @@ std::string clock_text(double seconds) {
   return buf;
 }
 
+InclinationRange shown_inclination_range(double site_lat_deg) {
+  // Tenths n with n / 10 on the accepted side of each bound, compared as check_mission_inputs
+  // compares (|lat| <= i, i <= 180 - |lat|). n / 10.0 is the double that "%.1f" text parses
+  // back to.
+  const double lat = std::fabs(site_lat_deg), hi = 180 - lat;
+  double n_min = std::round(lat * 10), n_max = std::round(hi * 10);
+  if (n_min / 10 < lat) n_min += 1;
+  if (n_max / 10 > hi) n_max -= 1;
+  return {n_min / 10, n_max / 10};
+}
+
+std::string inclination_range_text(double site_lat_deg) {
+  const InclinationRange r = shown_inclination_range(site_lat_deg);
+  char buf[64];
+  std::snprintf(buf, sizeof buf, "%.1f° ~ %.1f°", r.min_deg, r.max_deg);
+  return buf;
+}
+
 }  // namespace fts::sim
