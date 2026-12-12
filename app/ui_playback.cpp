@@ -1,7 +1,7 @@
 // Playback screen (design 8.3): the 3D view on the left with the collapsible graph section
 // under it, an information column on the right (the playback time, the phase, the outcome,
 // then the readouts, the insertion table and the event list of ui_panels.cpp) and the control
-// bar at the bottom: ▶/❚❚, the time bar (the ascent stretched over its first 20 %, marks at
+// bar at the bottom: ▶/||, the time bar (the ascent stretched over its first 20 %, marks at
 // the stage separations, the payload separation and the reentry), the current phase's speeds,
 // the camera and the ground track.
 #include <algorithm>
@@ -165,7 +165,7 @@ void control_bar(PlaybackState& pb, const sim::MissionResult& r, const ImVec2& p
     const sim::Timeline& tl = pb.clock.timeline();
     const ImGuiStyle& style = ImGui::GetStyle();
     // ▶ at the end starts again from lift-off
-    const char* play = pb.clock.paused ? "▶" : "❚❚";
+    const char* play = pb.clock.paused ? "▶" : "||";  // ASCII: every font has it (U+275A was missing)
     if (ImGui::Button(play, {ImGui::GetFrameHeight() * 1.6f, 0})) {
       if (pb.clock.paused && pb.clock.at_end()) pb.clock.seek(tl.t_launch);
       pb.clock.paused = !pb.clock.paused;

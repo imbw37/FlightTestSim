@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "imgui.h"
 
@@ -19,6 +20,10 @@ struct AppState;
 //   4. ImGui's default font (no Hangul)
 // Returns the name of the font used.
 std::string load_fonts(const std::optional<std::filesystem::path>& data_dir, float size_px);
+
+// The code points of sim::kUiSymbols and a few Hangul syllables for which the loaded font has
+// no glyph of its own (ImGui would draw its fallback, "?"); empty when all are there.
+std::vector<char32_t> font_missing_glyphs();
 
 // The banner "시연판 — ..." across the top with the 정보 button; returns its height [px].
 float draw_banner(AppState& app);

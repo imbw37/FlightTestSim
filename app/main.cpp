@@ -14,6 +14,7 @@
 #include <string>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 #include "app_state.hpp"
 #include "fts/sim/app_logic.hpp"
@@ -113,8 +114,11 @@ std::string start_blocked(const AppState& app) {
 
 // --auto-demo: the setup screen with the initial inputs -> 01_setup.png, start, the progress
 // screen in mid-ascent -> 02_progress.png, wait for the result, then the playback paused in
-// mid-ascent with the follow camera -> 03_ascent.png and one day after the separation (the
-// end of a shorter result) with the whole-Earth camera -> 04_orbit.png.
+// mid-ascent with the follow camera -> 03_ascent.png, one day after the separation (the end
+// of a shorter result) with the whole-Earth camera -> 04_orbit.png, and playing (not paused,
+// so the control bar shows the pause button) from a quarter of the orbit part with the
+// whole-Earth camera -> 05_playing.png. Before all that, main() checks that the font has the
+// screen text's glyphs (font_missing_glyphs) and fails the run when it does not.
 class AutoDemo {
  public:
   explicit AutoDemo(fs::path out) : out_(std::move(out)) {}
@@ -125,6 +129,7 @@ class AutoDemo {
       case Step::Setup:
       case Step::Ascent:
       case Step::Orbit:
+      case Step::Playing:
         return ++frames_ >= kSettleFrames;  // a few frames for the layout to settle
       case Step::Progress: {
         const sim::MissionProgress& p = app.runner.progress();
@@ -164,6 +169,13 @@ class AutoDemo {
         if (capture) show(app, Step::Orbit);
         break;
       case Step::Orbit:
+        if (capture) {
+          show(app, Step::Playing);
+          app.playback.clock.paused = false;
+        }
+        break;
+      case Step::Playing:
+        if (capture && app.playback.clock.paused) return fail("05_playing.png: the playback was not playing");
         if (capture) step_ = Step::Done;
         break;
       case Step::Done:
@@ -174,8 +186,15 @@ class AutoDemo {
   bool finished() const { return step_ == Step::Done; }
   int exit_code() const { return ok_ && finished() ? 0 : 1; }
 
+  // Ends the run with exit code 1 after a message on stderr.
+  void fail(const std::string& why) {
+    std::fprintf(stderr, "FlightTestSim --auto-demo: %s\n", why.c_str());
+    ok_ = false;
+    step_ = Step::Done;
+  }
+
  private:
-  enum class Step { Setup, Progress, Wait, Ascent, Orbit, Done };
+  enum class Step { Setup, Progress, Wait, Ascent, Orbit, Playing, Done };
   static constexpr int kSettleFrames = 5;
 
   const char* capture_name() const {
@@ -186,24 +205,22 @@ class AutoDemo {
         return "02_progress.png";
       case Step::Ascent:
         return "03_ascent.png";
-      default:
+      case Step::Orbit:
         return "04_orbit.png";
+      default:
+        return "05_playing.png";
     }
   }
 
-  // The playback at the step's moment: mid-ascent, or a day after the separation.
+  // The playback (paused) at the step's moment: mid-ascent, a day after the separation, or a
+  // quarter of the orbit part.
   void show(AppState& app, Step step) {
     const sim::Timeline tl = sim::make_timeline(app.result);
     step_ = step;
     frames_ = 0;
     if (step == Step::Ascent) playback_show(app, tl.t_launch + 0.5 * (tl.t_sep - tl.t_launch), SceneCamera::Follow);
-    else playback_show(app, std::min(tl.t_sep + 86400.0, tl.t_end), SceneCamera::Earth);
-  }
-
-  void fail(const std::string& why) {
-    std::fprintf(stderr, "FlightTestSim --auto-demo: %s\n", why.c_str());
-    ok_ = false;
-    step_ = Step::Done;
+    else if (step == Step::Orbit) playback_show(app, std::min(tl.t_sep + 86400.0, tl.t_end), SceneCamera::Earth);
+    else playback_show(app, tl.t_sep + 0.25 * (tl.t_end - tl.t_sep), SceneCamera::Earth);
   }
 
   fs::path out_;
@@ -273,6 +290,12 @@ int main(int argc, char** argv) {
   app.font_name = load_fonts(app.data_dir, std::round(kFontPx * scale));
   if (demo) std::fprintf(stderr, "FlightTestSim --auto-demo: font: %s\n", app.font_name.c_str());
   rlImGuiEndInitImGui();
+  if (demo) {  // a glyph the font lacks shows as "?" on the screen
+    const std::vector<char32_t> missing = font_missing_glyphs();
+    for (const char32_t c : missing)
+      std::fprintf(stderr, "FlightTestSim --auto-demo: font lacks U+%04X\n", static_cast<unsigned>(c));
+    if (!missing.empty()) demo->fail("the font lacks glyphs of the screen text");
+  }
   ImPlot::CreateContext();
 
   while (!WindowShouldClose() && !(demo && demo->finished())) {

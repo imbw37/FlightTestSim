@@ -5,10 +5,12 @@
 #include <cstdio>
 #include <fstream>
 #include <initializer_list>
+#include <iterator>
 #include <system_error>
 #include <vector>
 
 #include "app_state.hpp"
+#include "fts/sim/app_logic.hpp"
 #include "fts/sim/provisional.hpp"
 
 namespace fts::app {
@@ -25,9 +27,10 @@ const ImVec4 kBannerBg{0.96f, 0.72f, 0.10f, 1.0f};
 const ImVec4 kBannerText{0.10f, 0.08f, 0.02f, 1.0f};
 const ImVec4 kErrorText{1.0f, 0.42f, 0.42f, 1.0f};
 
-// Glyphs of the screen text: the Korean set, plus the punctuation and symbols the texts use
-// (— U+2014, … U+2026, ≥ U+2265, → U+2192, ▶ U+25B6, ❚ U+275A; θ τ ζ κ in the provisional
-// table). Glyphs a font lacks show as its fallback.
+// Glyphs of the screen text: the Korean set, plus the blocks that hold the symbols the texts
+// use (sim::kUiSymbols in fts/sim/app_logic.hpp: — … ≥ ∞ ▶, θ τ ζ κ in the provisional table;
+// the Latin-1 ones ° ² · × ÷ are in the Korean set). Glyphs a font lacks show as its fallback;
+// the --auto-demo mode checks them (font_missing_glyphs).
 const ImWchar* glyph_ranges() {
   static ImVector<ImWchar> ranges;  // must outlive the atlas build
   if (ranges.empty()) {
@@ -109,6 +112,17 @@ std::string load_fonts(const std::optional<fs::path>& data_dir, float size_px) {
   atlas.Clear();
   atlas.AddFontDefault();
   return "ImGui 기본 글꼴 (한글 없음)";
+}
+
+std::vector<char32_t> font_missing_glyphs() {
+  std::vector<char32_t> missing;
+  ImFontAtlas& atlas = *ImGui::GetIO().Fonts;
+  ImFont* font = atlas.Fonts.empty() ? nullptr : atlas.Fonts[0];
+  std::vector<char32_t> wanted(std::begin(sim::kUiSymbols), std::end(sim::kUiSymbols));
+  wanted.insert(wanted.end(), {0xAC00, 0xD55C, 0xAE00, 0xD7A3});  // 가 한 글 힣
+  for (const char32_t c : wanted)
+    if (!font || !font->FindGlyphNoFallback(static_cast<ImWchar>(c))) missing.push_back(c);
+  return missing;
 }
 
 float draw_banner(AppState& app) {

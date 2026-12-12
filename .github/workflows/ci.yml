@@ -77,6 +77,11 @@ jobs:
               build-app/app/FlightTestSim --auto-demo shots/$r --rocket $r --days 1
           done
           ls -l shots/*
+          for r in A B; do
+            for n in 01_setup 02_progress 03_ascent 04_orbit 05_playing; do
+              test -s shots/$r/$n.png || { echo "shots/$r/$n.png missing"; exit 1; }
+            done
+          done
           file shots/*/*.png
           sha256sum shots/*/*.png
       - name: No display (expects exit code 3, a clean refusal)
@@ -237,8 +242,8 @@ jobs:
           Write-Host "font line: $(if ($font) { $font.Line } else { '(none)' })"
           $fail = @()
           if ($code -ne 0) { $fail += "exit code $code" }
-          # A blank 1600x900 frame compresses to a few kB; the real screens are 78-245 kB on Linux.
-          foreach ($n in "01_setup", "02_progress", "03_ascent", "04_orbit") {
+          # A blank 1600x900 frame compresses to a few kB; the real screens are 78-262 kB on Linux.
+          foreach ($n in "01_setup", "02_progress", "03_ascent", "04_orbit", "05_playing") {
             $f = Join-Path $out "$n.png"
             if (-not (Test-Path $f)) { $fail += "$n.png missing"; continue }
             $len = (Get-Item $f).Length

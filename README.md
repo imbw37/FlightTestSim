@@ -29,7 +29,7 @@
 3. 압축을 풉니다. `FlightTestSim-demo` 폴더에 `FlightTestSim.exe`, `data/`, `README-demo.txt`가 있습니다.
 4. `FlightTestSim.exe`를 실행합니다. 서명하지 않은 프로그램이라 SmartScreen 경고가 뜨면 "추가 정보" → "실행"을 누릅니다. 설치나 VC++ 런타임은 필요 없습니다.
 
-Windows판은 CI(빌드 서버)에서 빌드·시험하고, 소프트웨어 OpenGL(Mesa)로 한글 이름 폴더에서 실제로 실행해 화면 4장을 찍어 확인합니다. 다만 실제 그래픽 드라이버와 화면이 있는 PC에서는 아직 실행해 보지 않았습니다. 처음 실행이 그 첫 확인입니다.
+Windows판은 CI(빌드 서버)에서 빌드·시험하고, 소프트웨어 OpenGL(Mesa)로 한글 이름 폴더에서 실제로 실행해 화면 5장을 찍어 확인합니다. 다만 실제 그래픽 드라이버와 화면이 있는 PC에서는 아직 실행해 보지 않았습니다. 처음 실행이 그 첫 확인입니다.
 
 화면은 세 가지입니다.
 
@@ -43,7 +43,7 @@ Windows판은 CI(빌드 서버)에서 빌드·시험하고, 소프트웨어 Open
 - 목표 범위가 제한됩니다. 로켓·탑재마다 미리 잰 범위 밖의 목표는 "갈 수 없음(추정)"으로 표시되어 시작할 수 없습니다(예: A는 타원 목표 불가). 범위는 북위 35°, 경사각 51.6°에서 잰 값입니다.
 - 목표·투입·근지점·원지점 고도는 적도 반지름 6,378.137 km 기준이고, 평균 고도는 지표(타원체) 기준입니다. 경사각 51.6°에서는 평균 고도가 평균 약 6.6 km 크고, 순간 궤도 요소는 지구 편평 때문에 한 바퀴 동안 몇 km씩 오르내리므로, 목표 500 km에 평균 고도 약 510 km는 정상입니다.
 
-자세한 실행 안내와 사용 허가 고지는 꾸러미 안의 `README-demo.txt`([app/README-demo.txt](app/README-demo.txt))에 있습니다. Linux에서는 `cmake -S . -B build-app -DFTS_BUILD_APP=ON && cmake --build build-app -j` 로 빌드하고 `./build-app/app/FlightTestSim` 으로 실행합니다(`--auto-demo <폴더> [--rocket A|B] [--days N]`: 정해진 입력으로 계산하고 화면 4장을 PNG로 저장한 뒤 끝남).
+자세한 실행 안내와 사용 허가 고지는 꾸러미 안의 `README-demo.txt`([app/README-demo.txt](app/README-demo.txt))에 있습니다. Linux에서는 `cmake -S . -B build-app -DFTS_BUILD_APP=ON && cmake --build build-app -j` 로 빌드하고 `./build-app/app/FlightTestSim` 으로 실행합니다(`--auto-demo <폴더> [--rocket A|B] [--days N]`: 정해진 입력으로 계산하고 화면 5장을 PNG로 저장한 뒤 끝남).
 
 ## 폴더
 

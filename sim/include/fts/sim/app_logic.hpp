@@ -45,4 +45,29 @@ std::optional<double> remaining_time_s(double elapsed_s, double fraction);
 // Whole seconds (rounded down) as "m:ss", from one hour "h:mm:ss"; below zero "0:00".
 std::string clock_text(double seconds);
 
+// Code points outside ASCII and Hangul that the screen texts use (string literals of app/ and
+// sim/src/). sim/tests/test_ui_text.cpp fails on a literal with a code point that is neither
+// here nor Hangul; the --auto-demo mode checks that the loaded font has a glyph for each (a
+// missing glyph shows as "?"). Add a symbol here before using it in a text, and make sure the
+// font's glyph ranges (app/ui_common.cpp) cover it.
+inline constexpr char32_t kUiSymbols[] = {
+    0x00B0,  // ° degree
+    0x00B2,  // ² superscript two (m²/kg)
+    0x00B7,  // · middle dot
+    0x00D7,  // × multiplication (speed ×10, 250 × 35,786 km)
+    0x00F7,  // ÷ division
+    0x03B6,  // ζ (provisional table)
+    0x03B8,  // θ
+    0x03BA,  // κ
+    0x03C4,  // τ
+    0x2014,  // — em dash
+    0x2026,  // … ellipsis
+    0x221E,  // ∞ (escape orbit)
+    0x2265,  // ≥
+    0x25B6,  // ▶ play
+};
+// Hangul as ImGui's Korean glyph range has it: compatibility jamo U+3131..U+3163 and the
+// syllables U+AC00..U+D7A3.
+constexpr bool is_ui_hangul(char32_t c) { return (c >= 0x3131 && c <= 0x3163) || (c >= 0xAC00 && c <= 0xD7A3); }
+
 }  // namespace fts::sim

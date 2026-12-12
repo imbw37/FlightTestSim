@@ -16,7 +16,8 @@ set(FTS_SIM_TEST_SOURCES
   tests/test_ranges.cpp
   tests/test_app_logic.cpp
   tests/test_playback.cpp
-  tests/test_readouts.cpp)
+  tests/test_readouts.cpp
+  tests/test_ui_text.cpp)
 
 add_library(fts_sim STATIC ${FTS_SIM_SOURCES})
 target_include_directories(fts_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -27,7 +28,8 @@ find_package(Threads REQUIRED)  # the mission tests run run_mission on a std::th
 add_executable(fts_sim_tests ${FTS_SIM_TEST_SOURCES})
 target_link_libraries(fts_sim_tests PRIVATE fts_sim doctest::doctest Threads::Threads)
 target_include_directories(fts_sim_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tools)  # range_math.hpp
-target_compile_definitions(fts_sim_tests PRIVATE FTS_DATA_DIR="${PROJECT_SOURCE_DIR}/data")
+target_compile_definitions(fts_sim_tests PRIVATE FTS_DATA_DIR="${PROJECT_SOURCE_DIR}/data"
+                                                FTS_SOURCE_DIR="${PROJECT_SOURCE_DIR}")  # test_ui_text.cpp
 
 foreach(t fts_sim fts_sim_tests)
   if(MSVC)
