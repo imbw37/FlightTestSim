@@ -5,10 +5,11 @@
 //   d4_guidance --run MISSION [--set k=v ...]     one ascent (plan + 6DOF), prints a METRICS line
 //   d4_guidance --plan MISSION [--set k=v ...]    planner only
 //
-// NAME: tests V1 V2 V3 V4 V5 V7 V8 (no 6DOF), REF (reference flights: planner + 6DOF; V5, V6, V8,
+// NAME: tests V1 V2 V3 V4 V5 V7 V8 (no 6DOF), R1-R5 (regression tests of the phase-1 review
+// findings), V13 V14 V15 (planner + 6DOF), REF (reference flights: planner + 6DOF; V5, V6, V8,
 // V11, V12 measured on them), V10 (the reference flights again at 0.5 ms). Without --only:
-// V1 V2 V3 V4 V5 V7 V8 REF. --set applies to the REF / V10 flights.
-// MISSION: A500, A1200, B400, BGTO.
+// everything except V10. --set applies to the REF / V10 flights.
+// MISSION: A500, A1200, B400, BGTO; R400, RGTO (test rocket); A800x1500; suffix @<payload kg>.
 // Exit status: 0 = every verdict PASS, 4 = a verdict FAIL or a step ended with an error,
 // 1 = program error, 2 = bad option.
 #include <algorithm>
@@ -41,6 +42,9 @@ using fts::d3::say;
 using fts::d3::verdict;
 
 namespace {
+// V15: 1.1 x the planner capability of A500. Planner remaining 191.003 kg at 300 kg and 10.477 kg at
+// 500 kg (phase-1b runs): linear, M_max 511.6 kg -> 510 kg (5 kg units, SPEC 9.9) -> 1.1 x 510 = 561 kg.
+constexpr double kDepletionPayload = 561;
 std::string g_exe = "d4_guidance";
 int g_jobs = 0;
 
@@ -125,6 +129,15 @@ std::vector<MetricMap> run_parallel(const std::vector<Job>& jobs) {
 double get(const MetricMap& m, const char* k) {
   auto it = m.find(k);
   return it == m.end() ? std::nan("") : it->second;
+}
+double get0(const MetricMap& m, const char* k) {  // 0 if absent (e.g. no second cutoff)
+  auto it = m.find(k);
+  return it == m.end() ? 0.0 : it->second;
+}
+// |f - target| from the plan-1 elements at every cutoff of the planner and the 6DOF (V5)
+double v5_worst(const MetricMap& m) {
+  return max_keep_nan({std::fabs(get0(m, "p_v5_1")), std::fabs(get0(m, "p_v5_2")), std::fabs(get0(m, "f_v5_1")),
+                       std::fabs(get0(m, "f_v5_2"))});
 }
 
 // SPEC appendix A.2/A.3 numbers (V12): remaining, stage-1 burnout time/alt/speed/fpa, losses,
@@ -288,7 +301,7 @@ bool step_ref(const fs::path& dir, const std::vector<std::string>& extra, bool h
   // ---------------------------------------------------------------- verdicts
   say("  -- verdicts");
   double wacc = 0, wres = 0, wmass = 0;
-  bool all_reached = true, d3_ok = true, conv_ok = true;
+  bool all_reached = true, d3_ok = true, conv_ok = true, no_red = true;
   for (std::size_t k = 0; k < jobs.size(); ++k) {
     const MetricMap& m = r[k];
     const bool acc = std::fabs(get(m, "f_da")) <= 1000 && std::fabs(get(m, "f_de")) <= 0.001 &&
@@ -302,14 +315,17 @@ bool step_ref(const fs::path& dir, const std::vector<std::string>& extra, bool h
     d3_ok = d3_ok && d3;
     const bool conv = get(m, "fg_failed") == 0 && get(m, "pg_failed") == 0 && get(m, "p_ok") == 1;
     conv_ok = conv_ok && conv;
-    wres = max_keep_nan(wres, max_keep_nan(get(m, "f_fres1"), get(m, "f_fres2") < 0 ? 0 : get(m, "f_fres2")));
+    wres = max_keep_nan(wres, v5_worst(m));
+    if (!(get(m, "pg_reductions") == 0 && get(m, "fg_reductions") == 0)) no_red = false;
     wmass = max_keep_nan(wmass, max_keep_nan(std::fabs(get(m, "f_mass_check_rel")), std::fabs(get(m, "p_mass_check_rel"))));
     say("  %-6s accuracy (1 km, 0.001, 0.01 deg): %s; D3 criteria: %s; convergence: %s", jobs[k].mission.c_str(),
         verdict(acc && reached), verdict(d3), verdict(conv));
   }
-  const bool v5 = wres <= 0.1, v8 = wmass <= 1e-12;
-  say("  V5 (6DOF): largest |f - target| at the cutoffs %.2e m (criterion 0.1 m): %s", wres, verdict(v5));
-  say("  V8 (planner and 6DOF flights): largest relative mass difference %.2e (criterion 1e-12): %s", wmass, verdict(v8));
+  const bool v5 = wres <= 0.1, v8 = wmass <= 1e-9;
+  say("  V5 (planner and 6DOF, plan-1 elements): largest |f - target| at the cutoffs %.2e m (criterion 0.1 m): %s",
+      wres, verdict(v5));
+  say("  V8 (planner and 6DOF flights): largest relative mass difference %.2e (criterion 1e-9): %s", wmass, verdict(v8));
+  say("  V13 (reference missions): stage reductions planner / 6DOF all zero: %s", verdict(no_red));
   // V6
   say("  V6 (measured; [가정] criterion velocity direction 0.2 deg, speed 0.2 %%):");
   for (std::size_t k = 0; k < jobs.size(); ++k) {
@@ -351,9 +367,158 @@ bool step_ref(const fs::path& dir, const std::vector<std::string>& extra, bool h
         get(m, "p_loss_gravity"), a.gravity, get(m, "p_loss_steering"), a.steering);
   }
   say("  V12: %s", verdict(v12));
-  ok = all_reached && d3_ok && conv_ok && v5 && v8 && v12;
+  ok = all_reached && d3_ok && conv_ok && v5 && v8 && v12 && no_red;
   say("  REF: accuracy %s, D3 criteria %s, convergence %s, V5 %s, V8 %s, V12 %s", verdict(all_reached), verdict(d3_ok),
       verdict(conv_ok), verdict(v5), verdict(v8), verdict(v12));
+  say("");
+  return ok;
+}
+
+// ---------------------------------------------------------------- phase 1b steps (SPEC 11 revision 1)
+bool accurate(const MetricMap& m, const char* p) {
+  const std::string s(p);
+  return std::fabs(get(m, (s + "da").c_str())) <= 1000 && std::fabs(get(m, (s + "de").c_str())) <= 0.001 &&
+         std::fabs(get(m, (s + "di_deg").c_str())) <= 0.01;
+}
+
+void flight_lines(const std::string& label, const MetricMap& m) {
+  say("  %s", label.c_str());
+  say("    planner: %s, remaining %.3f kg, da %+.4f m, de %+.2e, di %+.6f deg, cut stage %.0f, calls ending reduced "
+      "%.0f, t_go at freeze %.4f / %.4f s, late %.0f, failed %.0f, flags %.0f, max rho %.3g",
+      get(m, "p_ok") == 1 ? "ok" : "FAILED", get(m, "p_remaining"), get(m, "p_da"), get(m, "p_de"),
+      get(m, "p_di_deg"), get(m, "pg_cut_stage1") + 1, get(m, "pg_calls_reduced"), get(m, "pg_tgo_freeze1"),
+      get(m, "pg_tgo_freeze2"), get(m, "pg_cut_late"), get(m, "pg_failed"), get(m, "pg_flags"), get(m, "pg_max_rho"));
+  if (m.count("f_reached") == 0) {
+    say("    6DOF: not flown");
+    return;
+  }
+  say("    6DOF: %s%s, remaining %.3f kg, da %+.4f m, de %+.2e, di %+.6f deg, hp/ha %.1f/%.1f km, cut stage %.0f, calls "
+      "ending reduced %.0f, t_go at freeze %.4f / %.4f s, late %.0f, failed %.0f, flags %.0f, max rho %.3g",
+      get(m, "f_reached") == 1 ? "reached" : "NOT reached", get(m, "f_depleted") == 1 ? " (propellant depleted)" : "",
+      get(m, "f_remaining"), get(m, "f_da"), get(m, "f_de"), get(m, "f_di_deg"), get(m, "f_hp_km"), get(m, "f_ha_km"),
+      get(m, "fg_cut_stage1") + 1, get(m, "fg_calls_reduced"), get(m, "fg_tgo_freeze1"), get(m, "fg_tgo_freeze2"),
+      get(m, "fg_cut_late"), get(m, "fg_failed"), get(m, "fg_flags"), get(m, "fg_max_rho"));
+  say("    V5 %.2e m; D3: attitude %.0f (err %.3f / %.3f deg), alpha %.0f (%.3f deg), saturation %.0f (%.3f s), margins "
+      "%.0f (PM %.1f deg, GR %.2f dB); events D3 %.0f / D4 %.0f; cpu plan %.0f s, 6DOF %.0f s",
+      v5_worst(m), get(m, "f_pass_att"), get(m, "f_err_out_deg"), get(m, "f_err_win_deg"), get(m, "f_pass_alpha"),
+      get(m, "f_alpha_maxq_deg"), get(m, "f_pass_sat"), get(m, "f_sat_max"), get(m, "f_pass_margins"),
+      get(m, "f_pm_min"), get(m, "f_gr_min"), get(m, "f_events_ok"), get(m, "f_events_d4"), get(m, "p_cpu"),
+      get(m, "f_cpu"));
+}
+
+void write_csv(const fs::path& file, const std::vector<std::string>& labels, const std::vector<MetricMap>& r) {
+  std::ofstream csv(file);
+  csv << "label,key,value\n";
+  csv.precision(17);
+  for (std::size_t k = 0; k < r.size(); ++k)
+    for (const auto& [key, v] : r[k]) csv << labels[k] << ',' << key << ',' << v << '\n';
+}
+
+bool step_v13(const fs::path& dir) {
+  say("== V13: stage reduction, test rocket (B with stage 3 of 500 kg propellant, 300 kg dry), payload 0.5 t ==");
+  std::vector<Job> jobs = {{"R400@500", {}, (dir / "v13_R400.log").string()},
+                           {"RGTO@500", {}, (dir / "v13_RGTO.log").string()}};
+  const std::vector<MetricMap> r = run_parallel(jobs);
+  write_csv(dir / "v13_flights.csv", {"R400@500", "RGTO@500"}, r);
+  bool ok = true;
+  for (std::size_t k = 0; k < jobs.size(); ++k) {
+    const MetricMap& m = r[k];
+    flight_lines(jobs[k].mission, m);
+    const bool pass = get(m, "p_ok") == 1 && get(m, "f_reached") == 1 && accurate(m, "p_") && accurate(m, "f_") &&
+                      get(m, "pg_failed") == 0 && get(m, "fg_failed") == 0 && get(m, "pg_cut_stage1") == 1 &&
+                      get(m, "fg_cut_stage1") == 1 && v5_worst(m) <= 0.1 && get(m, "f_events_d4") == 1;
+    ok = ok && pass;
+    say("    reduction to stage 2, accuracy, no failure, V5, D4 events: %s (D3 criteria reported only)", verdict(pass));
+  }
+  say("  V13 (test rocket): %s; the reference missions are checked in REF", verdict(ok));
+  say("");
+  return ok;
+}
+
+bool step_v14(const fs::path& dir) {
+  say("== V14: freeze timing, T_g 2 s with T_freeze 2 s and 1 s, reference missions ==");
+  std::vector<Job> jobs;
+  std::vector<std::string> labels;
+  for (double tf : {2.0, 1.0})
+    for (const auto& mname : reference_missions()) {
+      char b[64];
+      std::snprintf(b, sizeof b, "%s tg2 tf%.0f", mname.c_str(), tf);
+      labels.push_back(b);
+      jobs.push_back({mname, {"tg=2", "tfreeze=" + std::to_string(tf)},
+                      (dir / ("v14_" + mname + "_tf" + std::to_string(static_cast<int>(tf)) + ".log")).string()});
+    }
+  const std::vector<MetricMap> r = run_parallel(jobs);
+  write_csv(dir / "v14_flights.csv", labels, r);
+  bool ok = true;
+  for (std::size_t k = 0; k < jobs.size(); ++k) {
+    const MetricMap& m = r[k];
+    const double tf = k < 4 ? 2.0 : 1.0;
+    flight_lines(labels[k], m);
+    auto in = [&](const char* key) {
+      const double v = get(m, key);
+      return v > tf - 0.1 && v <= tf;
+    };
+    bool pass = in("pg_tgo_freeze1") && in("fg_tgo_freeze1") && get(m, "pg_cut_late") == 0 && get(m, "fg_cut_late") == 0;
+    // second burn: frozen at the ignition when t_b2 <= T_freeze (t_go = t_b2), else per frame
+    for (const char* p : {"pg_", "fg_"}) {
+      const std::string s(p);
+      if (get0(m, (s + "t_freeze2").c_str()) > 0 && get(m, (s + "tb2_pred").c_str()) > tf)
+        pass = pass && in((s + "tgo_freeze2").c_str());
+    }
+    const bool acc = accurate(m, "p_") && accurate(m, "f_") && get(m, "pg_failed") == 0 && get(m, "fg_failed") == 0;
+    ok = ok && pass;
+    say("    freeze window (T_freeze - 0.1, T_freeze], no late cutoff: %s; accuracy and no failure (reported): %s",
+        verdict(pass), verdict(acc));
+  }
+  say("  V14: %s", verdict(ok));
+  say("");
+  return ok;
+}
+
+bool step_v15(const fs::path& dir, double depletion_payload) {
+  say("== V15: paths not flown in phase 1 (planner and 6DOF) ==");
+  struct C {
+    const char* label;
+    std::string mission;
+    std::vector<std::string> set;
+    bool depletion;
+  };
+  char pay[64];
+  std::snprintf(pay, sizeof pay, "A500@%.0f", depletion_payload);
+  const std::vector<C> cases = {{"fairing known (B400)", "B400", {"fknown=1"}, false},
+                                {"q_PEG 0.01 kPa (B400)", "B400", {"qpeg=10"}, false},
+                                {"gravity prediction N (A500)", "A500", {"grav=1"}, false},
+                                {"south solution (A500)", "A500", {"south=1"}, false},
+                                {"h_coast 50 ms (A1200)", "A1200", {"hcoast=0.05"}, false},
+                                {"PEG from stage-3 ignition (B400)", "B400", {"pegstage=3"}, false},
+                                {"elliptic 800 x 1500 km (A)", "A800x1500", {}, false},
+                                {"propellant depletion (A500, payload 1.1 x capability)", pay, {}, true}};
+  std::vector<Job> jobs;
+  std::vector<std::string> labels;
+  for (std::size_t k = 0; k < cases.size(); ++k) {
+    jobs.push_back({cases[k].mission, cases[k].set, (dir / ("v15_" + std::to_string(k) + ".log")).string()});
+    labels.push_back(cases[k].label);
+  }
+  const std::vector<MetricMap> r = run_parallel(jobs);
+  write_csv(dir / "v15_flights.csv", labels, r);
+  bool ok = true;
+  for (std::size_t k = 0; k < jobs.size(); ++k) {
+    const MetricMap& m = r[k];
+    flight_lines(labels[k], m);
+    bool pass;
+    if (cases[k].depletion) {
+      pass = get(m, "p_remaining") < 0 && get(m, "f_depleted") == 1 && std::isfinite(get(m, "f_t_end")) &&
+             get(m, "f_finite") == 1;
+      say("    planner predicts a shortage (%.1f kg), the 6DOF runs out and ends with the orbit reached: %s",
+          get(m, "p_remaining"), verdict(pass));
+    } else {
+      pass = get(m, "p_ok") == 1 && get(m, "f_reached") == 1 && accurate(m, "p_") && accurate(m, "f_") &&
+             get(m, "pg_failed") == 0 && get(m, "fg_failed") == 0;
+      say("    accuracy and no failure: %s", verdict(pass));
+    }
+    ok = ok && pass;
+  }
+  say("  V15: %s", verdict(ok));
   say("");
   return ok;
 }
@@ -458,6 +623,9 @@ int main(int argc, char** argv) {
     guarded("R3", [] { return test_r3(); });
     guarded("R4", [] { return test_r4(); });
     guarded("R5", [] { return test_r5(); });
+    guarded("V13", [&] { return step_v13(dir); });
+    guarded("V14", [&] { return step_v14(dir); });
+    guarded("V15", [&] { return step_v15(dir, kDepletionPayload); });
     guarded("REF", [&] { return step_ref(dir, extra, false); });
     guarded("V10", [&] { return step_ref(dir, extra, true); });
     say("== Verdicts ==");

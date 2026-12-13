@@ -7,6 +7,7 @@
 #include <stdexcept>
 
 #include "experiment.hpp"
+#include "fts/elements.hpp"
 #include "guided_flight.hpp"
 
 #ifndef FTS_DATA_DIR
@@ -284,6 +285,16 @@ MetricMap run_mission(const Mission& m, const RunSettings& s, std::vector<std::s
     o["p_vair_cut1"] = norm(vr);
   }
   put_flight_elements(o, "p_", m, pf.r_end, pf.v_end);
+  // V5 (revision 1): f - target at the cutoff states with the plan-1 elements
+  const bool two = m.target.h_lo() > s.h_dir;
+  auto v5 = [&](const Vec3& r, const Vec3& v, bool first) {
+    const fts::Elements e = fts::rv_to_elements({r, v}, kMu);
+    if (two && first) return e.a * (1.0 + e.e) - (kRref + m.target.h_lo() + pr.apogee_bias);
+    return e.a - m.target.a_star();
+  };
+  if (pf.t_cut1 > 0) o["p_v5_1"] = v5(pf.r_cut1, pf.v_cut1, true);
+  if (pf.t_cut2 > 0) o["p_v5_2"] = v5(pf.r_end, pf.v_end, false);
+  o["p_two_burn"] = two;
   put_guidance(o, "pg_", pf.gs);
   o["p_burn2"] = pf.t_cut2 > 0 ? pf.t_cut2 - pf.t_ig : 0;
   {
@@ -332,6 +343,18 @@ MetricMap run_mission(const Mission& m, const RunSettings& s, std::vector<std::s
   put_flight_elements(o, "f_", m, y.r, y.v);
   put_guidance(o, "fg_", gs);
   o["f_t_end"] = y.t;
+  if (gs.t_cut1 > 0) o["f_v5_1"] = v5(st.r_cut1, st.v_cut1, true);
+  if (gs.t_cut2 > 0) o["f_v5_2"] = v5(st.r_cut2, st.v_cut2, false);
+  {  // planned D4 events: the guidance cutoffs (1 or 2), a second ignition for two burns, finite state
+    int cuts = 0, reign = 0;
+    bool fin = true;
+    for (const auto& e : fl.events()) {
+      if (e.what.find("guidance cutoff") == 0) ++cuts;
+      if (e.what == "last stage re-ignition" || e.what.find("(second burn)") != std::string::npos) ++reign;
+      if (e.what.find("not finite") != std::string::npos) fin = false;
+    }
+    o["f_events_d4"] = fin && cuts == (two ? 2 : 1) && reign == (two ? 1 : 0);
+  }
   o["f_fres1"] = st.f_resid1;
   o["f_fres2"] = st.f_resid2;
   o["f_cutlen1"] = st.cut_len1;

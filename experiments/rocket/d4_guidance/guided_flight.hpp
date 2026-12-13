@@ -28,6 +28,7 @@ struct GuidedStats {
   double burned = 0, dropped = 0, m0 = 0;  // V8 bookkeeping [kg]
   bool depleted = false;          // the last stage ran out of propellant
   double t_peg_start = -1;
+  Vec3 r_cut1, v_cut1, r_cut2, v_cut2;  // states at the guidance cutoffs (V5)
   long frames_coast = 0;
 };
 
