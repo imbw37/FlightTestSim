@@ -298,6 +298,7 @@ bool step_nominal(const std::filesystem::path& dir) {
 // ------------------------------------------------------------------ W: disturbance scan
 namespace {
 struct ScanResult {
+  int nonfinite = 0;  // flights whose gust-window values are not finite (the W step fails)
   int angle_shape = 0, rate_shape = 0;
   double angle_km = 0, rate_km = 0;
   GustCombo angle_combo, rate_combo;
@@ -370,6 +371,7 @@ std::map<std::string, ScanResult> run_scan(const std::filesystem::path& dir, dou
         const auto& m = r1[i];
         scan_row(csv, rk, kappa, "W1", c1[i % c1.size()], m);
         const double a = get(m, "gw_gimbal"), r = get(m, "gw_rate");
+        if (!std::isfinite(a + r)) ++sr.nonfinite;
         line += fmt("%.3f", a) + " / " + fmt("%.2f", r) + (passed(m) ? "" : " F") + " | ";
         if (a > ba) ba = a, sr.angle_shape = static_cast<int>(sh), sr.angle_km = rules::kGustBaseAltitudesKm[h];
         if (r > br) br = r, sr.rate_shape = static_cast<int>(sh), sr.rate_km = rules::kGustBaseAltitudesKm[h];
@@ -418,6 +420,7 @@ std::map<std::string, ScanResult> run_scan(const std::filesystem::path& dir, dou
             const auto& m = r2[k];
             scan_row(csv, rk, kappa, "W2", c, m);
             const double a = get(m, "gw_gimbal"), r = get(m, "gw_rate");
+            if (!std::isfinite(a + r)) ++sr.nonfinite;
             line += fmt("%.3f", a) + " / " + fmt("%.2f", r) + (passed(m) ? "" : " F") + " | ";
             if (a > ba) ba = a, sr.angle_combo = c;
             if (r > br) br = r, sr.rate_combo = c;
@@ -473,10 +476,11 @@ bool step_scan(const std::filesystem::path& dir) {
     for (const GustSite& g : s.sites)
       sites += site_label(g.shape, g.base_km) + " (" + fmt("%g", g.worst_mis[0]) + "/" + fmt("%g", g.worst_mis[1]) +
                "/" + fmt("%g", g.worst_mis[2]) + "/" + fmt("%g", g.worst_mis[3]) + ") ";
-    say("Rocket %s: scan with kappa %g -> angle %s, rate %s, sites %s; constants -> %s", rk.c_str(), d.kappa,
+    say("Rocket %s: scan with kappa %g -> angle %s, rate %s, sites %s; constants -> %s%s", rk.c_str(), d.kappa,
         combo_label(s.angle_combo).c_str(), combo_label(s.rate_combo).c_str(), sites.c_str(),
-        same ? "same" : "DIFFERENT");
-    ok = ok && same;
+        same ? "same" : "DIFFERENT",
+        s.nonfinite ? (" | " + std::to_string(s.nonfinite) + " FLIGHTS WITH NON-FINITE VALUES").c_str() : "");
+    ok = ok && same && s.nonfinite == 0;
   }
   say("W %s (constants equal the scan at the decided kappa)", verdict(ok));
   say("");
@@ -811,8 +815,9 @@ bool step_use(const std::filesystem::path& dir) {
     for (const UF& f : fl) {
       if (f.rocket != rk) continue;
       ++n;
-      if (f.m.empty()) {
-        ++missing;
+      if (f.m.empty() || !std::isfinite(get(f.m, "gimbal_p") + get(f.m, "gimbal_y") + get(f.m, "rate_p") +
+                                         get(f.m, "rate_y"))) {
+        ++missing;  // no result or a non-finite use value: the step fails
         continue;
       }
       const double a = std::max(get(f.m, "gimbal_p"), get(f.m, "gimbal_y"));
@@ -834,7 +839,7 @@ bool step_use(const std::filesystem::path& dir) {
     const double dr = round_up(rules::kGimbalMargin * ur, rules::kGimbalRateStepDps);
     say("Rocket %s (%d flights%s): use %.4f deg (pitch %.4f, yaw %.4f) from %s at t %.2f s (%s); rate %.4f deg/s "
         "(pitch %.4f, yaw %.4f) from %s at t %.2f s (%s)",
-        rk.c_str(), n, missing ? (", " + std::to_string(missing) + " WITHOUT RESULT").c_str() : "", ua, pa, ya,
+        rk.c_str(), n, missing ? (", " + std::to_string(missing) + " WITHOUT A FINITE RESULT").c_str() : "", ua, pa, ya,
         fa ? fa->label.c_str() : "-", fa ? get(fa->m, "t_gimbal_max") : 0.0,
         fa ? where_label(static_cast<int>(get(fa->m, "where_gimbal"))).c_str() : "-", ur, pr, yr,
         fr ? fr->label.c_str() : "-", fr ? get(fr->m, "t_gimbal_rate_max") : 0.0,
@@ -1141,7 +1146,8 @@ bool step_flights(const std::filesystem::path& dir) {
              get(m, "final_alt") / 1e3, get(m, "cpu")},
             labels[i]);
   }
-  say("Saturation: longest episode %.3f s, sum of saturated time over all %zu flights %.3f s (SPEC 9.7 expects 0)",
+  say("Saturation: longest episode %.3f s, sum of saturated time over all %zu flights %.3f s (reported; SPEC 9.7: "
+      "may be non-zero because of the command step at ignition, 14.2)",
       sat_max, jobs.size(), sat_sum);
   {
     int n_sat = 0;
@@ -1483,10 +1489,10 @@ bool test_c1(const std::filesystem::path& dir) {
       const auto rl = linear_response(at, aq, b, g, tau, w0, dt, n);
       double peak = 0, ed = 0, el = 0, ec = 0;
       for (int i = 0; i < n; ++i) {
-        peak = std::max(peak, std::fabs(sim[i]));
-        ed = std::max(ed, std::fabs(sim[i] - rd[i]));
-        el = std::max(el, std::fabs(sim[i] - rl[i]));
-        ec = std::max(ec, std::fabs(simc[i] - rd[i]));
+        peak = max_keep_nan(peak, std::fabs(sim[i]));
+        ed = max_keep_nan(ed, std::fabs(sim[i] - rd[i]));
+        el = max_keep_nan(el, std::fabs(sim[i] - rl[i]));
+        ec = max_keep_nan(ec, std::fabs(simc[i] - rd[i]));
         if (i % 5 == 0) rsp.row({tp, i * dt, sim[i] / kDeg, simc[i] / kDeg, rd[i] / kDeg, rl[i] / kDeg}, rk);
       }
       const bool pass = std::fabs(pl.wn / pd.wn - 1) <= 0.05 && std::fabs(pl.zeta - pd.zeta) <= 0.05;
@@ -1508,7 +1514,7 @@ bool test_c1(const std::filesystem::path& dir) {
                ec / peak, peak / kDeg, ml.phase_deg, ml.gain_reduction_db, ml.gain_increase_db, mm.phase_deg,
                mm.gain_reduction_db, mm.gain_increase_db},
               rk);
-      if (std::fabs(pd.wn / g.wn - 1) > 1e-6 || std::fabs(pd.zeta - g.zeta) > 1e-6) {
+      if (!(std::fabs(pd.wn / g.wn - 1) <= 1e-6) || !(std::fabs(pd.zeta - g.zeta) <= 1e-6)) {  // NaN fails
         say("    design polynomial pair %.6f/%.6f differs from the design (algebra error)", pd.wn, pd.zeta);
         ok = false;
       }
@@ -1549,9 +1555,9 @@ bool test_n1(const std::filesystem::path& dir) {
     for (std::size_t i = 0; i < n; ++i) {
       if (std::fabs(la[i][0] - lb[i][0]) > 1e-6) continue;  // same sample times only
       ++compared;
-      de = std::max(de, std::fabs(la[i][6] - lb[i][6]));
-      da = std::max(da, std::fabs(la[i][5] - lb[i][5]));
-      dg = std::max({dg, std::fabs(la[i][10] - lb[i][10]), std::fabs(la[i][11] - lb[i][11])});
+      de = max_keep_nan(de, std::fabs(la[i][6] - lb[i][6]));
+      da = max_keep_nan(da, std::fabs(la[i][5] - lb[i][5]));
+      dg = max_keep_nan({dg, std::fabs(la[i][10] - lb[i][10]), std::fabs(la[i][11] - lb[i][11])});
     }
     const double dr = std::sqrt(std::pow(get(a, "rx") - get(b, "rx"), 2) + std::pow(get(a, "ry") - get(b, "ry"), 2) +
                                 std::pow(get(a, "rz") - get(b, "rz"), 2));

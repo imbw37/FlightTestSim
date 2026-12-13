@@ -110,7 +110,7 @@ bool test_m1(const std::filesystem::path& dir) {
       if (st == 1) prop[0] = 0;
       const MassProperties p = mm.properties({0, true}, prop);
       const Hand h = hand_mass(v, st == 1);
-      const double d = std::max({std::fabs(p.mass - h.mass) / h.mass, std::fabs(p.s_cg - h.s_cg) / h.s_cg,
+      const double d = max_keep_nan({std::fabs(p.mass - h.mass) / h.mass, std::fabs(p.s_cg - h.s_cg) / h.s_cg,
                                  std::fabs(p.ix - h.ix) / h.ix, std::fabs(p.it - h.it) / h.it});
       const double sm = (xpot - p.s_cg) / v.diameter;
       ok = ok && d < 1e-6;
@@ -199,7 +199,7 @@ J1Result run_j1(const VehicleSpec& v, const Vec3& w0, double t_end, double dt, c
     y = advance(y, combine4(k1, k2, k3, k4), dt);
     y.q = normalized(y.q);
     const double rel = norm(total_h(y) - h0) / r.h0;
-    r.max_rel = std::max(r.max_rel, rel);
+    r.max_rel = max_keep_nan(r.max_rel, rel);
     if (csv && i % 1000 == 0) {
       const MassProperties p = mm.properties(cfg, y.prop);
       const Vec3 hb = rotate(y.q, Vec3{p.ix * y.w.x, p.it * y.w.y, p.it * y.w.z});
@@ -308,10 +308,10 @@ bool test_j2(const std::filesystem::path& dir) {
       y.q = normalized(y.q);
     }
     const double c = coeff(y);
-    max_c = std::max(max_c, std::fabs(c - c_an) / (mdot * R * R / 4.0));
+    max_c = max_keep_nan(max_c, std::fabs(c - c_an) / (mdot * R * R / 4.0));
     const double qc = q_closed(y.prop[0]);
     const double eq = std::fabs(y.w.y - qc) / qc;
-    max_q = std::max(max_q, eq);
+    max_q = max_keep_nan(max_q, eq);
     if (i % 2000 == 0) csv.row({y.t, y.prop[0], y.prop[0] / (v.prop_density * S), c, c_an, y.w.y, qc, eq});
   }
   const bool ok = max_c < 1e-9 && max_q < 1e-9;

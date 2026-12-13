@@ -120,9 +120,9 @@ bool test_a0(const std::filesystem::path& dir) {
           const AeroLoads l2 = aero.loads(g, {}, t);
           const double n1 = std::hypot(l.force.y, l.force.z), n2 = std::hypot(l2.force.y, l2.force.z);
           const double rp = ad > 0 ? rel(n2, n1) : 0.0;
-          worst_cn = std::max(worst_cn, rc);
-          worst_x = std::max(worst_x, rx);
-          worst_plane = std::max(worst_plane, rp);
+          worst_cn = max_keep_nan(worst_cn, rc);
+          worst_x = max_keep_nan(worst_x, rx);
+          worst_plane = max_keep_nan(worst_plane, rp);
           ++count;
           csv.row({M, ad, rho, l.reynolds_L, cn, c.cn, xcp, c.xcp_m, rc, rx, rp}, v.name);
         }
@@ -188,7 +188,7 @@ Derivs sacks(double L, double D, double vol, double x_vol, double x_m) {
 }
 
 double worst_of(const Derivs& a, const Derivs& b) {
-  return std::max({rel(a.cnq, b.cnq), rel(a.cmq, b.cmq), rel(a.cnad, b.cnad), rel(a.cmad, b.cmad),
+  return max_keep_nan({rel(a.cnq, b.cnq), rel(a.cmq, b.cmq), rel(a.cnad, b.cnad), rel(a.cmad, b.cmad),
                    rel(a.cma, b.cma)});
 }
 }  // namespace
@@ -222,7 +222,7 @@ bool test_a1(const std::filesystem::path& dir) {
       const Derivs c = sacks(aero.length(), v.diameter, bi.vol, bi.x_vol, xm);
       const Derivs nv = numerical_derivs(aero, xm, tv);
       const double w = worst_of(n, c);
-      worst = std::max(worst, w);
+      worst = max_keep_nan(worst, w);
       say("  %s %-15s x_m %.4f m: CNq %.6f (%.6f) Cmq %.5f (%.5f) CNad %.6f (%.6f) Cmad %.5f (%.5f) "
           "Cma %.5f (%.5f) | Cmq+Cmad %.4f (%.4f) | max rel diff %.1e",
           v.name.c_str(), st == 0 ? "lift-off" : "stage-1 burnout", xm, n.cnq, c.cnq, n.cmq, c.cmq, n.cnad,
@@ -256,7 +256,7 @@ bool test_a1(const std::filesystem::path& dir) {
     const Derivs c = sacks(L, D, bi.vol, bi.x_vol, xm);
     const Derivs ce = sacks(L, D, v_exact, xv_exact, xm);
     const double w = worst_of(n, c);
-    worst = std::max(worst, w);
+    worst = max_keep_nan(worst, w);
     std::string line;
     for (int k = 0; k < 5; ++k) {
       if (meas_damp[i][k] < 0) continue;
@@ -338,9 +338,9 @@ bool test_a2(const std::filesystem::path& dir) {
             const double eta = m.eta(mn), cdn = m.crossflow_cdn(mn, reL * (D / L) * std::sin(al));
             const double r23 = -(4.0 * eta * cdn * std::sin(al) / (S * D * D)) * bi.i2;
             const double rd = rel(cmq, exact);
-            worst = std::max(worst, rd);
+            worst = max_keep_nan(worst, rd);
             const double r23c = cmq / (r23 * std::cos(al) * std::cos(al));
-            if (opt == 1) worst_b = std::max(worst_b, std::fabs(r23c - 1.0));
+            if (opt == 1) worst_b = max_keep_nan(worst_b, std::fabs(r23c - 1.0));
             if (opt == 0) {
               const int ai = ad == 1.0 ? 0 : (ad == 2.0 ? 1 : 2);
               ref_lo[ai] = std::min(ref_lo[ai], cmq / r23);

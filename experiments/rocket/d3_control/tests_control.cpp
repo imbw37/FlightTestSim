@@ -94,17 +94,17 @@ bool test_w0(const std::filesystem::path& dir) {
       for (double hj : joins) {
         const double eps = 1e-7;
         const GustValue a = gust_value(g, hj - eps, 0), b = gust_value(g, hj + eps, 0);
-        worst_jump = std::max(worst_jump, std::fabs(a.w - b.w));
-        worst_slope_jump = std::max(worst_slope_jump, std::fabs(a.dw_dh - b.dw_dh));
+        worst_jump = max_keep_nan(worst_jump, std::fabs(a.w - b.w));
+        worst_slope_jump = max_keep_nan(worst_slope_jump, std::fabs(a.dw_dh - b.dw_dh));
       }
       // 4. dW/dH against central differences inside the pieces
       double smax = 0;
-      for (int i = 1; i < 400; ++i) smax = std::max(smax, std::fabs(gust_value(g, g.base_alt + (g.top_alt() - g.base_alt) * i / 400.0, 0).dw_dh));
+      for (int i = 1; i < 400; ++i) smax = max_keep_nan(smax, std::fabs(gust_value(g, g.base_alt + (g.top_alt() - g.base_alt) * i / 400.0, 0).dw_dh));
       for (int i = 1; i < 400; ++i) {
         const double h = g.base_alt + (g.top_alt() - g.base_alt) * (i + 0.37) / 400.0;
         const double dh = 1e-3;
         const double num = (gust_value(g, h + dh, 0).w - gust_value(g, h - dh, 0).w) / (2 * dh);
-        worst_deriv = std::max(worst_deriv, std::fabs(num - gust_value(g, h, 0).dw_dh) / smax);
+        worst_deriv = max_keep_nan(worst_deriv, std::fabs(num - gust_value(g, h, 0).dw_dh) / smax);
       }
     }
   csv.row({0, 0, 0, 0, 0, worst_jump, worst_jump}, "largest value jump at a join (eps 1e-7 m)");
@@ -128,14 +128,14 @@ bool test_w0(const std::filesystem::path& dir) {
                          (2 * hstep);
       const LocalFrame f = w.local_frame(t, r_at(t));
       const double ana = dot(f.up, v - cross(World::earth_rate(), r_at(t)));
-      worst_hdot = std::max(worst_hdot, std::fabs(num - ana) / std::fabs(ana));
+      worst_hdot = max_keep_nan(worst_hdot, std::fabs(num - ana) / std::fabs(ana));
       // scalar gust along this path: d/dt W(H(t)) vs (dW/dH) Hdot (model M300 at 8 km)
       const GustSpec g{GustModel::Model1997, 300, 8000};
       const double wn = (gust_value(g, w.geodetic(t + hstep, r_at(t + hstep)).h, 0).w -
                          gust_value(g, w.geodetic(t - hstep, r_at(t - hstep)).h, 0).w) /
                         (2 * hstep);
       const double wa = gust_value(g, w.geodetic(t, r_at(t)).h, 0).dw_dh * ana;
-      worst_w = std::max(worst_w, std::fabs(wn - wa) / std::fabs(wa));
+      worst_w = max_keep_nan(worst_w, std::fabs(wn - wa) / std::fabs(wa));
     }
     csv.row({0, 0, 0, 0, 0, worst_hdot, worst_hdot}, "Hdot = up.(v - wE x r) vs numerical (relative)");
     csv.row({0, 0, 0, 0, 0, worst_w, worst_w}, "dW/dt = (dW/dH) Hdot vs numerical along a path (relative)");
@@ -214,15 +214,15 @@ bool test_c2(const std::filesystem::path& dir) {
       const Quat tgt = c.target(t1);
       const Vec3 phi = rotation_vector(tgt * conj(f.q()));  // from applied to target (ECI)
       const double lag = norm(phi);
-      max_r = std::max(max_r, norm(f.w()));
-      if (i > 0) max_a = std::max(max_a, norm(f.w() - w_prev) / dt);
+      max_r = max_keep_nan(max_r, norm(f.w()));
+      if (i > 0) max_a = max_keep_nan(max_a, norm(f.w() - w_prev) / dt);
       w_prev = f.w();
-      max_lag = std::max(max_lag, lag);
-      if (t1 >= c.t_end - 20) lag_ss = std::max(lag_ss, lag);
+      max_lag = max_keep_nan(max_lag, lag);
+      if (t1 >= c.t_end - 20) lag_ss = max_keep_nan(lag_ss, lag);
       if (lag > 0.01 * kDeg) settle = t1;
       // overshoot: how far the applied command passes the target along the initial error direction
       if (i == 0) n0 = norm(phi) > 0 ? phi / norm(phi) : Vec3{0, 0, 0};
-      over = std::max(over, -dot(phi, n0));
+      over = max_keep_nan(over, -dot(phi, n0));
     }
     bool pass = max_r <= rlim && max_a <= alim;
     if (c.judge_lag) pass = pass && lag_ss <= 0.01 * kDeg;

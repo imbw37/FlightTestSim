@@ -79,7 +79,7 @@ MetricMap metrics_map(const Flight& f);
 std::string metrics_line(const Flight& f);
 
 // Parallel flights in separate processes (NRLMSISE-00 is not thread-safe). Each job runs
-// `d3_control --run ROCKET --set k=v ...` and returns its metrics (empty map on failure).
+// `d3_control --run ROCKET --set k=v ...` and returns its metrics.
 // Results are cached by config_key + log file + kFlightCodeVersion: in memory for the
 // process and, with set_cache_file(), in a file that later processes reuse. A child that fails
 // (no METRICS line or a non-zero exit status) makes run_parallel throw std::runtime_error naming

@@ -6,6 +6,8 @@
 // reported variants V, tests C1 N1 BX. Without --only every step runs in
 // that order (summary.txt); see RESULTS.md. --cache FILE keeps flight results between runs
 // (development only; the committed results come from a run without it).
+// Exit status: 0 = every verdict PASS, 4 = a verdict FAIL or a step ended with an error,
+// 1 = program error, 2 = bad option, 3 = a child flight failed in --batch.
 // Default results_dir: "results" under this target's build directory, so a bare run does
 // not overwrite the committed files. To regenerate them, pass
 // experiments/rocket/d3_control/results explicitly.
@@ -101,7 +103,13 @@ int main(int argc, char** argv) {
         jobs.push_back(j);
         labels.push_back(label);
       }
-      const auto res = run_parallel(jobs);
+      std::vector<MetricMap> res;
+      try {
+        res = run_parallel(jobs);
+      } catch (const std::exception& e) {  // a failed child flight: say which, exit non-zero
+        std::fprintf(stderr, "d3_control --batch: %s\n", e.what());
+        return 3;
+      }
       std::printf("%-22s %6s %6s %6s %6s %6s %6s %6s %6s %6s %7s %6s %6s %6s %5s\n", "label", "errOut", "tOut",
                   "errWin", "stage1", "gwErr", "ignit", "aMaxq", "gimb", "gRate", "gwGimb", "gwRate", "PM", "GR",
                   "pass");
@@ -134,6 +142,7 @@ int main(int argc, char** argv) {
     say("");
     print_assumptions();
     std::string verdicts;
+    bool any_fail = false;
     auto run = [&](const char* n, bool (*f)(const fs::path&)) {
       if (!want(n)) return;
       bool ok = false;
@@ -144,6 +153,7 @@ int main(int argc, char** argv) {
         say("");
         ok = false;
       }
+      if (!ok) any_fail = true;
       verdicts += std::string(verdicts.empty() ? "" : ", ") + n + " " + verdict(ok);
     };
     run("M1", test_m1);
@@ -178,6 +188,7 @@ int main(int argc, char** argv) {
       name += ".txt";
     }
     std::ofstream(dir / name) << summary_text();
+    if (any_fail) return 4;  // a verdict is FAIL or a step ended with an error
   } catch (const std::exception& e) {
     std::fprintf(stderr, "d3_control: %s\n", e.what());
     return 1;
