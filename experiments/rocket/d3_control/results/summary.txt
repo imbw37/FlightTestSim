@@ -1,5 +1,24 @@
 D3 attitude-control experiment (SPEC.md)
 
+== Assumptions this experiment adds to the SPEC (each [가정]; effects in RESULTS.md) ==
+- [가정] gains (and the margins of step M) are updated every 0.1 s and at events, held in between
+- [가정] the gimbal integrator is reset to 0 at every engine shutdown (stage coast, restart coast); anti-windup holds it only while the actual angle is at the stop and the command and the increment push outward
+- [가정] the gimbal of a new engine starts at 0 at separation, and the gimbal command is 0 while no engine burns
+- [가정] thruster PD law torque = sat(I (wn^2 e + 2 zeta wn e')), wn 2 rad/s, zeta 0.7, every stage and axis
+- [가정] command 'hold' phase: after the pitch-over the attitude theta_k is held (Earth-fixed) until the air-relative velocity has turned by theta_k, then the command follows that velocity
+- [가정] restart test: the 90 deg rotation (about body y) starts 5 s after the first shutdown
+- [가정] command follower: closing gain 2 1/s, braking 0.9 x the acceleration limit, a target faster than 10 x the rate limit is a jump (the last feed-forward is kept)
+- [가정] the gain schedule evaluates M_alpha and the damping at the airspeed including the gust (only the guidance is gust-blind, SPEC 6)
+- [가정] the damping c of the gain design and of the margins is -dM/dq at alpha = 0 (+ Idot_t + jet term); the alpha-dot / added-mass part is left out (C1 compares with the numerically linearised plant)
+- [가정] the case setting 'rot' (aero damping off / x2) also scales the added-mass (alpha-dot) term, including the gust's dW/dt
+- [가정] searches (R): 8 geometric bisections of [10, 100000] N m, about 3.7 % resolution; decided = 1.5 x the passing end, i.e. up to 1.5 x 1.037 of the true smallest passing value
+- [가정] R: the thrusters not being searched are unlimited during each search
+- [가정] U: window lengths pitch-over = kick start .. air-relative following + 5 s, after separation = 5 s from each ignition and the re-ignition
+- [가정] K: theta_k makes the pure gravity turn (no disturbances, every stage burned out, no restart test, kappa 3, no limits) end at the target altitude
+- [가정] control 1 kHz zero-order hold; margins with a delay of half a control period; phase margin = the shortest phase distance to -1 of either sign; crossings found on a 300-per-decade sweep of 1e-3..1e5 rad/s; closed-loop stability by Routh-Hurwitz with a first-order Pade delay
+- [가정] the gust acts at the CG altitude on the whole body (SPEC 4.1 v_C,rel); its time derivative leaves out the turning of the local frame along the path
+- [가정] ties in the W selections go to the first in scan order; 1997-model V_m outside the table: end row
+
 == M1: mass model (SPEC 3) vs an independent hand calculation ==
 Rocket A: D 1.40 m, L 17.80 m, fairing+payload 420 kg in the ogive (V 2.5010 m3, centroid 2.0516 m = 0.6839 Ln)
   stage 1: tank length 10.100 m, h0 = 9.2031 m, tank/1.1 = 9.1818 m (h0 / (tank/1.1) = 1.0023)
@@ -21,9 +40,14 @@ M1 PASS (criterion: hand calculation within 1e-6 relative)
 == J1: angular momentum conservation of a burning, spinning body (SPEC 10) ==
 Body: rocket A full stack, stage-1 vacuum thrust on (mdot 93.474 kg/s), gimbal 0, R_e = 0, no gravity or air. w0 = (0.50, 0.20, 0.00) rad/s (roll, pitch, yaw), 150 s of the 155.1 s burn, RK4 1 ms.
 Fixed point O = the body's CG with translation removed (rotation about the CG does not depend on translation; free translation would also need the omitted mass-flow Coriolis force, see RESULTS). H = R I w + sum over exhaust of dm (r_e x v_ex) (integrated with the state).
-|H(0)| = 58614.5 kg m2/s; max |H(t) - H(0)| / |H(0)| = 1.35e-13 (end 1.33e-13). PASS (criterion 1e-8)
-Negative controls (same run without one term): without -Idot w: 1.08e-01; without the jet term -mdot r_e x (w x r_e): 3.36e+00. RK4 at 4 ms: 1.98e-11.
+|H(0)| = 58614.5 kg m2/s; max |H(t) - H(0)| / |H(0)| = 1.35e-13 (end 1.33e-13) (criterion 1e-8)
+Negative controls (same run without one term, must exceed 1e-4): without -Idot w: 1.08e-01; without the jet term -mdot r_e x (w x r_e): 3.36e+00 -> both fail as they must. RK4 at 4 ms: 1.98e-11.
 J1 PASS
+
+== J1b: as J1 with a finite nozzle exit (R_e > 0); the ledger also books each exhausted disc's own angular momentum dm diag(R_e^2/2, R_e^2/4, R_e^2/4) w (SPEC 10) ==
+Rocket A full stack, R_e 0.60 m, w0 = (0.50, 0.20, 0.00) rad/s, 150 s, RK4 1 ms: |H(0)| 58614.5, max rel error 1.04e-13 (end 9.65e-14) (criterion 1e-8)
+Negative control (must exceed 1e-4): same run with the disc term left out of the ledger: 7.92e-03 (the exit-plane term of the equation is then unmatched) -> fails as it must.
+J1b PASS
 
 == J2: jet damping of a uniform cylinder burning axially (liquid level falls) ==
 Body: solid cylinder R 1.0 m, h0 10.0 m, 32154 kg, no structure, nozzle exit at the lower end (R_e 0.60 m), mdot 67.981 kg/s, pure pitch w0 = 0.1 rad/s, 425.7 s.
@@ -54,381 +78,930 @@ TN D-859 body (parabolic-arc nose 3D, L/D 10; nose from 61 samples, PCHIP): mode
 A1 closed-form agreement: max rel diff 1.1e-10. PASS (criterion 1e-6). Measured values are reported only (slender-body theory has no Mach dependence).
 A1 PASS
 
-== A2: viscous-crossflow pitch damping Cmq,visc (alpha 1, 2, 5 deg) vs the derived formula ==
+(A2 below: re-run with commit 20aa80a after the A2 criterion was amended; the rest of this file is the clean run of commit cbd411a. Original re-run output: summary_A2_rerun.txt)
+== A2: viscous-crossflow pitch damping Cmq,visc (alpha 1, 2, 5 deg) (SPEC 4.3, 10) ==
+Criteria: (a) the model equals the q-derivative of the SPEC 4.2 term within 1e-6 relative; (b) with the figure-1-only Cdn (crossflow_reynolds_effect = false) the model equals the R§2.3 formula x cos^2(alpha) within 2 % for every row. Reported, not judged: model / R§2.3 for the reference option (Cdn depends on the crossflow Reynolds number).
 Exact derivative of this model's term: Cmq,visc = -(2 f'(alpha) cos(alpha) / (S D^2)) int r (s - x_m)^2 ds, f = eta(M sin a) Cdn(M sin a, Re_L (D/L) sin a) sin^2 a (f' by central difference of the decision-0005 functions, the integral by an independent midpoint rule). R§2.3 form: -(4 eta Cdn sin(alpha) / (S D^2)) int r (s - x_m)^2 ds (eta, Cdn constant, no cos^2).
-  A lift-off Re-eff M 0.5 alpha 1: Cmq,visc model -5.6567, exact formula -5.6567 (rel 5.1e-11), R§2.3 -5.6580 (model/R§2.3 1.000; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -56.59
-  A lift-off Re-eff M 0.5 alpha 2: Cmq,visc model -5.8813, exact formula -5.8813 (rel 1.4e-08), R§2.3 -9.1514 (model/R§2.3 0.643; eta 0.698, Cdn 0.970) | slender Cmq+Cmad -56.59
-  A lift-off Re-eff M 0.5 alpha 5: Cmq,visc model -6.6562, exact formula -6.6562 (rel 1.5e-08), R§2.3 -5.7590 (model/R§2.3 1.156; eta 0.699, Cdn 0.244) | slender Cmq+Cmad -56.59
-  A lift-off Re-eff M 2.0 alpha 1: Cmq,visc model -5.6636, exact formula -5.6636 (rel 2.2e-11), R§2.3 -5.6618 (model/R§2.3 1.000; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -56.59
-  A lift-off Re-eff M 2.0 alpha 2: Cmq,visc model -5.9098, exact formula -5.9098 (rel 1.4e-08), R§2.3 -9.1709 (model/R§2.3 0.644; eta 0.700, Cdn 0.970) | slender Cmq+Cmad -56.59
-  A lift-off Re-eff M 2.0 alpha 5: Cmq,visc model -6.7635, exact formula -6.7635 (rel 1.5e-08), R§2.3 -5.8113 (model/R§2.3 1.164; eta 0.705, Cdn 0.244) | slender Cmq+Cmad -56.59
-  A burnout  Re-eff M 0.5 alpha 1: Cmq,visc model -7.9656, exact formula -7.9656 (rel 6.5e-11), R§2.3 -7.9675 (model/R§2.3 1.000; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -140.95
-  A burnout  Re-eff M 0.5 alpha 2: Cmq,visc model -8.2819, exact formula -8.2819 (rel 2.4e-08), R§2.3 -12.8869 (model/R§2.3 0.643; eta 0.698, Cdn 0.970) | slender Cmq+Cmad -140.95
-  A burnout  Re-eff M 0.5 alpha 5: Cmq,visc model -9.3731, exact formula -9.3731 (rel 2.4e-08), R§2.3 -8.1097 (model/R§2.3 1.156; eta 0.699, Cdn 0.244) | slender Cmq+Cmad -140.95
-  A burnout  Re-eff M 2.0 alpha 1: Cmq,visc model -7.9754, exact formula -7.9754 (rel 5.4e-11), R§2.3 -7.9729 (model/R§2.3 1.000; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -140.95
-  A burnout  Re-eff M 2.0 alpha 2: Cmq,visc model -8.3221, exact formula -8.3221 (rel 2.4e-08), R§2.3 -12.9142 (model/R§2.3 0.644; eta 0.700, Cdn 0.970) | slender Cmq+Cmad -140.95
-  A burnout  Re-eff M 2.0 alpha 5: Cmq,visc model -9.5242, exact formula -9.5242 (rel 2.4e-08), R§2.3 -8.1833 (model/R§2.3 1.164; eta 0.705, Cdn 0.244) | slender Cmq+Cmad -140.95
-  A lift-off fig1   M 0.5 alpha 1: Cmq,visc model -5.6567, exact formula -5.6567 (rel 5.1e-11), R§2.3 -5.6580 (model/R§2.3 1.000; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -56.59
-  A lift-off fig1   M 0.5 alpha 2: Cmq,visc model -11.3046, exact formula -11.3046 (rel 7.1e-11), R§2.3 -11.3162 (model/R§2.3 0.999; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -56.59
-  A lift-off fig1   M 0.5 alpha 5: Cmq,visc model -28.0943, exact formula -28.0943 (rel 8.3e-11), R§2.3 -28.2840 (model/R§2.3 0.993; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -56.59
-  A lift-off fig1   M 2.0 alpha 1: Cmq,visc model -5.6636, exact formula -5.6636 (rel 2.2e-11), R§2.3 -5.6618 (model/R§2.3 1.000; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -56.59
-  A lift-off fig1   M 2.0 alpha 2: Cmq,visc model -11.3485, exact formula -11.3485 (rel 1.8e-11), R§2.3 -11.3402 (model/R§2.3 1.001; eta 0.700, Cdn 1.200) | slender Cmq+Cmad -56.59
-  A lift-off fig1   M 2.0 alpha 5: Cmq,visc model -28.5797, exact formula -28.5797 (rel 2.1e-11), R§2.3 -28.5409 (model/R§2.3 1.001; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.59
-  A burnout  fig1   M 0.5 alpha 1: Cmq,visc model -7.9656, exact formula -7.9656 (rel 6.5e-11), R§2.3 -7.9675 (model/R§2.3 1.000; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -140.95
-  A burnout  fig1   M 0.5 alpha 2: Cmq,visc model -15.9189, exact formula -15.9189 (rel 8.6e-11), R§2.3 -15.9352 (model/R§2.3 0.999; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -140.95
-  A burnout  fig1   M 0.5 alpha 5: Cmq,visc model -39.5618, exact formula -39.5618 (rel 9.8e-11), R§2.3 -39.8290 (model/R§2.3 0.993; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -140.95
-  A burnout  fig1   M 2.0 alpha 1: Cmq,visc model -7.9754, exact formula -7.9754 (rel 5.4e-11), R§2.3 -7.9729 (model/R§2.3 1.000; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -140.95
-  A burnout  fig1   M 2.0 alpha 2: Cmq,visc model -15.9807, exact formula -15.9807 (rel 3.6e-11), R§2.3 -15.9690 (model/R§2.3 1.001; eta 0.700, Cdn 1.200) | slender Cmq+Cmad -140.95
-  A burnout  fig1   M 2.0 alpha 5: Cmq,visc model -40.2454, exact formula -40.2454 (rel 4.2e-12), R§2.3 -40.1907 (model/R§2.3 1.001; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -140.95
-  B lift-off Re-eff M 0.5 alpha 1: Cmq,visc model -6.8799, exact formula -6.8799 (rel 7.0e-11), R§2.3 -6.8816 (model/R§2.3 1.000; eta 0.704, Cdn 1.200) | slender Cmq+Cmad -56.35
-  B lift-off Re-eff M 0.5 alpha 2: Cmq,visc model -8.1655, exact formula -8.1655 (rel 1.0e-08), R§2.3 -11.5747 (model/R§2.3 0.705; eta 0.705, Cdn 1.009) | slender Cmq+Cmad -56.35
-  B lift-off Re-eff M 0.5 alpha 5: Cmq,visc model -7.9073, exact formula -7.9073 (rel 1.5e-08), R§2.3 -6.8616 (model/R§2.3 1.152; eta 0.705, Cdn 0.239) | slender Cmq+Cmad -56.35
-  B lift-off Re-eff M 2.0 alpha 1: Cmq,visc model -6.8879, exact formula -6.8879 (rel 2.6e-11), R§2.3 -6.8860 (model/R§2.3 1.000; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.35
-  B lift-off Re-eff M 2.0 alpha 2: Cmq,visc model -8.2010, exact formula -8.2010 (rel 1.0e-08), R§2.3 -11.5978 (model/R§2.3 0.707; eta 0.706, Cdn 1.009) | slender Cmq+Cmad -56.35
-  B lift-off Re-eff M 2.0 alpha 5: Cmq,visc model -8.0275, exact formula -8.0275 (rel 1.5e-08), R§2.3 -6.9203 (model/R§2.3 1.160; eta 0.711, Cdn 0.239) | slender Cmq+Cmad -56.35
-  B burnout  Re-eff M 0.5 alpha 1: Cmq,visc model -8.8410, exact formula -8.8410 (rel 8.0e-11), R§2.3 -8.8431 (model/R§2.3 1.000; eta 0.704, Cdn 1.200) | slender Cmq+Cmad -147.99
-  B burnout  Re-eff M 0.5 alpha 2: Cmq,visc model -10.4929, exact formula -10.4929 (rel 1.5e-08), R§2.3 -14.8739 (model/R§2.3 0.705; eta 0.705, Cdn 1.009) | slender Cmq+Cmad -147.99
-  B burnout  Re-eff M 0.5 alpha 5: Cmq,visc model -10.1611, exact formula -10.1611 (rel 2.1e-08), R§2.3 -8.8173 (model/R§2.3 1.152; eta 0.705, Cdn 0.239) | slender Cmq+Cmad -147.99
-  B burnout  Re-eff M 2.0 alpha 1: Cmq,visc model -8.8512, exact formula -8.8512 (rel 4.9e-11), R§2.3 -8.8487 (model/R§2.3 1.000; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -147.99
-  B burnout  Re-eff M 2.0 alpha 2: Cmq,visc model -10.5385, exact formula -10.5385 (rel 1.5e-08), R§2.3 -14.9036 (model/R§2.3 0.707; eta 0.706, Cdn 1.009) | slender Cmq+Cmad -147.99
-  B burnout  Re-eff M 2.0 alpha 5: Cmq,visc model -10.3156, exact formula -10.3156 (rel 2.1e-08), R§2.3 -8.8928 (model/R§2.3 1.160; eta 0.711, Cdn 0.239) | slender Cmq+Cmad -147.99
-  B lift-off fig1   M 0.5 alpha 1: Cmq,visc model -6.8799, exact formula -6.8799 (rel 7.0e-11), R§2.3 -6.8816 (model/R§2.3 1.000; eta 0.704, Cdn 1.200) | slender Cmq+Cmad -56.35
-  B lift-off fig1   M 0.5 alpha 2: Cmq,visc model -13.7491, exact formula -13.7491 (rel 8.1e-11), R§2.3 -13.7633 (model/R§2.3 0.999; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.35
-  B lift-off fig1   M 0.5 alpha 5: Cmq,visc model -34.1662, exact formula -34.1662 (rel 5.5e-11), R§2.3 -34.3987 (model/R§2.3 0.993; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.35
-  B lift-off fig1   M 2.0 alpha 1: Cmq,visc model -6.8879, exact formula -6.8879 (rel 2.6e-11), R§2.3 -6.8860 (model/R§2.3 1.000; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.35
-  B lift-off fig1   M 2.0 alpha 2: Cmq,visc model -13.7993, exact formula -13.7993 (rel 3.4e-11), R§2.3 -13.7908 (model/R§2.3 1.001; eta 0.706, Cdn 1.200) | slender Cmq+Cmad -56.35
-  B lift-off fig1   M 2.0 alpha 5: Cmq,visc model -34.7222, exact formula -34.7222 (rel 6.1e-11), R§2.3 -34.6929 (model/R§2.3 1.001; eta 0.711, Cdn 1.200) | slender Cmq+Cmad -56.35
-  B burnout  fig1   M 0.5 alpha 1: Cmq,visc model -8.8410, exact formula -8.8410 (rel 8.0e-11), R§2.3 -8.8431 (model/R§2.3 1.000; eta 0.704, Cdn 1.200) | slender Cmq+Cmad -147.99
-  B burnout  fig1   M 0.5 alpha 2: Cmq,visc model -17.6680, exact formula -17.6680 (rel 9.2e-11), R§2.3 -17.6863 (model/R§2.3 0.999; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -147.99
-  B burnout  fig1   M 0.5 alpha 5: Cmq,visc model -43.9047, exact formula -43.9047 (rel 6.8e-11), R§2.3 -44.2035 (model/R§2.3 0.993; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -147.99
-  B burnout  fig1   M 2.0 alpha 1: Cmq,visc model -8.8512, exact formula -8.8512 (rel 4.9e-11), R§2.3 -8.8487 (model/R§2.3 1.000; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -147.99
-  B burnout  fig1   M 2.0 alpha 2: Cmq,visc model -17.7325, exact formula -17.7325 (rel 2.0e-11), R§2.3 -17.7216 (model/R§2.3 1.001; eta 0.706, Cdn 1.200) | slender Cmq+Cmad -147.99
-  B burnout  fig1   M 2.0 alpha 5: Cmq,visc model -44.6192, exact formula -44.6192 (rel 4.2e-11), R§2.3 -44.5816 (model/R§2.3 1.001; eta 0.711, Cdn 1.200) | slender Cmq+Cmad -147.99
-A2: model vs exact derivative of its own term: max rel diff 2.4e-08. PASS (criterion 1e-6)
+  A lift-off Re-eff M 0.5 alpha 1: Cmq,visc model -5.6567, exact formula -5.6567 (rel 5.1e-11), R§2.3 -5.6580 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off Re-eff M 0.5 alpha 2: Cmq,visc model -5.8813, exact formula -5.8813 (rel 1.4e-08), R§2.3 -9.1514 (model/R§2.3 0.643, model/(R§2.3 cos^2) 0.6434; eta 0.698, Cdn 0.970) | slender Cmq+Cmad -56.59
+  A lift-off Re-eff M 0.5 alpha 5: Cmq,visc model -6.6562, exact formula -6.6562 (rel 1.5e-08), R§2.3 -5.7590 (model/R§2.3 1.156, model/(R§2.3 cos^2) 1.1646; eta 0.699, Cdn 0.244) | slender Cmq+Cmad -56.59
+  A lift-off Re-eff M 2.0 alpha 1: Cmq,visc model -5.6636, exact formula -5.6636 (rel 2.2e-11), R§2.3 -5.6618 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off Re-eff M 2.0 alpha 2: Cmq,visc model -5.9098, exact formula -5.9098 (rel 1.4e-08), R§2.3 -9.1709 (model/R§2.3 0.644, model/(R§2.3 cos^2) 0.6452; eta 0.700, Cdn 0.970) | slender Cmq+Cmad -56.59
+  A lift-off Re-eff M 2.0 alpha 5: Cmq,visc model -6.7635, exact formula -6.7635 (rel 1.5e-08), R§2.3 -5.8113 (model/R§2.3 1.164, model/(R§2.3 cos^2) 1.1728; eta 0.705, Cdn 0.244) | slender Cmq+Cmad -56.59
+  A burnout  Re-eff M 0.5 alpha 1: Cmq,visc model -7.9656, exact formula -7.9656 (rel 6.5e-11), R§2.3 -7.9675 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  Re-eff M 0.5 alpha 2: Cmq,visc model -8.2819, exact formula -8.2819 (rel 2.4e-08), R§2.3 -12.8869 (model/R§2.3 0.643, model/(R§2.3 cos^2) 0.6434; eta 0.698, Cdn 0.970) | slender Cmq+Cmad -140.95
+  A burnout  Re-eff M 0.5 alpha 5: Cmq,visc model -9.3731, exact formula -9.3731 (rel 2.4e-08), R§2.3 -8.1097 (model/R§2.3 1.156, model/(R§2.3 cos^2) 1.1646; eta 0.699, Cdn 0.244) | slender Cmq+Cmad -140.95
+  A burnout  Re-eff M 2.0 alpha 1: Cmq,visc model -7.9754, exact formula -7.9754 (rel 5.4e-11), R§2.3 -7.9729 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  Re-eff M 2.0 alpha 2: Cmq,visc model -8.3221, exact formula -8.3221 (rel 2.4e-08), R§2.3 -12.9142 (model/R§2.3 0.644, model/(R§2.3 cos^2) 0.6452; eta 0.700, Cdn 0.970) | slender Cmq+Cmad -140.95
+  A burnout  Re-eff M 2.0 alpha 5: Cmq,visc model -9.5242, exact formula -9.5242 (rel 2.4e-08), R§2.3 -8.1833 (model/R§2.3 1.164, model/(R§2.3 cos^2) 1.1728; eta 0.705, Cdn 0.244) | slender Cmq+Cmad -140.95
+  A lift-off fig1   M 0.5 alpha 1: Cmq,visc model -5.6567, exact formula -5.6567 (rel 5.1e-11), R§2.3 -5.6580 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off fig1   M 0.5 alpha 2: Cmq,visc model -11.3046, exact formula -11.3046 (rel 7.1e-11), R§2.3 -11.3162 (model/R§2.3 0.999, model/(R§2.3 cos^2) 1.0002; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off fig1   M 0.5 alpha 5: Cmq,visc model -28.0943, exact formula -28.0943 (rel 8.3e-11), R§2.3 -28.2840 (model/R§2.3 0.993, model/(R§2.3 cos^2) 1.0009; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off fig1   M 2.0 alpha 1: Cmq,visc model -5.6636, exact formula -5.6636 (rel 2.2e-11), R§2.3 -5.6618 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off fig1   M 2.0 alpha 2: Cmq,visc model -11.3485, exact formula -11.3485 (rel 1.8e-11), R§2.3 -11.3402 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0019; eta 0.700, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off fig1   M 2.0 alpha 5: Cmq,visc model -28.5797, exact formula -28.5797 (rel 2.1e-11), R§2.3 -28.5409 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0090; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A burnout  fig1   M 0.5 alpha 1: Cmq,visc model -7.9656, exact formula -7.9656 (rel 6.5e-11), R§2.3 -7.9675 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  fig1   M 0.5 alpha 2: Cmq,visc model -15.9189, exact formula -15.9189 (rel 8.6e-11), R§2.3 -15.9352 (model/R§2.3 0.999, model/(R§2.3 cos^2) 1.0002; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  fig1   M 0.5 alpha 5: Cmq,visc model -39.5618, exact formula -39.5618 (rel 9.8e-11), R§2.3 -39.8290 (model/R§2.3 0.993, model/(R§2.3 cos^2) 1.0009; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  fig1   M 2.0 alpha 1: Cmq,visc model -7.9754, exact formula -7.9754 (rel 5.4e-11), R§2.3 -7.9729 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  fig1   M 2.0 alpha 2: Cmq,visc model -15.9807, exact formula -15.9807 (rel 3.6e-11), R§2.3 -15.9690 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0019; eta 0.700, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  fig1   M 2.0 alpha 5: Cmq,visc model -40.2454, exact formula -40.2454 (rel 4.2e-12), R§2.3 -40.1907 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0090; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -140.95
+  B lift-off Re-eff M 0.5 alpha 1: Cmq,visc model -6.8799, exact formula -6.8799 (rel 7.0e-11), R§2.3 -6.8816 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.704, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off Re-eff M 0.5 alpha 2: Cmq,visc model -8.1655, exact formula -8.1655 (rel 1.0e-08), R§2.3 -11.5747 (model/R§2.3 0.705, model/(R§2.3 cos^2) 0.7063; eta 0.705, Cdn 1.009) | slender Cmq+Cmad -56.35
+  B lift-off Re-eff M 0.5 alpha 5: Cmq,visc model -7.9073, exact formula -7.9073 (rel 1.5e-08), R§2.3 -6.8616 (model/R§2.3 1.152, model/(R§2.3 cos^2) 1.1612; eta 0.705, Cdn 0.239) | slender Cmq+Cmad -56.35
+  B lift-off Re-eff M 2.0 alpha 1: Cmq,visc model -6.8879, exact formula -6.8879 (rel 2.6e-11), R§2.3 -6.8860 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off Re-eff M 2.0 alpha 2: Cmq,visc model -8.2010, exact formula -8.2010 (rel 1.0e-08), R§2.3 -11.5978 (model/R§2.3 0.707, model/(R§2.3 cos^2) 0.7080; eta 0.706, Cdn 1.009) | slender Cmq+Cmad -56.35
+  B lift-off Re-eff M 2.0 alpha 5: Cmq,visc model -8.0275, exact formula -8.0275 (rel 1.5e-08), R§2.3 -6.9203 (model/R§2.3 1.160, model/(R§2.3 cos^2) 1.1689; eta 0.711, Cdn 0.239) | slender Cmq+Cmad -56.35
+  B burnout  Re-eff M 0.5 alpha 1: Cmq,visc model -8.8410, exact formula -8.8410 (rel 8.0e-11), R§2.3 -8.8431 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.704, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  Re-eff M 0.5 alpha 2: Cmq,visc model -10.4929, exact formula -10.4929 (rel 1.5e-08), R§2.3 -14.8739 (model/R§2.3 0.705, model/(R§2.3 cos^2) 0.7063; eta 0.705, Cdn 1.009) | slender Cmq+Cmad -147.99
+  B burnout  Re-eff M 0.5 alpha 5: Cmq,visc model -10.1611, exact formula -10.1611 (rel 2.1e-08), R§2.3 -8.8173 (model/R§2.3 1.152, model/(R§2.3 cos^2) 1.1612; eta 0.705, Cdn 0.239) | slender Cmq+Cmad -147.99
+  B burnout  Re-eff M 2.0 alpha 1: Cmq,visc model -8.8512, exact formula -8.8512 (rel 4.9e-11), R§2.3 -8.8487 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  Re-eff M 2.0 alpha 2: Cmq,visc model -10.5385, exact formula -10.5385 (rel 1.5e-08), R§2.3 -14.9036 (model/R§2.3 0.707, model/(R§2.3 cos^2) 0.7080; eta 0.706, Cdn 1.009) | slender Cmq+Cmad -147.99
+  B burnout  Re-eff M 2.0 alpha 5: Cmq,visc model -10.3156, exact formula -10.3156 (rel 2.1e-08), R§2.3 -8.8928 (model/R§2.3 1.160, model/(R§2.3 cos^2) 1.1689; eta 0.711, Cdn 0.239) | slender Cmq+Cmad -147.99
+  B lift-off fig1   M 0.5 alpha 1: Cmq,visc model -6.8799, exact formula -6.8799 (rel 7.0e-11), R§2.3 -6.8816 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.704, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off fig1   M 0.5 alpha 2: Cmq,visc model -13.7491, exact formula -13.7491 (rel 8.1e-11), R§2.3 -13.7633 (model/R§2.3 0.999, model/(R§2.3 cos^2) 1.0002; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off fig1   M 0.5 alpha 5: Cmq,visc model -34.1662, exact formula -34.1662 (rel 5.5e-11), R§2.3 -34.3987 (model/R§2.3 0.993, model/(R§2.3 cos^2) 1.0008; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off fig1   M 2.0 alpha 1: Cmq,visc model -6.8879, exact formula -6.8879 (rel 2.6e-11), R§2.3 -6.8860 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off fig1   M 2.0 alpha 2: Cmq,visc model -13.7993, exact formula -13.7993 (rel 3.4e-11), R§2.3 -13.7908 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0018; eta 0.706, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off fig1   M 2.0 alpha 5: Cmq,visc model -34.7222, exact formula -34.7222 (rel 6.1e-11), R§2.3 -34.6929 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0085; eta 0.711, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B burnout  fig1   M 0.5 alpha 1: Cmq,visc model -8.8410, exact formula -8.8410 (rel 8.0e-11), R§2.3 -8.8431 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.704, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  fig1   M 0.5 alpha 2: Cmq,visc model -17.6680, exact formula -17.6680 (rel 9.2e-11), R§2.3 -17.6863 (model/R§2.3 0.999, model/(R§2.3 cos^2) 1.0002; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  fig1   M 0.5 alpha 5: Cmq,visc model -43.9047, exact formula -43.9047 (rel 6.8e-11), R§2.3 -44.2035 (model/R§2.3 0.993, model/(R§2.3 cos^2) 1.0008; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  fig1   M 2.0 alpha 1: Cmq,visc model -8.8512, exact formula -8.8512 (rel 4.9e-11), R§2.3 -8.8487 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  fig1   M 2.0 alpha 2: Cmq,visc model -17.7325, exact formula -17.7325 (rel 2.0e-11), R§2.3 -17.7216 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0018; eta 0.706, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  fig1   M 2.0 alpha 5: Cmq,visc model -44.6192, exact formula -44.6192 (rel 4.2e-11), R§2.3 -44.5816 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0085; eta 0.711, Cdn 1.200) | slender Cmq+Cmad -147.99
+A2 (a): model vs the q-derivative of the SPEC 4.2 term: max rel diff 2.4e-08 (criterion 1e-6) -> PASS
+A2 (b): figure-1-only Cdn, model vs R§2.3 x cos^2(alpha): max |ratio - 1| 9.02e-03 (criterion 0.02) -> PASS
+A2 reported: reference option (Cdn with the crossflow Reynolds effect), model / R§2.3 at alpha 1 deg 1.000-1.000, 2 deg 0.643-0.707, 5 deg 1.152-1.164
 A2 PASS
 
-== K: pitch-over angle theta_k (SPEC 6, 9) ==
-Rule: the pure gravity turn of SPEC 6 (no disturbances, every stage burned to depletion, no restart test) ends at the target altitude (A 500 km, B 400 km). Parallel section search on theta_k (final altitude falls as theta_k grows), then linear interpolation.
-Rocket A: theta_k = 1.6893 deg (bracket 1.6853-1.6907 deg); check run: final altitude 500.00 km, speed 8282 m/s, apogee 4375 km, perigee -335 km. Constant used by base_config: 1.6892 deg -> final altitude 500.04 km, speed 8282 m/s, apogee 4375 km, perigee -335 km.
-Rocket B: theta_k = 1.5163 deg (bracket 1.5156-1.5218 deg); check run: final altitude 400.00 km, speed 8151 m/s, apogee 2444 km, perigee 320 km. Constant used by base_config: 1.5160 deg -> final altitude 400.17 km, speed 8151 m/s, apogee 2444 km, perigee 320 km.
-K PASS (decided constant within 0.01 deg of the search result)
+== W0: gust models C and M (NASA/TM-2008-215633 eqs. 2.73, 2.74, 2.77, table 2-63) ==
+  continuity: largest value jump at the ends and joins 0.00e+00 m/s, slope jump 9.87e-09 1/s; dW/dH vs central difference 1.85e-09 (relative to the largest slope)
+  time derivative along a climbing path through M300 at 8 km: Hdot formula vs numerical 1.26e-08, (dW/dH) Hdot vs numerical d/dt W(H(t)) 4.06e-08 (relative)
+W0 PASS (values per the equations within 1e-12 m/s, table interpolation, continuity, derivatives within 1e-6)
 
-== Q: nominal flights without disturbances (max-q time = gust start) ==
-Rocket A: q_max 34.66 kPa at t 61.54 s (gust start used: 61.54 s); max attitude error 0.652 deg (t 355.2 s), alpha at max q 0.000 deg, gimbal max 0.575 deg; stage-1 separation at 155.12 s
-Rocket B: q_max 34.70 kPa at t 65.34 s (gust start used: 65.34 s); max attitude error 0.667 deg (t 545.8 s), alpha at max q 0.000 deg, gimbal max 1.356 deg; stage-1 separation at 147.10 s
-Q PASS (gust start equals the nominal max-q time within 0.05 s)
+== C2: command smoothing (SPEC 6, 10): applied command rate <= 2 deg/s, angular acceleration <= 1 deg/s2 (relative 1e-6), steady lag of constant-rate targets <= 0.01 deg, step overshoot <= 0.02 deg ==
+  constant rate 0.5 deg/s                            rate max 0.681112 deg/s, accel max 1.000000 deg/s2, steady lag 2.07e-13 deg, overshoot 0.0000 deg (not judged), largest lag 0.125 deg, within 0.01 deg after 1.97 s -> PASS
+  constant rate 1.0 deg/s                            rate max 1.491268 deg/s, accel max 1.000000 deg/s2, steady lag 3.69e-13 deg, overshoot 0.0000 deg (not judged), largest lag 0.501 deg, within 0.01 deg after 3.62 s -> PASS
+  constant rate 1.5 deg/s                            rate max 2.000000 deg/s, accel max 1.000000 deg/s2, steady lag 7.06e-13 deg, overshoot 0.0000 deg (not judged), largest lag 1.126 deg, within 0.01 deg after 5.38 s -> PASS
+  step 5.00 deg                                      rate max 1.952388 deg/s, accel max 1.000000 deg/s2, steady lag 1.99e-13 deg (not judged), overshoot 0.0000 deg, largest lag 5.000 deg, within 0.01 deg after 6.40 s -> PASS
+  step 0.50 deg                                      rate max 0.491000 deg/s, accel max 1.000000 deg/s2, steady lag 2.48e-14 deg (not judged), overshoot 0.0000 deg (not judged), largest lag 0.500 deg, within 0.01 deg after 2.62 s -> PASS
+  step 20.0 deg                                      rate max 2.000000 deg/s, accel max 1.000000 deg/s2, steady lag 8.05e-13 deg (not judged), overshoot 0.0000 deg (not judged), largest lag 20.000 deg, within 0.01 deg after 13.90 s -> PASS
+  step 90.0 deg                                      rate max 2.000000 deg/s, accel max 1.000000 deg/s2, steady lag 4.48e-12 deg (not judged), overshoot 0.0000 deg (not judged), largest lag 90.000 deg, within 0.01 deg after 48.90 s -> PASS
+  step 5 deg + rate 1 deg/s (same axis)              rate max 2.000000 deg/s, accel max 1.000000 deg/s2, steady lag 6.55e-13 deg, overshoot 0.0000 deg, largest lag 5.500 deg, within 0.01 deg after 9.00 s -> PASS
+  step -5 deg + rate 1 deg/s (against)               rate max 1.058000 deg/s, accel max 1.000000 deg/s2, steady lag 6.30e-13 deg, overshoot 0.0000 deg, largest lag 4.999 deg, within 0.01 deg after 5.65 s -> PASS
+  step 5 deg about z + rate 1 deg/s about y          rate max 2.000000 deg/s, accel max 1.000000 deg/s2, steady lag 4.22e-13 deg, overshoot 0.0000 deg, largest lag 5.000 deg, within 0.01 deg after 6.77 s -> PASS
+  rate 1 deg/s for 10 s then hold (pitch-over shape) rate max 1.491268 deg/s, accel max 1.000000 deg/s2, steady lag 2.93e-08 deg (not judged), overshoot 0.5005 deg (not judged), largest lag 0.501 deg, within 0.01 deg after 13.62 s -> PASS
+  rate 1 deg/s with a 3 deg jump at 20 s             rate max 2.000000 deg/s, accel max 1.000000 deg/s2, steady lag 6.55e-13 deg, overshoot 0.0000 deg, largest lag 3.000 deg, within 0.01 deg after 25.50 s -> PASS
+C2 PASS
 
-== D: gain-rule scan (reference disturbances, reference aero, unlimited actuators, tau as decided) ==
-| rocket | variant | max err outside windows (t) | gust | after ignitions | upper stages | in windows | gimbal max | gimbal rate max | pass |
+== G1: margin computation against closed forms (SPEC 10) ==
+  (1) w^2/(s(s+2 zeta w)), zeta 0.7: phase margin 65.1564 deg at 0.6482 rad/s (closed form 65.1564 deg at 0.6482; SPEC 65.2); no phase crossover: gain margins none / none; closed loop stable -> PASS
+  (2) 1/(s(s+1)(s+2)): gain-increase margin 15.5630 dB at 1.414214 rad/s (closed form 15.5630 dB at 1.414214); phase margin 53.41 deg; closed loop stable -> PASS
+  (3) 2(s+1)/(s(s-1)): gain-reduction margin 6.0206 dB at 1.000000 rad/s (closed form 6.0206 dB at 1); phase margin 36.87 deg at 2.000 rad/s (closed form 36.87 deg at 2); closed loop stable -> PASS
+  (4) 2(s+1)/(s-1) (type 0): gain-reduction margin 6.0206 dB at w -> 0 (closed form 6.0206 dB); closed loop stable -> PASS
+  Routh-Hurwitz: (s+1)(s+2)(s+3) stable yes, s^3+s^2+s+1 not stable yes, s^2-s+1 not stable yes, 2s^4+0.5s^3+s^2+3s+1 not stable yes
+G1 PASS (within 0.01 dB and 0.1 deg)
+
+== S1: sensitivity split (SPEC 8, 9.3): the case changes only the real vehicle; the controller designs its gains from the reference model ==
+Method: the reference flight of each rocket (reference disturbances, angle combination) is flown to a point; its state is copied into a fresh flight of every case, and one control frame is computed. The scheduled plant coefficients and gains (what the controller uses) must be bit-identical to the reference flight's; the case-side coefficients used by the margins must differ where the case changes the vehicle at that state. Points: max q, and 20 s before stage-1 burnout. Two more checks that can fail: (1) the margins the flight computed equal a recomputation with the case's actual actuator tau and differ from one with the design tau whenever the two differ; (2) the controller's aero model is the reference object (same cached model as the reference flight, loads bit-identical at four off-nominal flows, alpha 15-50 deg), and the plant's model differs from it at one of those flows for every aerodynamic case (Cdn, cp, CNa).
+  A t 61.55 reference          controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 1.02552e+06 c 22222.2 tau 0.050 (same as reference) | margins 41.7 deg (arg L -138.3 deg at 5.32 rad/s), 9.95 dB; with the design tau 41.7 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  A t 61.55 cdn_fig1_only      controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 1.02552e+06 c 22222.2 tau 0.050 (same as reference) | margins 41.7 deg (arg L -138.3 deg at 5.32 rad/s), 9.95 dB; with the design tau 41.7 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 61.55 cdn_band_lower     controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 1.02552e+06 c 22222.2 tau 0.050 (same as reference) | margins 41.7 deg (arg L -138.3 deg at 5.32 rad/s), 9.95 dB; with the design tau 41.7 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 61.55 cdn_band_upper     controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 1.02552e+06 c 22222.2 tau 0.050 (same as reference) | margins 41.7 deg (arg L -138.3 deg at 5.32 rad/s), 9.95 dB; with the design tau 41.7 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 61.55 cdn_fade_0.4-0.5   controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 1.02552e+06 c 22222.2 tau 0.050 (same as reference) | margins 41.7 deg (arg L -138.3 deg at 5.32 rad/s), 9.95 dB; with the design tau 41.7 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 61.55 cp_forward_1D      controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 1.17519e+06 c 19766.3 tau 0.050 (differs) | margins 41.3 deg (arg L -138.7 deg at 5.23 rad/s), 9.14 dB; with the design tau 41.3 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 61.55 cp_aft_1D          controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 875848 c 24678.2 tau 0.050 (differs) | margins 42.0 deg (arg L -138.0 deg at 5.40 rad/s), 10.85 dB; with the design tau 42.0 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 61.55 cna_plus20         controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 1.2306e+06 c 25798.2 tau 0.050 (differs) | margins 41.4 deg (arg L -138.6 deg at 5.19 rad/s), 8.90 dB; with the design tau 41.4 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 61.55 cna_minus20        controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 820438 c 18646.3 tau 0.050 (differs) | margins 41.9 deg (arg L -138.1 deg at 5.44 rad/s), 11.15 dB; with the design tau 41.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 61.55 aero_damping_off   controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 1.02552e+06 c 4342.31 tau 0.050 (differs) | margins 41.0 deg (arg L -139.0 deg at 5.32 rad/s), 9.82 dB; with the design tau 41.0 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  A t 61.55 jet_damping_off    controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 1.02552e+06 c 17863.8 tau 0.050 (differs) | margins 41.5 deg (arg L -138.5 deg at 5.32 rad/s), 9.92 dB; with the design tau 41.5 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  A t 61.55 aero_damping_x2    controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 1.02552e+06 c 40102.2 tau 0.050 (differs) | margins 42.3 deg (arg L -137.7 deg at 5.32 rad/s), 10.08 dB; with the design tau 42.3 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  A t 61.55 actuator_slow      controller M_alpha 1.02552e+06 c 22222.2 kp 3.35696 kd 0.998274 (= reference) | case M_alpha 1.02552e+06 c 22222.2 tau 0.074 (differs) | margins 34.7 deg (arg L -145.3 deg at 5.14 rad/s), 9.63 dB; with the design tau 41.7 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  A t 135.12 reference          controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 5490.29 c 3825.87 tau 0.050 (same as reference) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.78 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  A t 135.12 cdn_fig1_only      controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 5490.29 c 3825.87 tau 0.050 (same as reference) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.78 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 135.12 cdn_band_lower     controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 5490.29 c 3825.87 tau 0.050 (same as reference) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.78 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 135.12 cdn_band_upper     controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 5490.29 c 3825.87 tau 0.050 (same as reference) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.78 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 135.12 cdn_fade_0.4-0.5   controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 5490.29 c 3825.87 tau 0.050 (same as reference) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.78 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 135.12 cp_forward_1D      controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 6516.69 c 3821.39 tau 0.050 (differs) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.70 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 135.12 cp_aft_1D          controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 4463.88 c 3830.35 tau 0.050 (differs) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.85 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 135.12 cna_plus20         controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 6588.39 c 3830.76 tau 0.050 (differs) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.69 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 135.12 cna_minus20        controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 4392.18 c 3820.99 tau 0.050 (differs) | margins 53.9 deg (arg L -126.1 deg at 3.16 rad/s), 17.86 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  A t 135.12 aero_damping_off   controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 5490.29 c 3801.44 tau 0.050 (differs) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.77 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  A t 135.12 jet_damping_off    controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 5490.29 c -3631.48 tau 0.050 (differs) | margins 53.3 deg (arg L -126.7 deg at 3.15 rad/s), 16.97 dB; with the design tau 53.3 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  A t 135.12 aero_damping_x2    controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 5490.29 c 3850.31 tau 0.050 (differs) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.78 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  A t 135.12 actuator_slow      controller M_alpha 5490.29 c 3825.87 kp 0.441987 kd 0.286746 (= reference) | case M_alpha 5490.29 c 3825.87 tau 0.074 (differs) | margins 49.6 deg (arg L -130.4 deg at 3.12 rad/s), 17.43 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  B t 65.36 reference          controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 1.03677e+07 c 597512 tau 0.050 (same as reference) | margins 50.3 deg (arg L -129.7 deg at 3.06 rad/s), 12.14 dB; with the design tau 50.3 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  B t 65.36 cdn_fig1_only      controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 1.03677e+07 c 597512 tau 0.050 (same as reference) | margins 50.3 deg (arg L -129.7 deg at 3.06 rad/s), 12.14 dB; with the design tau 50.3 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 65.36 cdn_band_lower     controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 1.03677e+07 c 597512 tau 0.050 (same as reference) | margins 50.3 deg (arg L -129.7 deg at 3.06 rad/s), 12.14 dB; with the design tau 50.3 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 65.36 cdn_band_upper     controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 1.03677e+07 c 597512 tau 0.050 (same as reference) | margins 50.3 deg (arg L -129.7 deg at 3.06 rad/s), 12.14 dB; with the design tau 50.3 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 65.36 cdn_fade_0.4-0.5   controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 1.03677e+07 c 597512 tau 0.050 (same as reference) | margins 50.3 deg (arg L -129.7 deg at 3.06 rad/s), 12.14 dB; with the design tau 50.3 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 65.36 cp_forward_1D      controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 1.18414e+07 c 543794 tau 0.050 (differs) | margins 50.0 deg (arg L -130.0 deg at 3.03 rad/s), 11.43 dB; with the design tau 50.0 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 65.36 cp_aft_1D          controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 8.89393e+06 c 651231 tau 0.050 (differs) | margins 50.6 deg (arg L -129.4 deg at 3.09 rad/s), 12.92 dB; with the design tau 50.6 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 65.36 cna_plus20         controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 1.2441e+07 c 676852 tau 0.050 (differs) | margins 50.1 deg (arg L -129.9 deg at 3.02 rad/s), 11.20 dB; with the design tau 50.1 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 65.36 cna_minus20        controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 8.29437e+06 c 518172 tau 0.050 (differs) | margins 50.5 deg (arg L -129.5 deg at 3.10 rad/s), 13.18 dB; with the design tau 50.5 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 65.36 aero_damping_off   controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 1.03677e+07 c 200809 tau 0.050 (differs) | margins 49.8 deg (arg L -130.2 deg at 3.06 rad/s), 11.99 dB; with the design tau 49.8 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  B t 65.36 jet_damping_off    controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 1.03677e+07 c 388103 tau 0.050 (differs) | margins 50.0 deg (arg L -130.0 deg at 3.06 rad/s), 12.06 dB; with the design tau 50.0 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  B t 65.36 aero_damping_x2    controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 1.03677e+07 c 994216 tau 0.050 (differs) | margins 50.8 deg (arg L -129.2 deg at 3.06 rad/s), 12.28 dB; with the design tau 50.8 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  B t 65.36 actuator_slow      controller M_alpha 1.03677e+07 c 597512 kp 2.27722 kd 1.28166 (= reference) | case M_alpha 1.03677e+07 c 597512 tau 0.074 (differs) | margins 46.0 deg (arg L -134.0 deg at 3.02 rad/s), 11.96 dB; with the design tau 50.3 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  B t 127.10 reference          controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 227725 c 165986 tau 0.050 (same as reference) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.79 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  B t 127.10 cdn_fig1_only      controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 227725 c 165986 tau 0.050 (same as reference) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.79 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 127.10 cdn_band_lower     controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 227725 c 165986 tau 0.050 (same as reference) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.79 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 127.10 cdn_band_upper     controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 227725 c 165986 tau 0.050 (same as reference) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.79 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 127.10 cdn_fade_0.4-0.5   controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 227725 c 165986 tau 0.050 (same as reference) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.79 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 127.10 cp_forward_1D      controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 270016 c 165454 tau 0.050 (differs) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.72 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 127.10 cp_aft_1D          controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 185435 c 166518 tau 0.050 (differs) | margins 53.9 deg (arg L -126.1 deg at 3.16 rad/s), 17.86 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 127.10 cna_plus20         controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 273274 c 166579 tau 0.050 (differs) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.72 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 127.10 cna_minus20        controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 182177 c 165393 tau 0.050 (differs) | margins 53.9 deg (arg L -126.1 deg at 3.16 rad/s), 17.86 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model differs at an off-nominal flow -> PASS
+  B t 127.10 aero_damping_off   controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 227725 c 163020 tau 0.050 (differs) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.78 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  B t 127.10 jet_damping_off    controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 227725 c -196268 tau 0.050 (differs) | margins 53.2 deg (arg L -126.8 deg at 3.15 rad/s), 16.94 dB; with the design tau 53.2 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  B t 127.10 aero_damping_x2    controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 227725 c 168952 tau 0.050 (differs) | margins 53.9 deg (arg L -126.1 deg at 3.15 rad/s), 17.80 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  B t 127.10 actuator_slow      controller M_alpha 227725 c 165986 kp 0.942164 kd 0.611794 (= reference) | case M_alpha 227725 c 165986 tau 0.074 (differs) | margins 49.6 deg (arg L -130.4 deg at 3.12 rad/s), 17.45 dB; with the design tau 53.9 deg (tau check ok) | controller aero model = reference, plant model same -> PASS
+  phase-margin crossovers with arg L > 0 (where the either-sign rule could differ from the usual lag margin): 0 of 52
+S1 PASS (controller coefficients and gains bit-identical to the reference in every case; the case side differs wherever the case changes the vehicle at that state; margins use the actual actuator; the controller's aero model is the reference one, the plant's differs for every aerodynamic case)
+
+== K: pitch-over angle theta_k (SPEC 6, 9.1) ==
+Rule: the pure gravity turn of SPEC 6 (no disturbances, every stage burned to depletion, no restart test) ends at the target altitude (A 500 km, B 400 km). Parallel section search on theta_k (final altitude falls as theta_k grows), then linear interpolation. Gain rule kappa 3, gimbal and thrusters unlimited [가정: K does not depend on the later steps].
+Rocket A: theta_k = 1.4736 deg (bracket 1.4720-1.4773 deg); check run: final altitude 500.46 km, speed 8281 m/s, apogee 4374 km, perigee -337 km. Constant used by base_config: 1.4736 deg -> final altitude 500.46 km (with the decided kappa 2: 500.52 km).
+Rocket B: theta_k = 1.4090 deg (bracket 1.4036-1.4098 deg); check run: final altitude 398.89 km, speed 8154 m/s, apogee 2452 km, perigee 320 km. Constant used by base_config: 1.4090 deg -> final altitude 398.89 km (with the decided kappa 2: 398.86 km).
+K PASS (decided constant within 0.001 deg of the search result)
+
+== Q: nominal flights without disturbances (decided kappa and theta_k, gimbal and thrusters unlimited) ==
+Rocket A: q_max 34.67 kPa at t 61.55 s, altitude 10.38 km (constant t_max_q 61.55 s); max attitude error 0.339 deg (t 12.5 s), alpha at max q 0.001 deg, gimbal max 0.359 deg, rate 1.13 deg/s (t 11.0 s, pitch-over); pitch-over from 9.42 s, velocity following from 13.52 s; margins min: phase 41.7 deg, gain reduction 9.95 dB, gain increase 49.62 dB; stage-1 separation 155.12 s; one ascent 19.9 s CPU (t_end 419.5 s, PASS)
+Rocket B: q_max 34.74 kPa at t 65.36 s, altitude 10.89 km (constant t_max_q 65.36 s); max attitude error 0.302 deg (t 13.6 s), alpha at max q 0.001 deg, gimbal max 0.762 deg, rate 2.69 deg/s (t 12.1 s, pitch-over); pitch-over from 10.54 s, velocity following from 14.96 s; margins min: phase 50.3 deg, gain reduction 12.14 dB, gain increase 55.62 dB; stage-1 separation 147.10 s; one ascent 27.5 s CPU (t_end 610.2 s, PASS)
+Q PASS (nominal flights pass; constant t_max_q equals the max-q time within 0.05 s)
+
+== W: disturbance scan (SPEC 7.4): reference aero, gimbal and thrusters unlimited; gust window = entry - 1 s .. exit + 7 s ==
+-- W1 (kappa 3): gust direction 90, misalignment azimuth 45; cell = gust-window gimbal angle [deg] / rate [deg/s] --
+| A | 2 km | 4 km | 6 km | 8 km | 10 km | 12 km | 14 km | 
+|---|---|---|---|---|---|---|---|
+| C60 | 0.831 / 3.26 | 0.907 / 5.16 | 0.876 / 5.84 | 0.798 / 5.67 | 0.704 / 5.02 | 0.609 / 4.11 | 0.525 / 3.19 | 
+| C150 | 1.348 / 3.47 | 1.650 / 5.51 | 1.736 / 6.39 | 1.661 / 6.24 | 1.500 / 5.51 | 1.284 / 4.71 | 1.062 / 3.81 | 
+| C300 | 1.340 / 3.44 | 1.643 / 5.29 | 1.743 / 6.29 | 1.698 / 6.47 | 1.575 / 6.12 | 1.395 / 5.35 | 1.198 / 4.37 | 
+| M150 | 1.247 / 1.86 | 1.516 / 3.42 | 1.782 / 5.09 | 1.798 / 5.80 | 1.556 / 5.22 | 1.194 / 3.86 | 0.792 / 2.16 | 
+| M300 | 1.484 / 1.26 | 1.829 / 2.30 | 2.188 / 3.58 | 2.248 / 4.34 | 1.998 / 4.30 | 1.596 / 3.65 | 1.063 / 2.33 | 
+Rocket A W1: largest gust-window gimbal angle 2.248 deg at M300@8km; largest rate 6.47 deg/s at C300@8km (max-q altitude of these flights about 10.2 km; F = flight fails a criterion)
+| B | 2 km | 4 km | 6 km | 8 km | 10 km | 12 km | 14 km | 
+|---|---|---|---|---|---|---|---|
+| C60 | 0.506 / 1.61 | 0.469 / 1.90 | 0.451 / 2.10 | 0.423 / 2.01 | 0.395 / 1.74 | 0.368 / 1.40 | 0.345 / 1.05 | 
+| C150 | 0.775 / 1.46 | 0.802 / 1.55 | 0.796 / 1.59 | 0.742 / 1.55 | 0.665 / 1.41 | 0.582 / 1.21 | 0.504 / 1.00 | 
+| C300 | 0.769 / 1.59 | 0.925 / 1.62 | 0.949 / 1.65 | 0.912 / 1.58 | 0.837 / 1.41 | 0.742 / 1.19 | 0.643 / 0.95 | 
+| M150 | 0.703 / 0.63 | 0.757 / 0.91 | 0.834 / 1.31 | 0.818 / 1.49 | 0.713 / 1.34 | 0.578 / 1.00 | 0.442 / 0.58 | 
+| M300 | 0.873 / 0.58 | 1.028 / 0.98 | 1.161 / 1.41 | 1.153 / 1.57 | 1.012 / 1.42 | 0.810 / 1.07 | 0.582 / 0.62 | 
+Rocket B W1: largest gust-window gimbal angle 1.161 deg at M300@6km; largest rate 2.10 deg/s at C60@6km (max-q altitude of these flights about 10.8 km; F = flight fails a criterion)
+-- W2 (kappa 3): gust direction (rows; 0 = tailwind, 180 = headwind) x misalignment azimuth (columns) --
+Rocket A, M300@8km: cell = gust-window gimbal angle [deg] / rate [deg/s]
+| gust \ misalignment | 0 | 90 | 180 | 270 | 45 | 
+|---|---|---|---|---|---|
+| 0 | 1.444 / 4.11 | 1.817 / 4.02 | 2.178 / 3.87 | 1.818 / 4.01 | 1.554 / 4.09 | 
+| 90 | 1.965 / 4.34 | 2.374 / 4.32 | 2.003 / 4.31 | 1.584 / 4.33 | 2.248 / 4.34 | 
+| 180 | 2.307 / 4.18 | 1.890 / 4.09 | 1.462 / 3.96 | 1.891 / 4.09 | 2.185 / 4.16 | 
+| 270 | 1.962 / 4.34 | 1.582 / 4.33 | 1.999 / 4.31 | 2.368 / 4.31 | 1.686 / 4.34 | 
+  worst misalignment azimuth per gust direction (0, 90, 180, 270): 180, 90, 0, 270
+Rocket A, C300@8km: cell = gust-window gimbal angle [deg] / rate [deg/s]
+| gust \ misalignment | 0 | 90 | 180 | 270 | 45 | 
+|---|---|---|---|---|---|
+| 0 | 0.935 / 6.09 | 1.322 / 6.05 | 1.704 / 5.96 | 1.324 / 6.07 | 1.049 / 6.10 | 
+| 90 | 1.414 / 6.46 | 1.825 / 6.51 | 1.451 / 6.63 | 1.031 / 6.53 | 1.698 / 6.47 | 
+| 180 | 1.772 / 6.25 | 1.364 / 6.18 | 0.952 / 6.12 | 1.366 / 6.18 | 1.653 / 6.22 | 
+| 270 | 1.412 / 6.45 | 1.030 / 6.53 | 1.448 / 6.62 | 1.822 / 6.50 | 1.135 / 6.48 | 
+  worst misalignment azimuth per gust direction (0, 90, 180, 270): 180, 90, 0, 270
+Rocket A design combinations (kappa 3): angle M300@8km g90/m90 (2.374 deg), rate C300@8km g90/m180 (6.63 deg/s)
+Rocket B, M300@6km: cell = gust-window gimbal angle [deg] / rate [deg/s]
+| gust \ misalignment | 0 | 90 | 180 | 270 | 45 | 
+|---|---|---|---|---|---|
+| 0 | 0.577 / 1.34 | 0.812 / 1.33 | 1.207 / 1.32 | 0.812 / 1.33 | 0.532 / 1.34 | 
+| 90 | 0.878 / 1.40 | 1.280 / 1.41 | 0.887 / 1.42 | 0.573 / 1.41 | 1.161 / 1.41 | 
+| 180 | 1.263 / 1.35 | 0.863 / 1.35 | 0.554 / 1.34 | 0.863 / 1.35 | 1.146 / 1.35 | 
+| 270 | 0.875 / 1.40 | 0.575 / 1.41 | 0.884 / 1.41 | 1.277 / 1.41 | 0.594 / 1.40 | 
+  worst misalignment azimuth per gust direction (0, 90, 180, 270): 180, 90, 0, 270
+Rocket B, C60@6km: cell = gust-window gimbal angle [deg] / rate [deg/s]
+| gust \ misalignment | 0 | 90 | 180 | 270 | 45 | 
+|---|---|---|---|---|---|
+| 0 | 0.432 / 2.00 | 0.400 / 1.98 | 0.546 / 1.97 | 0.399 / 1.98 | 0.315 / 1.99 | 
+| 90 | 0.412 / 2.10 | 0.569 / 2.10 | 0.388 / 2.11 | 0.419 / 2.10 | 0.451 / 2.10 | 
+| 180 | 0.575 / 2.03 | 0.401 / 2.03 | 0.406 / 2.02 | 0.400 / 2.03 | 0.458 / 2.04 | 
+| 270 | 0.412 / 2.09 | 0.421 / 2.10 | 0.388 / 2.10 | 0.567 / 2.10 | 0.304 / 2.10 | 
+  worst misalignment azimuth per gust direction (0, 90, 180, 270): 180, 90, 0, 270
+Rocket B design combinations (kappa 3): angle M300@6km g90/m90 (1.280 deg), rate C60@6km g90/m180 (2.11 deg/s)
+-- W1 (kappa 2): gust direction 90, misalignment azimuth 45; cell = gust-window gimbal angle [deg] / rate [deg/s] --
+| A | 2 km | 4 km | 6 km | 8 km | 10 km | 12 km | 14 km | 
+|---|---|---|---|---|---|---|---|
+| C60 | 0.702 / 2.39 | 0.764 / 3.82 | 0.745 / 4.36 | 0.687 / 4.25 | 0.614 / 3.76 | 0.538 / 3.07 | 0.471 / 2.36 | 
+| C150 | 1.348 / 2.24 | 1.604 / 3.71 | 1.642 / 4.49 | 1.536 / 4.60 | 1.360 / 4.27 | 1.146 / 3.66 | 0.938 / 2.94 | 
+| C300 | 1.407 / 2.71 | 1.708 / 4.28 | 1.803 / 5.15 | 1.749 / 5.22 | 1.615 / 4.78 | 1.429 / 4.01 | 1.222 / 3.11 | 
+| M150 | 1.252 / 1.59 | 1.501 / 2.79 | 1.736 / 3.97 | 1.726 / 4.31 | 1.472 / 3.90 | 1.116 / 2.96 | 0.738 / 1.73 | 
+| M300 | 1.630 / 1.45 | 1.997 / 2.58 | 2.367 / 3.87 | 2.399 / 4.50 | 2.098 / 4.24 | 1.644 / 3.40 | 1.073 / 2.03 | 
+Rocket A W1: largest gust-window gimbal angle 2.399 deg at M300@8km; largest rate 5.22 deg/s at C300@8km (max-q altitude of these flights about 10.2 km; F = flight fails a criterion)
+| B | 2 km | 4 km | 6 km | 8 km | 10 km | 12 km | 14 km | 
+|---|---|---|---|---|---|---|---|
+| C60 | 0.506 / 1.61 | 0.469 / 1.90 | 0.431 / 1.85 | 0.399 / 1.64 | 0.373 / 1.38 | 0.352 / 1.11 | 0.334 / 0.86 | 
+| C150 | 0.775 / 1.46 | 0.802 / 1.55 | 0.754 / 1.40 | 0.682 / 1.28 | 0.606 / 1.20 | 0.534 / 1.05 | 0.472 / 0.88 | 
+| C300 | 0.769 / 1.59 | 0.921 / 1.60 | 0.946 / 1.40 | 0.895 / 1.28 | 0.809 / 1.13 | 0.710 / 0.96 | 0.616 / 0.79 | 
+| M150 | 0.703 / 0.63 | 0.756 / 0.91 | 0.800 / 1.21 | 0.765 / 1.29 | 0.662 / 1.13 | 0.541 / 0.84 | 0.424 / 0.50 | 
+| M300 | 0.873 / 0.58 | 1.022 / 0.95 | 1.146 / 1.26 | 1.125 / 1.31 | 0.977 / 1.16 | 0.780 / 0.91 | 0.564 / 0.56 | 
+Rocket B W1: largest gust-window gimbal angle 1.146 deg at M300@6km; largest rate 1.90 deg/s at C60@4km (max-q altitude of these flights about 10.8 km; F = flight fails a criterion)
+-- W2 (kappa 2): gust direction (rows; 0 = tailwind, 180 = headwind) x misalignment azimuth (columns) --
+Rocket A, M300@8km: cell = gust-window gimbal angle [deg] / rate [deg/s]
+| gust \ misalignment | 0 | 90 | 180 | 270 | 45 | 
+|---|---|---|---|---|---|
+| 0 | 1.584 / 4.26 | 1.960 / 4.20 | 2.325 / 4.10 | 1.962 / 4.21 | 1.694 / 4.25 | 
+| 90 | 2.115 / 4.49 | 2.530 / 4.51 | 2.169 / 4.54 | 1.741 / 4.51 | 2.399 / 4.50 | 
+| 180 | 2.452 / 4.33 | 2.040 / 4.26 | 1.617 / 4.17 | 2.042 / 4.26 | 2.332 / 4.30 | 
+| 270 | 2.111 / 4.49 | 1.739 / 4.52 | 2.165 / 4.54 | 2.524 / 4.50 | 1.837 / 4.50 | 
+  worst misalignment azimuth per gust direction (0, 90, 180, 270): 180, 90, 0, 270
+Rocket A, C300@8km: cell = gust-window gimbal angle [deg] / rate [deg/s]
+| gust \ misalignment | 0 | 90 | 180 | 270 | 45 | 
+|---|---|---|---|---|---|
+| 0 | 0.982 / 4.88 | 1.367 / 4.91 | 1.747 / 4.86 | 1.369 / 4.91 | 1.095 / 4.92 | 
+| 90 | 1.465 / 5.21 | 1.876 / 5.29 | 1.503 / 5.43 | 1.083 / 5.31 | 1.749 / 5.22 | 
+| 180 | 1.820 / 5.08 | 1.411 / 5.04 | 0.998 / 5.06 | 1.413 / 5.06 | 1.700 / 5.04 | 
+| 270 | 1.463 / 5.20 | 1.081 / 5.30 | 1.501 / 5.43 | 1.873 / 5.28 | 1.186 / 5.23 | 
+  worst misalignment azimuth per gust direction (0, 90, 180, 270): 180, 90, 0, 270
+Rocket A design combinations (kappa 2): angle M300@8km g90/m90 (2.530 deg), rate C300@8km g90/m180 (5.43 deg/s)
+Rocket B, M300@6km: cell = gust-window gimbal angle [deg] / rate [deg/s]
+| gust \ misalignment | 0 | 90 | 180 | 270 | 45 | 
+|---|---|---|---|---|---|
+| 0 | 0.560 / 1.19 | 0.798 / 1.18 | 1.193 / 1.17 | 0.798 / 1.18 | 0.518 / 1.19 | 
+| 90 | 0.863 / 1.26 | 1.265 / 1.26 | 0.872 / 1.27 | 0.557 / 1.26 | 1.146 / 1.26 | 
+| 180 | 1.248 / 1.22 | 0.848 / 1.22 | 0.539 / 1.21 | 0.848 / 1.22 | 1.131 / 1.22 | 
+| 270 | 0.860 / 1.26 | 0.558 / 1.26 | 0.869 / 1.27 | 1.262 / 1.26 | 0.579 / 1.26 | 
+  worst misalignment azimuth per gust direction (0, 90, 180, 270): 180, 90, 0, 270
+Rocket B, C60@4km: cell = gust-window gimbal angle [deg] / rate [deg/s]
+| gust \ misalignment | 0 | 90 | 180 | 270 | 45 | 
+|---|---|---|---|---|---|
+| 0 | 0.437 / 1.85 | 0.400 / 1.84 | 0.566 / 1.83 | 0.398 / 1.84 | 0.320 / 1.85 | 
+| 90 | 0.413 / 1.90 | 0.587 / 1.90 | 0.386 / 1.90 | 0.423 / 1.90 | 0.469 / 1.90 | 
+| 180 | 0.596 / 1.87 | 0.400 / 1.86 | 0.409 / 1.85 | 0.399 / 1.86 | 0.479 / 1.87 | 
+| 270 | 0.413 / 1.90 | 0.424 / 1.90 | 0.386 / 1.90 | 0.585 / 1.90 | 0.308 / 1.90 | 
+  worst misalignment azimuth per gust direction (0, 90, 180, 270): 180, 90, 0, 270
+Rocket B design combinations (kappa 2): angle M300@6km g90/m90 (1.265 deg), rate C60@4km g90/m0 (1.90 deg/s)
+Rocket A: design combinations with kappa 3: angle M300@8km g90/m90, rate C300@8km g90/m180; with the decided kappa 2: angle M300@8km g90/m90, rate C300@8km g90/m180 -> same (SPEC 7.4 item 4)
+Rocket A: scan with kappa 2 -> angle M300@8km g90/m90, rate C300@8km g90/m180, sites M300@8km (180/90/0/270) C300@8km (180/90/0/270) ; constants -> same
+Rocket B: design combinations with kappa 3: angle M300@6km g90/m90, rate C60@6km g90/m180; with the decided kappa 2: angle M300@6km g90/m90, rate C60@4km g90/m0 -> DIFFERENT: D must use the combinations of the decided kappa (the constants below) (SPEC 7.4 item 4)
+Rocket B: scan with kappa 2 -> angle M300@6km g90/m90, rate C60@4km g90/m0, sites M300@6km (180/90/0/270) C60@4km (180/90/0/270) ; constants -> same
+W PASS (constants equal the scan at the decided kappa)
+
+== D: gain rule kappa (SPEC 9.4) with the stability margins M (SPEC 9.3) ==
+Flights: all cases x design combinations, reference disturbances, gimbal and thrusters unlimited. Margins at every gain update while an engine burns: plant side (M_alpha, damping, actual actuator) of the case, gains of the design (reference aero model, design actuator 0.050 s), delay half a control period. Criteria: reference 6 dB / 30 deg, sensitivity cases 3 dB / 20 deg (gain reduction and increase); flights per SPEC 9.2; stage-1 burn attitude error <= 0.6667 deg [가정: 1 deg / 1.5].
+  A design combinations: M300@8km g90/m90; C300@8km g90/m180; 
+  B design combinations: M300@6km g90/m90; C60@4km g90/m0; 
+kappa 1.2, A: margins ok, flights NOT MET (15 of 26 pass), stage-1 error NOT MET (worst 1.284 deg, cna_plus20@M300@8km g90/m90)
+    reference: phase 39.6 (reference@C300@8km g90/m180, t 62.9 s) deg, gain reduction 6.69 (reference@C300@8km g90/m180, t 63.8 s) dB, gain increase 53.4 (reference@C300@8km g90/m180, t 63.0 s) dB
+    sensitivity: phase 34.9 (actuator_slow@C300@8km g90/m180, t 62.9 s) deg, gain reduction 5.36 (cna_plus20@C300@8km g90/m180, t 63.7 s) dB, gain increase 52.8 (actuator_slow@C300@8km g90/m180, t 63.0 s) dB; unstable frozen loops 0
+    worst attitude error 1.284 deg (cna_plus20@M300@8km g90/m90), alpha at max q 2.98 deg, gimbal use 3.334 deg, 4.47 deg/s; failing: reference@M300@8km g90/m90: err 1.014 deg at 56.3 s; cdn_fig1_only@M300@8km g90/m90: err 1.057 deg at 56.3 s; cdn_band_lower@M300@8km g90/m90: err 1.010 deg at 56.3 s; cdn_band_upper@M300@8km g90/m90: err 1.018 deg at 56.3 s; cdn_fade_0.4-0.5@M300@8km g90/m90: err 1.014 deg at 56.3 s; cp_forward_1D@M300@8km g90/m90: err 1.227 deg at 56.3 s; cna_plus20@M300@8km g90/m90: err 1.284 deg at 56.3 s; aero_damping_off@M300@8km g90/m90: err 1.023 deg at 56.3 s; jet_damping_off@M300@8km g90/m90: err 1.017 deg at 56.3 s; aero_damping_x2@M300@8km g90/m90: err 1.005 deg at 56.3 s; actuator_slow@M300@8km g90/m90: err 1.063 deg at 56.3 s; 
+kappa 1.2, B: margins ok, flights ok (26 of 26 pass), stage-1 error ok (worst 0.308 deg, actuator_slow@M300@6km g90/m90)
+    reference: phase 50.3 (reference@M300@6km g90/m90, t 65.6 s) deg, gain reduction 12.14 (reference@M300@6km g90/m90, t 65.5 s) dB, gain increase 55.6 (reference@M300@6km g90/m90, t 69.6 s) dB
+    sensitivity: phase 46.0 (actuator_slow@M300@6km g90/m90, t 65.6 s) deg, gain reduction 11.20 (cna_plus20@M300@6km g90/m90, t 65.5 s) dB, gain increase 55.2 (actuator_slow@M300@6km g90/m90, t 68.7 s) dB; unstable frozen loops 0
+    worst attitude error 0.330 deg (actuator_slow@C60@4km g90/m0), alpha at max q 2.74 deg, gimbal use 1.444 deg, 2.70 deg/s
+kappa 1.5, A: margins ok, flights ok (26 of 26 pass), stage-1 error NOT MET (worst 0.921 deg, cna_plus20@M300@8km g90/m90)
+    reference: phase 41.4 (reference@C300@8km g90/m180, t 63.0 s) deg, gain reduction 8.18 (reference@C300@8km g90/m180, t 63.8 s) dB, gain increase 51.7 (reference@C300@8km g90/m180, t 62.9 s) dB
+    sensitivity: phase 35.7 (actuator_slow@C300@8km g90/m180, t 63.0 s) deg, gain reduction 6.95 (cna_plus20@C300@8km g90/m180, t 63.7 s) dB, gain increase 50.9 (actuator_slow@C300@8km g90/m180, t 62.9 s) dB; unstable frozen loops 0
+    worst attitude error 0.934 deg (actuator_slow@C300@8km g90/m180), alpha at max q 2.85 deg, gimbal use 3.195 deg, 5.13 deg/s
+kappa 1.5, B: margins ok, flights ok (26 of 26 pass), stage-1 error ok (worst 0.308 deg, actuator_slow@M300@6km g90/m90)
+    reference: phase 50.3 (reference@M300@6km g90/m90, t 65.6 s) deg, gain reduction 12.14 (reference@M300@6km g90/m90, t 65.5 s) dB, gain increase 55.6 (reference@M300@6km g90/m90, t 69.6 s) dB
+    sensitivity: phase 46.0 (actuator_slow@M300@6km g90/m90, t 65.6 s) deg, gain reduction 11.20 (cna_plus20@M300@6km g90/m90, t 65.5 s) dB, gain increase 55.2 (actuator_slow@M300@6km g90/m90, t 68.7 s) dB; unstable frozen loops 0
+    worst attitude error 0.330 deg (actuator_slow@C60@4km g90/m0), alpha at max q 2.74 deg, gimbal use 1.444 deg, 2.70 deg/s
+kappa 2, A: margins ok, flights ok (26 of 26 pass), stage-1 error ok (worst 0.590 deg, cna_plus20@M300@8km g90/m90)
+    reference: phase 41.4 (reference@C300@8km g90/m180, t 63.0 s) deg, gain reduction 9.91 (reference@C300@8km g90/m180, t 63.7 s) dB, gain increase 49.5 (reference@C300@8km g90/m180, t 62.9 s) dB
+    sensitivity: phase 34.4 (actuator_slow@C300@8km g90/m180, t 63.0 s) deg, gain reduction 8.85 (cna_plus20@C300@8km g90/m180, t 63.7 s) dB, gain increase 48.6 (actuator_slow@C300@8km g90/m180, t 62.9 s) dB; unstable frozen loops 0
+    worst attitude error 0.934 deg (actuator_slow@C300@8km g90/m180), alpha at max q 2.69 deg, gimbal use 3.029 deg, 6.48 deg/s
+kappa 2, B: margins ok, flights ok (26 of 26 pass), stage-1 error ok (worst 0.308 deg, actuator_slow@M300@6km g90/m90)
+    reference: phase 50.3 (reference@M300@6km g90/m90, t 65.6 s) deg, gain reduction 12.14 (reference@M300@6km g90/m90, t 65.5 s) dB, gain increase 55.6 (reference@M300@6km g90/m90, t 69.6 s) dB
+    sensitivity: phase 46.0 (actuator_slow@M300@6km g90/m90, t 65.6 s) deg, gain reduction 11.20 (cna_plus20@M300@6km g90/m90, t 65.5 s) dB, gain increase 55.2 (actuator_slow@M300@6km g90/m90, t 68.7 s) dB; unstable frozen loops 0
+    worst attitude error 0.330 deg (actuator_slow@C60@4km g90/m0), alpha at max q 2.74 deg, gimbal use 1.444 deg, 2.70 deg/s
+kappa 2.5, A: margins ok, flights ok (26 of 26 pass), stage-1 error ok (worst 0.429 deg, actuator_slow@M300@8km g90/m90)
+    reference: phase 40.3 (reference@C300@8km g90/m180, t 63.0 s) deg, gain reduction 10.94 (reference@C300@8km g90/m180, t 63.7 s) dB, gain increase 47.8 (reference@C300@8km g90/m180, t 62.8 s) dB
+    sensitivity: phase 32.3 (actuator_slow@C300@8km g90/m180, t 63.0 s) deg, gain reduction 10.03 (cna_plus20@C300@8km g90/m180, t 63.7 s) dB, gain increase 46.8 (actuator_slow@C300@8km g90/m180, t 62.9 s) dB; unstable frozen loops 0
+    worst attitude error 0.934 deg (actuator_slow@C300@8km g90/m180), alpha at max q 2.59 deg, gimbal use 2.906 deg, 7.41 deg/s
+kappa 2.5, B: margins ok, flights ok (26 of 26 pass), stage-1 error ok (worst 0.308 deg, actuator_slow@M300@6km g90/m90)
+    reference: phase 50.1 (reference@M300@6km g90/m90, t 65.5 s) deg, gain reduction 12.64 (reference@M300@6km g90/m90, t 67.3 s) dB, gain increase 54.9 (reference@M300@6km g90/m90, t 65.3 s) dB
+    sensitivity: phase 45.5 (actuator_slow@M300@6km g90/m90, t 65.4 s) deg, gain reduction 11.77 (cna_plus20@M300@6km g90/m90, t 67.3 s) dB, gain increase 54.5 (actuator_slow@M300@6km g90/m90, t 65.3 s) dB; unstable frozen loops 0
+    worst attitude error 0.330 deg (actuator_slow@C60@4km g90/m0), alpha at max q 2.74 deg, gimbal use 1.444 deg, 2.70 deg/s
+kappa 3, A: margins ok, flights ok (26 of 26 pass), stage-1 error ok (worst 0.429 deg, actuator_slow@M300@8km g90/m90)
+    reference: phase 39.0 (reference@C300@8km g90/m180, t 63.0 s) deg, gain reduction 11.51 (reference@C300@8km g90/m180, t 63.7 s) dB, gain increase 46.5 (reference@C300@8km g90/m180, t 62.8 s) dB
+    sensitivity: phase 30.4 (actuator_slow@C300@8km g90/m180, t 63.0 s) deg, gain reduction 10.73 (cna_plus20@C300@8km g90/m180, t 63.7 s) dB, gain increase 45.4 (actuator_slow@C300@8km g90/m180, t 62.8 s) dB; unstable frozen loops 0
+    worst attitude error 0.934 deg (actuator_slow@C300@8km g90/m180), alpha at max q 2.53 deg, gimbal use 2.811 deg, 7.98 deg/s
+kappa 3, B: margins ok, flights ok (26 of 26 pass), stage-1 error ok (worst 0.308 deg, actuator_slow@M300@6km g90/m90)
+    reference: phase 49.3 (reference@M300@6km g90/m90, t 65.4 s) deg, gain reduction 13.57 (reference@M300@6km g90/m90, t 67.2 s) dB, gain increase 53.4 (reference@M300@6km g90/m90, t 65.3 s) dB
+    sensitivity: phase 43.9 (actuator_slow@M300@6km g90/m90, t 65.4 s) deg, gain reduction 12.85 (cna_plus20@M300@6km g90/m90, t 67.3 s) dB, gain increase 52.9 (actuator_slow@M300@6km g90/m90, t 65.3 s) dB; unstable frozen loops 0
+    worst attitude error 0.330 deg (actuator_slow@C60@4km g90/m0), alpha at max q 2.72 deg, gimbal use 1.461 deg, 2.70 deg/s
+kappa 4, A: margins ok, flights ok (26 of 26 pass), stage-1 error ok (worst 0.429 deg, actuator_slow@M300@8km g90/m90)
+    reference: phase 37.8 (reference@C300@8km g90/m180, t 63.8 s) deg, gain reduction 12.03 (reference@C300@8km g90/m180, t 63.7 s) dB, gain increase 44.8 (reference@C300@8km g90/m180, t 62.8 s) dB
+    sensitivity: phase 28.5 (actuator_slow@C300@8km g90/m180, t 63.5 s) deg, gain reduction 11.24 (actuator_slow@C300@8km g90/m180, t 63.8 s) dB, gain increase 43.6 (actuator_slow@C300@8km g90/m180, t 62.9 s) dB; unstable frozen loops 0
+    worst attitude error 0.935 deg (actuator_slow@C300@8km g90/m180), alpha at max q 2.45 deg, gimbal use 2.690 deg, 8.67 deg/s
+kappa 4, B: margins ok, flights ok (26 of 26 pass), stage-1 error ok (worst 0.308 deg, actuator_slow@M300@6km g90/m90)
+    reference: phase 46.9 (reference@M300@6km g90/m90, t 65.4 s) deg, gain reduction 14.52 (reference@M300@6km g90/m90, t 66.9 s) dB, gain increase 51.0 (reference@M300@6km g90/m90, t 65.3 s) dB
+    sensitivity: phase 40.4 (actuator_slow@M300@6km g90/m90, t 65.4 s) deg, gain reduction 14.02 (cna_plus20@M300@6km g90/m90, t 67.0 s) dB, gain increase 50.3 (actuator_slow@M300@6km g90/m90, t 65.3 s) dB; unstable frozen loops 0
+    worst attitude error 0.330 deg (actuator_slow@C60@4km g90/m0), alpha at max q 2.69 deg, gimbal use 1.462 deg, 2.81 deg/s
+Per case, worst over the design combinations: attitude error [deg] / alpha at max q [deg] / min phase margin [deg] / min gain-reduction margin [dB]
+| A case | kappa 1.2 | kappa 1.5 | kappa 2 | kappa 2.5 | kappa 3 | kappa 4 | 
+|---|---|---|---|---|---|---|
+| reference | 1.014 / 2.83 / 39.6 / 6.69 F | 0.921 / 2.73 / 41.4 / 8.18 | 0.921 / 2.61 / 41.4 / 9.91 | 0.921 / 2.53 / 40.3 / 10.94 | 0.921 / 2.48 / 39.0 / 11.51 | 0.921 / 2.42 / 37.8 / 12.03 | 
+| cdn_fig1_only | 1.057 / 2.85 / 39.6 / 6.69 F | 0.921 / 2.74 / 41.4 / 8.18 | 0.921 / 2.62 / 41.4 / 9.91 | 0.921 / 2.54 / 40.3 / 10.94 | 0.921 / 2.48 / 39.0 / 11.51 | 0.921 / 2.42 / 37.8 / 12.03 | 
+| cdn_band_lower | 1.010 / 2.83 / 39.6 / 6.69 F | 0.921 / 2.73 / 41.4 / 8.18 | 0.921 / 2.61 / 41.4 / 9.91 | 0.921 / 2.53 / 40.3 / 10.94 | 0.921 / 2.48 / 39.0 / 11.51 | 0.921 / 2.42 / 37.8 / 12.03 | 
+| cdn_band_upper | 1.018 / 2.83 / 39.6 / 6.69 F | 0.921 / 2.73 / 41.4 / 8.18 | 0.921 / 2.61 / 41.4 / 9.91 | 0.921 / 2.53 / 40.3 / 10.94 | 0.921 / 2.48 / 39.0 / 11.51 | 0.921 / 2.42 / 37.8 / 12.03 | 
+| cdn_fade_0.4-0.5 | 1.014 / 2.83 / 39.6 / 6.69 F | 0.921 / 2.73 / 41.4 / 8.18 | 0.921 / 2.61 / 41.4 / 9.91 | 0.921 / 2.53 / 40.3 / 10.94 | 0.921 / 2.48 / 39.0 / 11.51 | 0.921 / 2.42 / 37.8 / 12.03 | 
+| cp_forward_1D | 1.227 / 2.95 / 38.4 / 5.69 F | 0.931 / 2.82 / 40.7 / 7.25 | 0.931 / 2.67 / 41.1 / 9.10 | 0.931 / 2.58 / 40.0 / 10.23 | 0.931 / 2.52 / 38.8 / 10.89 | 0.932 / 2.45 / 37.7 / 11.51 | 
+| cp_aft_1D | 0.911 / 2.72 / 40.7 / 7.83 | 0.911 / 2.64 / 42.1 / 9.23 | 0.911 / 2.55 / 41.8 / 10.81 | 0.911 / 2.48 / 40.5 / 11.71 | 0.911 / 2.44 / 39.2 / 12.19 | 0.911 / 2.39 / 37.9 / 12.59 | 
+| cna_plus20 | 1.284 / 2.98 / 38.2 / 5.36 F | 0.924 / 2.85 / 40.7 / 6.95 | 0.924 / 2.69 / 41.2 / 8.85 | 0.924 / 2.59 / 40.1 / 10.03 | 0.924 / 2.53 / 38.9 / 10.73 | 0.924 / 2.45 / 37.8 / 11.38 | 
+| cna_minus20 | 0.918 / 2.69 / 40.7 / 8.27 | 0.918 / 2.62 / 42.0 / 9.61 | 0.918 / 2.53 / 41.7 / 11.10 | 0.918 / 2.47 / 40.3 / 11.94 | 0.918 / 2.43 / 39.0 / 12.37 | 0.918 / 2.38 / 37.8 / 12.73 | 
+| aero_damping_off | 1.023 / 2.83 / 38.8 / 6.63 F | 0.921 / 2.72 / 40.7 / 8.09 | 0.921 / 2.61 / 40.8 / 9.78 | 0.921 / 2.53 / 39.7 / 10.78 | 0.921 / 2.47 / 38.5 / 11.34 | 0.921 / 2.42 / 37.3 / 11.85 | 
+| jet_damping_off | 1.017 / 2.83 / 39.4 / 6.68 F | 0.925 / 2.73 / 41.3 / 8.16 | 0.925 / 2.61 / 41.3 / 9.88 | 0.925 / 2.53 / 40.1 / 10.90 | 0.925 / 2.48 / 38.9 / 11.47 | 0.925 / 2.42 / 37.7 / 11.98 | 
+| aero_damping_x2 | 1.005 / 2.83 / 40.4 / 6.75 F | 0.920 / 2.73 / 42.2 / 8.26 | 0.920 / 2.61 / 42.0 / 10.02 | 0.920 / 2.53 / 40.8 / 11.08 | 0.920 / 2.48 / 39.5 / 11.68 | 0.921 / 2.42 / 38.2 / 12.21 | 
+| actuator_slow | 1.063 / 2.87 / 34.9 / 6.57 F | 0.934 / 2.76 / 35.7 / 7.99 | 0.934 / 2.63 / 34.4 / 9.58 | 0.934 / 2.55 / 32.3 / 10.46 | 0.934 / 2.49 / 30.4 / 10.90 | 0.935 / 2.43 / 28.5 / 11.24 | 
+| B case | kappa 1.2 | kappa 1.5 | kappa 2 | kappa 2.5 | kappa 3 | kappa 4 | 
+|---|---|---|---|---|---|---|
+| reference | 0.318 / 2.71 / 50.3 / 12.14 | 0.318 / 2.71 / 50.3 / 12.14 | 0.318 / 2.71 / 50.3 / 12.14 | 0.318 / 2.71 / 50.1 / 12.64 | 0.318 / 2.70 / 49.3 / 13.57 | 0.318 / 2.67 / 46.9 / 14.52 | 
+| cdn_fig1_only | 0.318 / 2.72 / 50.3 / 12.14 | 0.318 / 2.72 / 50.3 / 12.14 | 0.318 / 2.72 / 50.3 / 12.14 | 0.318 / 2.72 / 50.1 / 12.64 | 0.318 / 2.70 / 49.3 / 13.57 | 0.318 / 2.67 / 46.9 / 14.52 | 
+| cdn_band_lower | 0.318 / 2.71 / 50.3 / 12.14 | 0.318 / 2.71 / 50.3 / 12.14 | 0.318 / 2.71 / 50.3 / 12.14 | 0.318 / 2.71 / 50.1 / 12.64 | 0.318 / 2.70 / 49.3 / 13.57 | 0.318 / 2.67 / 46.9 / 14.52 | 
+| cdn_band_upper | 0.318 / 2.71 / 50.3 / 12.14 | 0.318 / 2.71 / 50.3 / 12.14 | 0.318 / 2.71 / 50.3 / 12.14 | 0.318 / 2.71 / 50.1 / 12.64 | 0.318 / 2.70 / 49.3 / 13.57 | 0.318 / 2.67 / 46.9 / 14.52 | 
+| cdn_fade_0.4-0.5 | 0.318 / 2.71 / 50.3 / 12.14 | 0.318 / 2.71 / 50.3 / 12.14 | 0.318 / 2.71 / 50.3 / 12.14 | 0.318 / 2.71 / 50.1 / 12.64 | 0.318 / 2.70 / 49.3 / 13.57 | 0.318 / 2.67 / 46.9 / 14.52 | 
+| cp_forward_1D | 0.315 / 2.74 / 50.0 / 11.43 | 0.315 / 2.74 / 50.0 / 11.43 | 0.315 / 2.74 / 50.0 / 11.43 | 0.315 / 2.74 / 49.9 / 11.98 | 0.315 / 2.72 / 49.1 / 13.01 | 0.315 / 2.68 / 46.8 / 14.11 | 
+| cp_aft_1D | 0.321 / 2.69 / 50.6 / 12.92 | 0.321 / 2.69 / 50.6 / 12.92 | 0.321 / 2.69 / 50.6 / 12.92 | 0.321 / 2.69 / 50.3 / 13.37 | 0.321 / 2.68 / 49.4 / 14.18 | 0.321 / 2.66 / 47.0 / 14.96 | 
+| cna_plus20 | 0.317 / 2.74 / 50.1 / 11.20 | 0.317 / 2.74 / 50.1 / 11.20 | 0.317 / 2.74 / 50.1 / 11.20 | 0.317 / 2.74 / 50.0 / 11.77 | 0.317 / 2.72 / 49.2 / 12.85 | 0.317 / 2.69 / 46.9 / 14.02 | 
+| cna_minus20 | 0.319 / 2.69 / 50.5 / 13.19 | 0.319 / 2.69 / 50.5 / 13.19 | 0.319 / 2.69 / 50.5 / 13.19 | 0.319 / 2.69 / 50.2 / 13.61 | 0.319 / 2.67 / 49.3 / 14.36 | 0.319 / 2.65 / 46.9 / 15.06 | 
+| aero_damping_off | 0.318 / 2.71 / 49.8 / 11.99 | 0.318 / 2.71 / 49.8 / 11.99 | 0.318 / 2.71 / 49.8 / 11.99 | 0.318 / 2.71 / 49.6 / 12.48 | 0.318 / 2.69 / 48.8 / 13.39 | 0.318 / 2.67 / 46.6 / 14.32 | 
+| jet_damping_off | 0.318 / 2.71 / 50.0 / 12.06 | 0.318 / 2.71 / 50.0 / 12.06 | 0.318 / 2.71 / 50.0 / 12.06 | 0.318 / 2.71 / 49.9 / 12.56 | 0.318 / 2.70 / 49.0 / 13.47 | 0.318 / 2.67 / 46.8 / 14.41 | 
+| aero_damping_x2 | 0.318 / 2.72 / 50.8 / 12.28 | 0.318 / 2.72 / 50.8 / 12.28 | 0.318 / 2.72 / 50.8 / 12.28 | 0.318 / 2.72 / 50.6 / 12.79 | 0.318 / 2.70 / 49.7 / 13.74 | 0.318 / 2.67 / 47.3 / 14.72 | 
+| actuator_slow | 0.330 / 2.72 / 46.0 / 11.96 | 0.330 / 2.72 / 46.0 / 11.96 | 0.330 / 2.72 / 46.0 / 11.96 | 0.330 / 2.72 / 45.5 / 12.43 | 0.330 / 2.70 / 43.9 / 13.29 | 0.330 / 2.68 / 40.4 / 14.07 | 
+  (F = a flight fails a criterion of SPEC 9.2, M = margins below the criterion)
+Chosen kappa = 2 (smallest candidate meeting items 1-3 of SPEC 9.4)
+Rocket A: constant kappa 2 -> same
+Rocket B: constant kappa 2 -> same
+Reported variants at kappa 2 (all cases x the angle combination [가정: one combination to save run time; the margins depend on the trajectory, not on the gust]; not judged):
+| rocket | variant | flights pass | margins met | worst err [deg] | stage-1 err | alpha max-q | ref phase / gain red. / gain inc. | sens. phase / gain red. / gain inc. | gimbal use [deg, deg/s] | trajectory |
+  (statistics over the flights that do not diverge; diverged = state not finite or attitude error >= 30 deg)
+|---|---|---|---|---|---|---|---|---|---|---|
+| A | zeta 0.5 | 12 of 13 | yes | 1.015 (actuator_slow@M300@8km g90/m90) | 0.615 | 2.72 | 34.7 / 9.18 / 50.6 | 28.1 / 8.24 / 49.5 | 3.148, 6.22 | ok |
+| B | zeta 0.5 | 13 of 13 | yes | 0.384 (actuator_slow@M300@6km g90/m90) | 0.384 | 2.76 | 41.0 / 10.79 / 57.3 | 37.3 / 9.97 / 56.8 | 1.488, 2.43 | ok |
+| A | zeta 1.0 | 13 of 13 | yes | 0.803 (actuator_slow@M300@8km g90/m90) | 0.589 | 2.68 | 47.5 / 10.33 / 48.9 | 40.3 / 9.16 / 48.2 | 2.937, 4.94 | ok |
+| B | zeta 1.0 | 13 of 13 | yes | 0.270 (cna_plus20@M300@6km g90/m90) | 0.270 | 2.72 | 58.0 / 13.43 / 53.8 | 53.0 / 12.37 / 53.5 | 1.405, 3.45 | ok |
+| A | wn_min 1 | 0 of 13 | no | - | - | - | - | - | - | diverges in 13 of 13 flights (e.g. reference@M300@8km g90/m90); first unstable frozen loop at t 320.9 s (cna_minus20@M300@8km g90/m90) |
+| B | wn_min 1 | 0 of 13 | yes | 1.343 (actuator_slow@M300@6km g90/m90) | 0.710 | 1.98 | 50.1 / 11.19 / 56.7 | 46.3 / 10.15 / 56.3 | 1.408, 1.57 | ok |
+| A | wn_min 1.5 | 0 of 13 | yes | 1.530 (actuator_slow@M300@8km g90/m90) | 0.724 | 2.68 | 41.6 / 9.94 / 49.6 | 34.6 / 8.89 / 48.7 | 3.017, 5.49 | ok |
+| B | wn_min 1.5 | 13 of 13 | yes | 0.508 (cp_forward_1D@M300@6km g90/m90) | 0.475 | 2.77 | 50.3 / 11.20 / 56.8 | 46.5 / 10.16 / 56.4 | 1.417, 2.15 | ok |
+| A | wn_min 2.5 | 13 of 13 | yes | 0.608 (actuator_slow@M300@8km g90/m90) | 0.590 | 2.69 | 41.7 / 9.95 / 49.6 | 34.7 / 8.90 / 48.8 | 3.032, 5.52 | ok |
+| B | wn_min 2.5 | 13 of 13 | yes | 0.261 (cna_plus20@M300@6km g90/m90) | 0.221 | 2.71 | 49.5 / 13.38 / 53.7 | 44.4 / 12.62 / 53.2 | 1.459, 3.24 | ok |
+| A | no integral | 0 of 13 | no | - | - | - | - | - | - | diverges in 13 of 13 flights (e.g. reference@M300@8km g90/m90); first unstable frozen loop at t 157.1 s (reference@M300@8km g90/m90) |
+| B | no integral | 0 of 13 | yes | 2.019 (jet_damping_off@M300@6km g90/m90) | 1.902 | 0.70 | 52.0 / 14.40 / 57.0 | 48.3 / 12.81 / 56.6 | 1.460, 6.55 | ok |
+| A | integral pole 0.3 wn | 13 of 13 | yes | 0.851 (actuator_slow@M300@8km g90/m90) | 0.559 | 2.68 | 41.3 / 9.77 / 49.4 | 34.2 / 8.77 / 48.5 | 3.021, 5.60 | ok |
+| B | integral pole 0.3 wn | 13 of 13 | yes | 0.301 (actuator_slow@M300@6km g90/m90) | 0.301 | 2.74 | 50.1 / 11.89 / 55.4 | 45.7 / 11.02 / 55.0 | 1.450, 2.77 | ok |
+D PASS (kappa chosen by SPEC 9.4 and equal to the constant)
+
+== U: gimbal use and decided limits (SPEC 9.5): flights without gimbal or thruster limits at the decided kappa: all cases x design combinations (the D flights) and every W1/W2 flight; use = largest actual |delta| and |delta'| of either axis while an engine burns; decided = 1.5 x use, rounded up to 0.1 deg and 0.1 deg/s ==
+Where each maximum came from (SPEC 9.5 segments) [가정: window lengths]: pitch-over = kick start .. start of air-relative velocity following + 5 s; gust = gust window; after separation = 5 s from each upper-stage ignition and the re-ignition (the gimbal is idle in the coast before); other = outside all three.
+Rocket A (101 flights): use 3.0289 deg (pitch 2.4520, yaw 3.0289) from D cna_plus20@M300@8km g90/m90 at t 55.96 s (gust); rate 6.4799 deg/s (pitch 5.0797, yaw 6.4799) from D cna_plus20@C300@8km g90/m180 at t 56.03 s (gust)
+    window pitch-over      largest angle 0.7619 deg (D actuator_slow@C300@8km g90/m180), largest rate 1.1607 deg/s (D cp_forward_1D@C300@8km g90/m180)
+    window gust            largest angle 3.0289 deg (D cna_plus20@M300@8km g90/m90), largest rate 6.4799 deg/s (D cna_plus20@C300@8km g90/m180)
+    window after separation largest angle 0.5542 deg (D actuator_slow@C300@8km g90/m180), largest rate 1.3484 deg/s (W2 M300@8km g270/m0)
+    window other           largest angle 0.5389 deg (W2 M300@8km g180/m270), largest rate 1.1064 deg/s (D jet_damping_off@M300@8km g90/m90)
+Rocket A: decided gimbal limits 4.6 deg, 9.8 deg/s (constants 4.6 deg, 9.8 deg/s)
+Rocket B (101 flights): use 1.4444 deg (pitch 1.2485, yaw 1.4444) from D cna_plus20@M300@6km g90/m90 at t 51.92 s (gust); rate 2.6983 deg/s (pitch 2.6983, yaw 2.6105) from D jet_damping_off@C60@4km g90/m0 at t 12.10 s (pitch-over)
+    window pitch-over      largest angle 1.1600 deg (W2 M300@6km g0/m180), largest rate 2.6983 deg/s (D jet_damping_off@C60@4km g90/m0)
+    window gust            largest angle 1.4444 deg (D cna_plus20@M300@6km g90/m90), largest rate 2.1763 deg/s (D aero_damping_x2@C60@4km g90/m0)
+    window after separation largest angle 0.7582 deg (D actuator_slow@C60@4km g90/m0), largest rate 2.6105 deg/s (W2 M300@6km g180/m0)
+    window other           largest angle 0.6241 deg (W2 M300@6km g180/m270), largest rate 1.1068 deg/s (D jet_damping_off@C60@4km g90/m0)
+Rocket B: decided gimbal limits 2.2 deg, 4.1 deg/s (constants 2.2 deg, 4.1 deg/s)
+U PASS (constants equal the decided limits)
+
+== R: thruster torques per stage and axis [가정] (SPEC 9.6): smallest value passing every case x design combination with the decided gimbal limits, x 1.5; the other thrusters unlimited during each search ==
+Pitch/yaw thrusters act only while no engine burns. Roll is sized with a separate case [가정]: roll rate 2 deg/s at lift-off and after every separation (reference case, reference disturbances, angle combination).
+  iteration 1/8 done (83 flights)
+  iteration 2/8 done (83 flights)
+  iteration 3/8 done (83 flights)
+  iteration 4/8 done (83 flights)
+  iteration 5/8 done (83 flights)
+  iteration 6/8 done (83 flights)
+  iteration 7/8 done (83 flights)
+  iteration 8/8 done (83 flights)
+  A reference@M300@8km g90/m90/stage2            56.23 N m | pass at 56.23: err 0.987@158.1 s, win 2.463, alpha 2.61, sat 0.033@157.1 s | fail at 54.25: err 1.010 deg at 158.1 s
+  A cdn_fig1_only@M300@8km g90/m90/stage2        56.23 N m | pass at 56.23: err 0.987@158.1 s, win 2.464, alpha 2.62, sat 0.033@157.1 s | fail at 54.25: err 1.010 deg at 158.1 s
+  A cdn_band_lower@M300@8km g90/m90/stage2       56.23 N m | pass at 56.23: err 0.987@158.1 s, win 2.463, alpha 2.61, sat 0.033@157.1 s | fail at 54.25: err 1.010 deg at 158.1 s
+  A cdn_band_upper@M300@8km g90/m90/stage2       56.23 N m | pass at 56.23: err 0.987@158.1 s, win 2.463, alpha 2.61, sat 0.033@157.1 s | fail at 54.25: err 1.010 deg at 158.1 s
+  A cdn_fade_0.4-0.5@M300@8km g90/m90/stage2     56.23 N m | pass at 56.23: err 0.987@158.1 s, win 2.463, alpha 2.61, sat 0.033@157.1 s | fail at 54.25: err 1.010 deg at 158.1 s
+  A cp_forward_1D@M300@8km g90/m90/stage2        58.29 N m | pass at 58.29: err 0.987@158.1 s, win 2.406, alpha 2.67, sat 0.033@157.1 s | fail at 56.23: err 1.011 deg at 158.1 s
+  A cp_aft_1D@M300@8km g90/m90/stage2            54.25 N m | pass at 54.25: err 0.988@158.1 s, win 2.524, alpha 2.55, sat 0.034@157.1 s | fail at 52.33: err 1.011 deg at 158.1 s
+  A cna_plus20@M300@8km g90/m90/stage2           56.23 N m | pass at 56.23: err 0.994@158.1 s, win 2.474, alpha 2.69, sat 0.035@157.1 s | fail at 54.25: err 1.018 deg at 158.1 s
+  A cna_minus20@M300@8km g90/m90/stage2          56.23 N m | pass at 56.23: err 0.980@158.1 s, win 2.455, alpha 2.53, sat 0.032@157.1 s | fail at 54.25: err 1.003 deg at 158.1 s
+  A aero_damping_off@M300@8km g90/m90/stage2     56.23 N m | pass at 56.23: err 0.987@158.1 s, win 2.464, alpha 2.61, sat 0.034@157.1 s | fail at 54.25: err 1.011 deg at 158.1 s
+  A jet_damping_off@M300@8km g90/m90/stage2      56.23 N m | pass at 56.23: err 0.983@158.1 s, win 2.464, alpha 2.61, sat 0.033@157.1 s | fail at 54.25: err 1.006 deg at 158.1 s
+  A aero_damping_x2@M300@8km g90/m90/stage2      56.23 N m | pass at 56.23: err 0.986@158.1 s, win 2.463, alpha 2.61, sat 0.033@157.1 s | fail at 54.25: err 1.009 deg at 158.1 s
+  A actuator_slow@M300@8km g90/m90/stage2        56.23 N m | pass at 56.23: err 0.986@158.1 s, win 2.463, alpha 2.63, sat 0.007@157.1 s | fail at 54.25: err 1.005 deg at 158.1 s
+  A reference@C300@8km g90/m180/stage2           89.77 N m | pass at 89.77: err 0.991@158.7 s, win 1.616, alpha 1.76, sat 0.000@0.0 s | fail at 86.6: err 1.007 deg at 158.7 s
+  A cdn_fig1_only@C300@8km g90/m180/stage2       89.77 N m | pass at 89.77: err 0.991@158.7 s, win 1.616, alpha 1.77, sat 0.000@0.0 s | fail at 86.6: err 1.007 deg at 158.7 s
+  A cdn_band_lower@C300@8km g90/m180/stage2      89.77 N m | pass at 89.77: err 0.991@158.7 s, win 1.616, alpha 1.76, sat 0.000@0.0 s | fail at 86.6: err 1.007 deg at 158.7 s
+  A cdn_band_upper@C300@8km g90/m180/stage2      89.77 N m | pass at 89.77: err 0.991@158.7 s, win 1.616, alpha 1.76, sat 0.000@0.0 s | fail at 86.6: err 1.007 deg at 158.7 s
+  A cdn_fade_0.4-0.5@C300@8km g90/m180/stage2    89.77 N m | pass at 89.77: err 0.991@158.7 s, win 1.616, alpha 1.76, sat 0.000@0.0 s | fail at 86.6: err 1.007 deg at 158.7 s
+  A cp_forward_1D@C300@8km g90/m180/stage2       96.47 N m | pass at 96.47: err 0.987@158.7 s, win 1.608, alpha 1.82, sat 0.000@0.0 s | fail at 93.06: err 1.001 deg at 158.7 s
+  A cp_aft_1D@C300@8km g90/m180/stage2           86.6 N m | pass at 86.6: err 0.994@158.7 s, win 1.584, alpha 1.70, sat 0.000@0.0 s | fail at 83.54: err 1.011 deg at 158.7 s
+  A cna_plus20@C300@8km g90/m180/stage2          89.77 N m | pass at 89.77: err 0.997@158.7 s, win 1.651, alpha 1.84, sat 0.000@0.0 s | fail at 86.6: err 1.013 deg at 158.7 s
+  A cna_minus20@C300@8km g90/m180/stage2         89.77 N m | pass at 89.77: err 0.987@158.7 s, win 1.588, alpha 1.69, sat 0.000@0.0 s | fail at 86.6: err 1.002 deg at 158.7 s
+  A aero_damping_off@C300@8km g90/m180/stage2    89.77 N m | pass at 89.77: err 0.992@158.7 s, win 1.621, alpha 1.76, sat 0.000@0.0 s | fail at 86.6: err 1.007 deg at 158.7 s
+  A jet_damping_off@C300@8km g90/m180/stage2     89.77 N m | pass at 89.77: err 0.996@158.7 s, win 1.621, alpha 1.76, sat 0.000@0.0 s | fail at 86.6: err 1.012 deg at 158.7 s
+  A aero_damping_x2@C300@8km g90/m180/stage2     89.77 N m | pass at 89.77: err 0.990@158.7 s, win 1.612, alpha 1.76, sat 0.000@0.0 s | fail at 86.6: err 1.006 deg at 158.7 s
+  A actuator_slow@C300@8km g90/m180/stage2       93.06 N m | pass at 93.06: err 0.990@158.6 s, win 1.554, alpha 1.78, sat 0.000@0.0 s | fail at 89.77: err 1.003 deg at 158.6 s
+  A roll_sizing@M300@8km g90/m90/stage1          192.8 N m | pass at 192.8: err 0.975@1.0 s, win 1.010, alpha 2.61, sat 0.000@0.0 s | fail at 184.3: err 1.018 deg at 1.0 s
+  A roll_sizing@M300@8km g90/m90/stage2          17.78 N m | pass at 17.78: err 0.968@158.1 s, win 1.610, alpha 2.61, sat 0.000@0.0 s | fail at 17: err 1.098 deg at 158.1 s
+  B reference@M300@6km g90/m90/stage2            9647 N m | pass at 9647: err 0.978@150.1 s, win 2.486, alpha 2.71, sat 0.957@149.1 s | fail at 9306: err 1.068 deg at 150.1 s; saturation 1.079 s from 149.1 s
+  B cdn_fig1_only@M300@6km g90/m90/stage2        9647 N m | pass at 9647: err 0.978@150.1 s, win 2.486, alpha 2.72, sat 0.957@149.1 s | fail at 9306: err 1.068 deg at 150.1 s; saturation 1.079 s from 149.1 s
+  B cdn_band_lower@M300@6km g90/m90/stage2       9647 N m | pass at 9647: err 0.978@150.1 s, win 2.486, alpha 2.71, sat 0.957@149.1 s | fail at 9306: err 1.068 deg at 150.1 s; saturation 1.079 s from 149.1 s
+  B cdn_band_upper@M300@6km g90/m90/stage2       9647 N m | pass at 9647: err 0.978@150.1 s, win 2.486, alpha 2.71, sat 0.957@149.1 s | fail at 9306: err 1.068 deg at 150.1 s; saturation 1.079 s from 149.1 s
+  B cdn_fade_0.4-0.5@M300@6km g90/m90/stage2     9647 N m | pass at 9647: err 0.978@150.1 s, win 2.486, alpha 2.71, sat 0.957@149.1 s | fail at 9306: err 1.068 deg at 150.1 s; saturation 1.079 s from 149.1 s
+  B cp_forward_1D@M300@6km g90/m90/stage2        1.037e+04 N m | pass at 1.037e+04: err 0.928@150.1 s, win 2.358, alpha 2.74, sat 0.891@149.1 s | fail at 1e+04: err 1.017 deg at 150.1 s; saturation 1.026 s from 149.1 s
+  B cp_aft_1D@M300@6km g90/m90/stage2            9306 N m | pass at 9306: err 0.953@150.1 s, win 2.522, alpha 2.69, sat 0.889@149.1 s | fail at 8977: err 1.039 deg at 150.1 s; saturation 1.007 s from 149.1 s
+  B cna_plus20@M300@6km g90/m90/stage2           1e+04 N m | pass at 1e+04: err 0.934@150.1 s, win 2.413, alpha 2.74, sat 0.896@149.1 s | fail at 9647: err 1.021 deg at 150.1 s; saturation 1.025 s from 149.1 s
+  B cna_minus20@M300@6km g90/m90/stage2          9647 N m | pass at 9647: err 0.939@150.1 s, win 2.466, alpha 2.69, sat 0.890@149.1 s | fail at 9306: err 1.025 deg at 150.1 s; saturation 1.014 s from 149.1 s
+  B aero_damping_off@M300@6km g90/m90/stage2     9647 N m | pass at 9647: err 0.981@150.1 s, win 2.488, alpha 2.71, sat 0.962@149.1 s | fail at 9306: err 1.071 deg at 150.1 s; saturation 1.085 s from 149.1 s
+  B jet_damping_off@M300@6km g90/m90/stage2      9647 N m | pass at 9647: err 0.980@150.1 s, win 2.489, alpha 2.71, sat 0.973@149.1 s | fail at 9306: err 1.070 deg at 150.1 s; saturation 1.096 s from 149.1 s
+  B aero_damping_x2@M300@6km g90/m90/stage2      9647 N m | pass at 9647: err 0.974@150.1 s, win 2.484, alpha 2.72, sat 0.951@149.1 s | fail at 9306: err 1.064 deg at 150.1 s; saturation 1.074 s from 149.1 s
+  B actuator_slow@M300@6km g90/m90/stage2        9647 N m | pass at 9647: err 0.958@150.1 s, win 2.485, alpha 2.72, sat 0.475@149.1 s | fail at 9306: err 1.050 deg at 150.1 s
+  B reference@C60@4km g90/m0/stage2              9647 N m | pass at 9647: err 0.756@150.1 s, win 2.448, alpha 0.00, sat 0.907@149.1 s | fail at 9306: saturation 1.015 s from 149.1 s
+  B cdn_fig1_only@C60@4km g90/m0/stage2          9647 N m | pass at 9647: err 0.756@150.1 s, win 2.448, alpha 0.00, sat 0.908@149.1 s | fail at 9306: saturation 1.015 s from 149.1 s
+  B cdn_band_lower@C60@4km g90/m0/stage2         9647 N m | pass at 9647: err 0.756@150.1 s, win 2.448, alpha 0.00, sat 0.907@149.1 s | fail at 9306: saturation 1.015 s from 149.1 s
+  B cdn_band_upper@C60@4km g90/m0/stage2         9647 N m | pass at 9647: err 0.756@150.1 s, win 2.448, alpha 0.00, sat 0.907@149.1 s | fail at 9306: saturation 1.015 s from 149.1 s
+  B cdn_fade_0.4-0.5@C60@4km g90/m0/stage2       9647 N m | pass at 9647: err 0.756@150.1 s, win 2.448, alpha 0.00, sat 0.907@149.1 s | fail at 9306: saturation 1.015 s from 149.1 s
+  B cp_forward_1D@C60@4km g90/m0/stage2          1e+04 N m | pass at 1e+04: err 0.704@150.1 s, win 2.394, alpha 0.00, sat 0.911@149.1 s | fail at 9647: saturation 1.024 s from 149.1 s
+  B cp_aft_1D@C60@4km g90/m0/stage2              9306 N m | pass at 9306: err 0.820@150.1 s, win 2.504, alpha 0.00, sat 0.903@149.1 s | fail at 8977: saturation 1.006 s from 149.1 s
+  B cna_plus20@C60@4km g90/m0/stage2             9647 N m | pass at 9647: err 0.763@150.1 s, win 2.461, alpha 0.00, sat 0.947@149.1 s | fail at 9306: saturation 1.055 s from 149.1 s
+  B cna_minus20@C60@4km g90/m0/stage2            9306 N m | pass at 9306: err 0.829@150.1 s, win 2.528, alpha 0.00, sat 0.977@149.1 s | fail at 8977: saturation 1.080 s from 149.1 s
+  B aero_damping_off@C60@4km g90/m0/stage2       9647 N m | pass at 9647: err 0.756@150.1 s, win 2.449, alpha 0.00, sat 0.910@149.1 s | fail at 9306: saturation 1.018 s from 149.1 s
+  B jet_damping_off@C60@4km g90/m0/stage2        9647 N m | pass at 9647: err 0.752@150.1 s, win 2.450, alpha 0.00, sat 0.918@149.1 s | fail at 9306: saturation 1.027 s from 149.1 s
+  B aero_damping_x2@C60@4km g90/m0/stage2        9647 N m | pass at 9647: err 0.755@150.1 s, win 2.447, alpha 0.00, sat 0.905@149.1 s | fail at 9306: saturation 1.012 s from 149.1 s
+  B actuator_slow@C60@4km g90/m0/stage2          8660 N m | pass at 8660: err 0.991@150.1 s, win 2.748, alpha 0.00, sat 0.682@149.6 s | fail at 8354: err 1.085 deg at 150.1 s; saturation 1.321 s from 149.1 s
+  B reference@M300@6km g90/m90/stage3            1000 N m | pass at 1000: err 0.699@363.6 s, win 2.361, alpha 2.71, sat 0.967@362.6 s | fail at 964.7: saturation 1.112 s from 362.6 s
+  B cdn_fig1_only@M300@6km g90/m90/stage3        1000 N m | pass at 1000: err 0.699@363.6 s, win 2.361, alpha 2.72, sat 0.967@362.6 s | fail at 964.7: saturation 1.112 s from 362.6 s
+  B cdn_band_lower@M300@6km g90/m90/stage3       1000 N m | pass at 1000: err 0.699@363.6 s, win 2.361, alpha 2.71, sat 0.967@362.6 s | fail at 964.7: saturation 1.112 s from 362.6 s
+  B cdn_band_upper@M300@6km g90/m90/stage3       1000 N m | pass at 1000: err 0.699@363.6 s, win 2.361, alpha 2.71, sat 0.967@362.6 s | fail at 964.7: saturation 1.112 s from 362.6 s
+  B cdn_fade_0.4-0.5@M300@6km g90/m90/stage3     1000 N m | pass at 1000: err 0.699@363.6 s, win 2.361, alpha 2.71, sat 0.967@362.6 s | fail at 964.7: saturation 1.112 s from 362.6 s
+  B cp_forward_1D@M300@6km g90/m90/stage3        1000 N m | pass at 1000: err 0.699@363.6 s, win 2.361, alpha 2.74, sat 0.967@362.6 s | fail at 964.7: saturation 1.112 s from 362.6 s
+  B cp_aft_1D@M300@6km g90/m90/stage3            1000 N m | pass at 1000: err 0.699@363.6 s, win 2.361, alpha 2.69, sat 0.967@362.6 s | fail at 964.7: saturation 1.112 s from 362.6 s
+  B cna_plus20@M300@6km g90/m90/stage3           1000 N m | pass at 1000: err 0.699@363.6 s, win 2.361, alpha 2.74, sat 0.967@362.6 s | fail at 964.7: saturation 1.112 s from 362.6 s
+  B cna_minus20@M300@6km g90/m90/stage3          1000 N m | pass at 1000: err 0.699@363.6 s, win 2.361, alpha 2.69, sat 0.967@362.6 s | fail at 964.7: saturation 1.112 s from 362.6 s
+  B aero_damping_off@M300@6km g90/m90/stage3     1000 N m | pass at 1000: err 0.699@363.6 s, win 2.361, alpha 2.71, sat 0.967@362.6 s | fail at 964.7: saturation 1.112 s from 362.6 s
+  B jet_damping_off@M300@6km g90/m90/stage3      1000 N m | pass at 1000: err 0.696@363.6 s, win 2.361, alpha 2.71, sat 0.970@362.6 s | fail at 964.7: saturation 1.115 s from 362.6 s
+  B aero_damping_x2@M300@6km g90/m90/stage3      1000 N m | pass at 1000: err 0.699@363.6 s, win 2.361, alpha 2.72, sat 0.967@362.6 s | fail at 964.7: saturation 1.112 s from 362.6 s
+  B actuator_slow@M300@6km g90/m90/stage3        1000 N m | pass at 1000: err 0.681@363.6 s, win 2.361, alpha 2.72, sat 0.978@362.6 s | fail at 964.7: saturation 1.122 s from 362.6 s
+  B reference@C60@4km g90/m0/stage3              1000 N m | pass at 1000: err 0.683@363.6 s, win 2.361, alpha 0.00, sat 0.978@362.6 s | fail at 964.7: saturation 1.124 s from 362.6 s
+  B cdn_fig1_only@C60@4km g90/m0/stage3          1000 N m | pass at 1000: err 0.683@363.6 s, win 2.361, alpha 0.00, sat 0.978@362.6 s | fail at 964.7: saturation 1.124 s from 362.6 s
+  B cdn_band_lower@C60@4km g90/m0/stage3         1000 N m | pass at 1000: err 0.683@363.6 s, win 2.361, alpha 0.00, sat 0.978@362.6 s | fail at 964.7: saturation 1.124 s from 362.6 s
+  B cdn_band_upper@C60@4km g90/m0/stage3         1000 N m | pass at 1000: err 0.683@363.6 s, win 2.361, alpha 0.00, sat 0.978@362.6 s | fail at 964.7: saturation 1.124 s from 362.6 s
+  B cdn_fade_0.4-0.5@C60@4km g90/m0/stage3       1000 N m | pass at 1000: err 0.683@363.6 s, win 2.361, alpha 0.00, sat 0.978@362.6 s | fail at 964.7: saturation 1.124 s from 362.6 s
+  B cp_forward_1D@C60@4km g90/m0/stage3          1000 N m | pass at 1000: err 0.683@363.6 s, win 2.361, alpha 0.00, sat 0.978@362.6 s | fail at 964.7: saturation 1.124 s from 362.6 s
+  B cp_aft_1D@C60@4km g90/m0/stage3              1000 N m | pass at 1000: err 0.683@363.6 s, win 2.361, alpha 0.00, sat 0.978@362.6 s | fail at 964.7: saturation 1.124 s from 362.6 s
+  B cna_plus20@C60@4km g90/m0/stage3             1000 N m | pass at 1000: err 0.683@363.6 s, win 2.361, alpha 0.00, sat 0.978@362.6 s | fail at 964.7: saturation 1.124 s from 362.6 s
+  B cna_minus20@C60@4km g90/m0/stage3            1000 N m | pass at 1000: err 0.683@363.6 s, win 2.361, alpha 0.00, sat 0.978@362.6 s | fail at 964.7: saturation 1.124 s from 362.6 s
+  B aero_damping_off@C60@4km g90/m0/stage3       1000 N m | pass at 1000: err 0.683@363.6 s, win 2.361, alpha 0.00, sat 0.978@362.6 s | fail at 964.7: saturation 1.124 s from 362.6 s
+  B jet_damping_off@C60@4km g90/m0/stage3        1000 N m | pass at 1000: err 0.680@363.6 s, win 2.361, alpha 0.00, sat 0.981@362.6 s | fail at 964.7: saturation 1.127 s from 362.6 s
+  B aero_damping_x2@C60@4km g90/m0/stage3        1000 N m | pass at 1000: err 0.683@363.6 s, win 2.361, alpha 0.00, sat 0.978@362.6 s | fail at 964.7: saturation 1.124 s from 362.6 s
+  B actuator_slow@C60@4km g90/m0/stage3          1000 N m | pass at 1000: err 0.664@363.6 s, win 2.361, alpha 0.00, sat 0.989@362.6 s | fail at 964.7: saturation 1.134 s from 362.6 s
+  B roll_sizing@M300@6km g90/m90/stage1          7704 N m | pass at 7704: err 0.983@1.0 s, win 0.780, alpha 2.71, sat 0.000@0.0 s | fail at 7365: err 1.028 deg at 1.0 s
+  B roll_sizing@M300@6km g90/m90/stage2          1065 N m | pass at 1065: err 0.845@150.1 s, win 1.695, alpha 2.71, sat 0.000@0.0 s | fail at 1018: err 1.052 deg at 150.1 s
+  B roll_sizing@M300@6km g90/m90/stage3          252.5 N m | pass at 252.5: err 0.860@363.6 s, win 1.723, alpha 2.71, sat 0.000@0.0 s | fail at 241.4: err 1.072 deg at 363.6 s
+Rocket A stage 1 roll: limiting roll_sizing@M300@8km g90/m90/stage1, 192.8 N m -> decided 289.2 N m (constant used: 289.2 N m)
+Rocket A stage 2 pitch/yaw: limiting cp_forward_1D@C300@8km g90/m180/stage2, 96.5 N m -> decided 144.7 N m (constant used: 144.7 N m)
+Rocket A stage 2 roll: limiting roll_sizing@M300@8km g90/m90/stage2, 17.8 N m -> decided 26.7 N m (constant used: 26.7 N m)
+Rocket B stage 1 roll: limiting roll_sizing@M300@6km g90/m90/stage1, 7704.0 N m -> decided 11556.1 N m (constant used: 11556.1 N m)
+Rocket B stage 2 pitch/yaw: limiting cp_forward_1D@M300@6km g90/m90/stage2, 10366.3 N m -> decided 15549.5 N m (constant used: 15549.5 N m)
+Rocket B stage 2 roll: limiting roll_sizing@M300@6km g90/m90/stage2, 1065.0 N m -> decided 1597.5 N m (constant used: 1597.5 N m)
+Rocket B stage 3 pitch/yaw: limiting reference@M300@6km g90/m90/stage3, 1000.0 N m -> decided 1500.0 N m (constant used: 1500.0 N m)
+Rocket B stage 3 roll: limiting roll_sizing@M300@6km g90/m90/stage3, 252.5 N m -> decided 378.8 N m (constant used: 378.8 N m)
+R PASS (brackets confirmed; constants equal margin x the search results within 0.2%)
+
+== F1/F2: final check (SPEC 9.7): decided gimbal limits and thruster torques, all cases x 4 gust directions x (shape, base altitude) of the design combinations, misalignment azimuth = the worst one in W2 for that gust direction; judged on the flight criteria of SPEC 9.2 ==
+Criteria: finite state and all planned events (separations, ignitions, fairing, restart test); design pole p3 > 0; attitude error <= 1 deg, <= 3 deg for 3 s after each separation / re-ignition; alpha <= 5 deg where q >= 0.8 q_max [가정]; no gimbal saturation (either axis at the stop or rate-limited, gaps < 0.1 s bridged [가정]) longer than 1 s. Thruster saturation is reported, not judged [가정].
+Flights: 208 by SPEC 9.7 + 28 added (design combinations as decided, roll-sizing case with all decided values)
+| rocket, case, combination | err outside (t) | err in windows (t) | alpha max-q | longest sat (start), total | gimbal max | rate max | thruster sat | margins | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| A | decided (kappa 3, wn_min 2, p_i wn/4, zeta 0.7) | 0.604 (158.6 s) | 0.504 | 0.692 | 0.604 | 0.692 | 2.64 | 31.8 | PASS |
-| A | kappa 2 | 0.640 (63.5 s) | 0.640 | 0.692 | 0.604 | 0.692 | 2.34 | 24.9 | PASS |
-| A | kappa 4 | 0.604 (158.6 s) | 0.481 | 0.692 | 0.604 | 0.692 | 2.53 | 34.2 | PASS |
-| A | wn_min 1.5 | 0.999 (159.1 s) | 0.502 | 1.144 | 0.999 | 1.144 | 2.61 | 31.6 | PASS |
-| A | wn_min 2.5 | 0.504 (63.5 s) | 0.504 | 0.480 | 0.460 | 0.649 | 2.66 | 33.0 | PASS |
-| A | PD (no integral) | 2.607 (155.1 s) | 0.393 | 1.041 | 1.030 | 2.915 | 1.98 | 25.8 | FAIL |
-| A | zeta 0.5 | 0.656 (158.6 s) | 0.450 | 0.756 | 0.656 | 0.756 | 2.92 | 34.7 | PASS |
-| A | zeta 1.0 | 0.706 (63.6 s) | 0.706 | 0.649 | 0.568 | 0.649 | 1.90 | 22.0 | PASS |
-| B | decided (kappa 3, wn_min 2, p_i wn/4, zeta 0.7) | 0.835 (67.4 s) | 0.835 | 0.245 | 0.460 | 0.650 | 3.89 | 40.0 | PASS |
-| B | kappa 2 | 1.018 (67.5 s) | 1.018 | 0.245 | 0.460 | 0.650 | 3.39 | 40.0 | FAIL |
-| B | kappa 4 | 0.638 (67.3 s) | 0.638 | 0.245 | 0.460 | 0.650 | 4.42 | 49.5 | PASS |
-| B | wn_min 1.5 | 0.841 (67.4 s) | 0.841 | 0.407 | 0.460 | 0.649 | 3.88 | 38.9 | PASS |
-| B | wn_min 2.5 | 0.833 (67.4 s) | 0.833 | 0.168 | 0.460 | 0.651 | 3.90 | 48.6 | PASS |
-| B | PD (no integral) | 1.332 (360.6 s) | 0.765 | 0.370 | 1.332 | 1.706 | 3.25 | 38.9 | FAIL |
-| B | zeta 0.5 | 0.952 (67.4 s) | 0.952 | 0.269 | 0.460 | 0.650 | 4.00 | 33.5 | PASS |
-| B | zeta 1.0 | 0.737 (67.4 s) | 0.737 | 0.226 | 0.460 | 0.650 | 3.86 | 48.4 | PASS |
-
-== T: gimbal actuator time constant (largest tau passing every case, unlimited limits, then / 1.5) ==
-  iteration 1/7 done (24 flights)
-  iteration 2/7 done (24 flights)
-  iteration 3/7 done (24 flights)
-  iteration 4/7 done (24 flights)
-  iteration 5/7 done (24 flights)
-  iteration 6/7 done (24 flights)
-  iteration 7/7 done (24 flights)
-  A reference          largest passing tau 0.1094 s (bracket 0.1094-0.1126)
-  A cdn_fig1_only      largest passing tau 0.1094 s (bracket 0.1094-0.1126)
-  A cdn_band_lower     largest passing tau 0.1094 s (bracket 0.1094-0.1126)
-  A cdn_band_upper     largest passing tau 0.1094 s (bracket 0.1094-0.1126)
-  A cdn_fade_0.4-0.5   largest passing tau 0.1094 s (bracket 0.1094-0.1126)
-  A cp_forward_1D      largest passing tau 0.1094 s (bracket 0.1094-0.1126)
-  A cp_aft_1D          largest passing tau 0.1094 s (bracket 0.1094-0.1126)
-  A cna_plus20         largest passing tau 0.1094 s (bracket 0.1094-0.1126)
-  A cna_minus20        largest passing tau 0.1094 s (bracket 0.1094-0.1126)
-  A aero_damping_off   largest passing tau 0.1094 s (bracket 0.1094-0.1126)
-  A jet_damping_off    largest passing tau 0.1094 s (bracket 0.1094-0.1126)
-  A aero_damping_x2    largest passing tau 0.1094 s (bracket 0.1094-0.1126)
-Rocket A: limiting case reference, tau_max 0.1094 s -> decided tau = tau_max / 1.5 = 0.0729 s (constant used: 0.0729 s)
-  B reference          largest passing tau 0.1003 s (bracket 0.1003-0.1032)
-  B cdn_fig1_only      largest passing tau 0.1003 s (bracket 0.1003-0.1032)
-  B cdn_band_lower     largest passing tau 0.1003 s (bracket 0.1003-0.1032)
-  B cdn_band_upper     largest passing tau 0.1003 s (bracket 0.1003-0.1032)
-  B cdn_fade_0.4-0.5   largest passing tau 0.1003 s (bracket 0.1003-0.1032)
-  B cp_forward_1D      largest passing tau 0.1003 s (bracket 0.1003-0.1032)
-  B cp_aft_1D          largest passing tau 0.1032 s (bracket 0.1032-0.1062)
-  B cna_plus20         largest passing tau 0.1003 s (bracket 0.1003-0.1032)
-  B cna_minus20        largest passing tau 0.1032 s (bracket 0.1032-0.1062)
-  B aero_damping_off   largest passing tau 0.1003 s (bracket 0.1003-0.1032)
-  B jet_damping_off    largest passing tau 0.1003 s (bracket 0.1003-0.1032)
-  B aero_damping_x2    largest passing tau 0.1032 s (bracket 0.1032-0.1062)
-Rocket B: limiting case reference, tau_max 0.1003 s -> decided tau = tau_max / 1.5 = 0.0669 s (constant used: 0.0669 s)
-T PASS (decided constant within 2 ms of the search result)
-
-== G: gimbal angle limit (SPEC 9: smallest value passing every case with the rate unlimited, then x 1.5) ==
-Angle limit (rate unlimited, thrusters unlimited):
-  iteration 1/7 done (24 flights)
-  iteration 2/7 done (24 flights)
-  iteration 3/7 done (24 flights)
-  iteration 4/7 done (24 flights)
-  iteration 5/7 done (24 flights)
-  iteration 6/7 done (24 flights)
-  iteration 7/7 done (24 flights)
-  A reference          smallest passing angle 1.596 deg
-  A cdn_fig1_only      smallest passing angle 1.596 deg
-  A cdn_band_lower     smallest passing angle 1.596 deg
-  A cdn_band_upper     smallest passing angle 1.596 deg
-  A cdn_fade_0.4-0.5   smallest passing angle 1.596 deg
-  A cp_forward_1D      smallest passing angle 1.715 deg
-  A cp_aft_1D          smallest passing angle 1.540 deg
-  A cna_plus20         smallest passing angle 1.715 deg
-  A cna_minus20        smallest passing angle 1.540 deg
-  A aero_damping_off   smallest passing angle 1.596 deg
-  A jet_damping_off    smallest passing angle 1.596 deg
-  A aero_damping_x2    smallest passing angle 1.596 deg
-Rocket A: limiting case cp_forward_1D, 1.715 deg -> decided angle limit 2.573 deg (constant used: 2.573 deg)
-  B reference          smallest passing angle 3.278 deg
-  B cdn_fig1_only      smallest passing angle 3.278 deg
-  B cdn_band_lower     smallest passing angle 3.278 deg
-  B cdn_band_upper     smallest passing angle 3.278 deg
-  B cdn_fade_0.4-0.5   smallest passing angle 3.278 deg
-  B cp_forward_1D      smallest passing angle 3.278 deg
-  B cp_aft_1D          smallest passing angle 3.278 deg
-  B cna_plus20         smallest passing angle 3.278 deg
-  B cna_minus20        smallest passing angle 3.278 deg
-  B aero_damping_off   smallest passing angle 3.278 deg
-  B jet_damping_off    smallest passing angle 3.278 deg
-  B aero_damping_x2    smallest passing angle 3.278 deg
-Rocket B: limiting case reference, 3.278 deg -> decided angle limit 4.917 deg (constant used: 4.917 deg)
-G PASS (decided angle constants equal 1.5 x the search results)
-
-== H: gimbal rate limit (smallest value passing every case with the decided angle limit, then x 1.5) ==
-Rate limit (angle limit at the decided value, thrusters unlimited):
-  iteration 1/7 done (24 flights)
-  iteration 2/7 done (24 flights)
-  iteration 3/7 done (24 flights)
-  iteration 4/7 done (24 flights)
-  iteration 5/7 done (24 flights)
-  iteration 6/7 done (24 flights)
-  iteration 7/7 done (24 flights)
-  A reference          smallest passing rate 7.681 deg/s
-  A cdn_fig1_only      smallest passing rate 7.681 deg/s
-  A cdn_band_lower     smallest passing rate 7.681 deg/s
-  A cdn_band_upper     smallest passing rate 7.681 deg/s
-  A cdn_fade_0.4-0.5   smallest passing rate 7.681 deg/s
-  A cp_forward_1D      smallest passing rate 8.344 deg/s
-  A cp_aft_1D          smallest passing rate 7.071 deg/s
-  A cna_plus20         smallest passing rate 8.344 deg/s
-  A cna_minus20        smallest passing rate 7.071 deg/s
-  A aero_damping_off   smallest passing rate 7.681 deg/s
-  A jet_damping_off    smallest passing rate 7.681 deg/s
-  A aero_damping_x2    smallest passing rate 7.681 deg/s
-Rocket A: limiting case cp_forward_1D, 8.344 deg/s -> decided rate limit 12.517 deg/s (constant used: 12.517 deg/s)
-  B reference          smallest passing rate 12.623 deg/s
-  B cdn_fig1_only      smallest passing rate 12.623 deg/s
-  B cdn_band_lower     smallest passing rate 12.623 deg/s
-  B cdn_band_upper     smallest passing rate 12.623 deg/s
-  B cdn_fade_0.4-0.5   smallest passing rate 12.623 deg/s
-  B cp_forward_1D      smallest passing rate 12.623 deg/s
-  B cp_aft_1D          smallest passing rate 12.111 deg/s
-  B cna_plus20         smallest passing rate 12.623 deg/s
-  B cna_minus20        smallest passing rate 12.111 deg/s
-  B aero_damping_off   smallest passing rate 12.623 deg/s
-  B jet_damping_off    smallest passing rate 12.623 deg/s
-  B aero_damping_x2    smallest passing rate 12.623 deg/s
-Rocket B: limiting case reference, 12.623 deg/s -> decided rate limit 18.934 deg/s (constant used: 18.934 deg/s)
-H PASS (decided rate constants equal 1.5 x the search results)
-
-== R: thruster torques per stage (smallest value passing, then x 1.5) ==
-Pitch/yaw thrusters act only while no engine burns: the 2 s staging coasts and the 60 s restart coast (90 deg maneuver). Roll has no disturbance in the SPEC 7 set; it is sized with a separate case [가정]: roll rate 2 deg/s at lift-off and after every separation (reference disturbances otherwise).
-  iteration 1/8 done (41 flights)
-  iteration 2/8 done (41 flights)
-  iteration 3/8 done (41 flights)
-  iteration 4/8 done (41 flights)
-  iteration 5/8 done (41 flights)
-  iteration 6/8 done (41 flights)
-  iteration 7/8 done (41 flights)
-  iteration 8/8 done (41 flights)
-  A reference/stage2             smallest passing 72.3 N m
-  A cdn_fig1_only/stage2         smallest passing 72.3 N m
-  A cdn_band_lower/stage2        smallest passing 72.3 N m
-  A cdn_band_upper/stage2        smallest passing 72.3 N m
-  A cdn_fade_0.4-0.5/stage2      smallest passing 72.3 N m
-  A cp_forward_1D/stage2         smallest passing 72.3 N m
-  A cp_aft_1D/stage2             smallest passing 72.3 N m
-  A cna_plus20/stage2            smallest passing 72.3 N m
-  A cna_minus20/stage2           smallest passing 72.3 N m
-  A aero_damping_off/stage2      smallest passing 72.3 N m
-  A jet_damping_off/stage2       smallest passing 72.3 N m
-  A aero_damping_x2/stage2       smallest passing 72.3 N m
-  A roll_sizing/stage1           smallest passing 184.3 N m
-  A roll_sizing/stage2           smallest passing 17.0 N m
-  B reference/stage2             smallest passing 8659.6 N m
-  B cdn_fig1_only/stage2         smallest passing 8659.6 N m
-  B cdn_band_lower/stage2        smallest passing 8659.6 N m
-  B cdn_band_upper/stage2        smallest passing 8659.6 N m
-  B cdn_fade_0.4-0.5/stage2      smallest passing 8659.6 N m
-  B cp_forward_1D/stage2         smallest passing 8976.9 N m
-  B cp_aft_1D/stage2             smallest passing 8659.6 N m
-  B cna_plus20/stage2            smallest passing 8659.6 N m
-  B cna_minus20/stage2           smallest passing 8659.6 N m
-  B aero_damping_off/stage2      smallest passing 8659.6 N m
-  B jet_damping_off/stage2       smallest passing 8659.6 N m
-  B aero_damping_x2/stage2       smallest passing 8659.6 N m
-  B reference/stage3             smallest passing 1382.4 N m
-  B cdn_fig1_only/stage3         smallest passing 1382.4 N m
-  B cdn_band_lower/stage3        smallest passing 1382.4 N m
-  B cdn_band_upper/stage3        smallest passing 1382.4 N m
-  B cdn_fade_0.4-0.5/stage3      smallest passing 1382.4 N m
-  B cp_forward_1D/stage3         smallest passing 1382.4 N m
-  B cp_aft_1D/stage3             smallest passing 1382.4 N m
-  B cna_plus20/stage3            smallest passing 1382.4 N m
-  B cna_minus20/stage3           smallest passing 1382.4 N m
-  B aero_damping_off/stage3      smallest passing 1382.4 N m
-  B jet_damping_off/stage3       smallest passing 1382.4 N m
-  B aero_damping_x2/stage3       smallest passing 1382.4 N m
-  B roll_sizing/stage1           smallest passing 7704.0 N m
-  B roll_sizing/stage2           smallest passing 1065.0 N m
-  B roll_sizing/stage3           smallest passing 252.5 N m
-Rocket A stage 1 roll: limiting case roll_sizing/stage1, 184.3 N m -> decided 276.5 N m (constant used: 276.5 N m)
-Rocket A stage 2 pitch/yaw: limiting case reference/stage2, 72.3 N m -> decided 108.5 N m (constant used: 108.5 N m)
-Rocket A stage 2 roll: limiting case roll_sizing/stage2, 17.0 N m -> decided 25.5 N m (constant used: 25.5 N m)
-Rocket B stage 1 roll: limiting case roll_sizing/stage1, 7704.0 N m -> decided 11556.1 N m (constant used: 11556.1 N m)
-Rocket B stage 2 pitch/yaw: limiting case cp_forward_1D/stage2, 8976.9 N m -> decided 13465.3 N m (constant used: 13465.3 N m)
-Rocket B stage 2 roll: limiting case roll_sizing/stage2, 1065.0 N m -> decided 1597.5 N m (constant used: 1597.5 N m)
-Rocket B stage 3 pitch/yaw: limiting case reference/stage3, 1382.4 N m -> decided 2073.6 N m (constant used: 2073.6 N m)
-Rocket B stage 3 roll: limiting case roll_sizing/stage3, 252.5 N m -> decided 378.8 N m (constant used: 378.8 N m)
-R PASS (decided constants equal 1.5 x the search results within 2%)
-
-== F1/F2: reference flights and sensitivity cases with the decided values (SPEC 9 criteria) ==
-Criteria: attitude error <= 1 deg, <= 3 deg for 3 s after each separation / re-ignition; alpha <= 5 deg where q >= 0.8 q_max [가정: max-q region]; no gimbal saturation (angle or rate) longer than 1 s.
-| rocket | case | err outside (t) | err in windows (t) | alpha max-q | longest sat | gimbal max | gimbal rate max | end position vs reference [m] | verdict |
-|---|---|---|---|---|---|---|---|---|---|
-| A,reference | 0.716 (63.5) | 1.339 (156.1) | 0.72 | 0.393 | 2.55 | 12.5 | 0 | PASS |
-| A,cdn_fig1_only | 0.716 (63.5) | 1.339 (156.1) | 0.72 | 0.393 | 2.55 | 12.5 | 0.8612 | PASS |
-| A,cdn_band_lower | 0.716 (63.5) | 1.339 (156.1) | 0.72 | 0.393 | 2.55 | 12.5 | 0 | PASS |
-| A,cdn_band_upper | 0.716 (63.5) | 1.339 (156.1) | 0.72 | 0.393 | 2.55 | 12.5 | 0 | PASS |
-| A,cdn_fade_0.4-0.5 | 0.716 (63.5) | 1.339 (156.1) | 0.72 | 0.393 | 2.55 | 12.5 | 0 | PASS |
-| A,cp_forward_1D | 0.748 (63.5) | 1.343 (156.1) | 0.76 | 0.417 | 2.55 | 12.5 | 2899 | PASS |
-| A,cp_aft_1D | 0.688 (63.5) | 1.337 (156.1) | 0.69 | 0.374 | 2.54 | 12.5 | 2955 | PASS |
-| A,cna_plus20 | 0.756 (63.5) | 1.340 (156.1) | 0.77 | 0.423 | 2.55 | 12.5 | 4059 | PASS |
-| A,cna_minus20 | 0.681 (63.5) | 1.339 (156.1) | 0.68 | 0.369 | 2.54 | 12.5 | 4222 | PASS |
-| A,aero_damping_off | 0.711 (63.5) | 1.339 (156.1) | 0.72 | 0.391 | 2.55 | 12.5 | 2024 | PASS |
-| A,jet_damping_off | 0.716 (63.5) | 1.339 (156.1) | 0.72 | 0.394 | 2.55 | 12.5 | 1634 | PASS |
-| A,aero_damping_x2 | 0.721 (63.5) | 1.339 (156.1) | 0.73 | 0.397 | 2.55 | 12.5 | 2019 | PASS |
-| B,reference | 0.878 (67.4) | 1.887 (148.4) | 0.90 | 0.126 | 4.12 | 18.9 | 0 | PASS |
-| B,cdn_fig1_only | 0.878 (67.4) | 1.887 (148.4) | 0.90 | 0.126 | 4.12 | 18.9 | 73.28 | PASS |
-| B,cdn_band_lower | 0.878 (67.4) | 1.887 (148.4) | 0.90 | 0.126 | 4.12 | 18.9 | 2.962 | PASS |
-| B,cdn_band_upper | 0.878 (67.4) | 1.887 (148.4) | 0.90 | 0.126 | 4.12 | 18.9 | 2.7 | PASS |
-| B,cdn_fade_0.4-0.5 | 0.878 (67.4) | 1.887 (148.4) | 0.90 | 0.126 | 4.12 | 18.9 | 0 | PASS |
-| B,cp_forward_1D | 0.883 (67.4) | 1.906 (148.5) | 0.90 | 0.127 | 4.14 | 18.9 | 3077 | PASS |
-| B,cp_aft_1D | 0.873 (67.4) | 1.870 (148.4) | 0.89 | 0.124 | 4.11 | 18.9 | 3087 | PASS |
-| B,cna_plus20 | 0.883 (67.4) | 1.893 (148.4) | 0.90 | 0.126 | 4.13 | 18.9 | 3303 | PASS |
-| B,cna_minus20 | 0.873 (67.4) | 1.881 (148.4) | 0.89 | 0.124 | 4.11 | 18.9 | 3353 | PASS |
-| B,aero_damping_off | 0.880 (67.4) | 1.888 (148.4) | 0.90 | 0.124 | 4.14 | 18.9 | 4028 | PASS |
-| B,jet_damping_off | 0.880 (67.4) | 1.888 (148.4) | 0.90 | 0.125 | 4.14 | 18.9 | 6967 | PASS |
-| B,aero_damping_x2 | 0.877 (67.4) | 1.887 (148.4) | 0.90 | 0.126 | 4.11 | 18.9 | 4020 | PASS |
-| A,variant:gust_headwind | 0.652 (355.2) | 1.339 (156.1) | 0.54 | 0.102 | 1.82 | 12.5 | 1.204e+04 | PASS |
-| A,variant:gust_tailwind | 0.901 (63.7) | 1.340 (156.1) | 0.90 | 0.503 | 2.56 | 12.5 | 9209 | PASS |
-| A,variant:misalign_az0 | 0.765 (63.6) | 1.339 (156.1) | 0.78 | 0.444 | 2.56 | 12.5 | 6.584e+04 | PASS |
-| A,variant:misalign_az90 | 0.683 (63.5) | 1.343 (156.1) | 0.69 | 0.368 | 2.53 | 12.5 | 6.152e+04 | PASS |
-| A,variant:sep_rate_negative | 0.716 (63.5) | 1.335 (156.1) | 0.72 | 0.393 | 2.55 | 12.5 | 11.34 | PASS |
-| A,variant:no_disturbance | 0.652 (355.2) | 0.012 (156.7) | 0.00 | 0.014 | 0.58 | 12.5 | 8.821e+04 | PASS |
-| A,variant:roll_sizing_case | 0.716 (63.5) | 1.753 (156.1) | 0.72 | 0.393 | 2.55 | 12.5 | 98.69 | PASS |
-| A,variant:control_period_2ms | 0.721 (63.5) | 1.339 (156.1) | 0.73 | 0.396 | 2.55 | 12.5 | 176.7 | PASS |
-| A,variant:gain_schedule_every_1ms | 0.716 (63.5) | 1.339 (156.1) | 0.72 | 0.393 | 2.55 | 12.5 | 2.299 | PASS |
-| A,variant:all_variable_mass_terms_off | 0.716 (63.5) | 1.340 (156.1) | 0.72 | 0.394 | 2.55 | 12.5 | 1448 | PASS |
-| A,variant:gust_30mps | 1.366 (64.0) | 1.339 (156.1) | 2.45 | 0.828 | 2.57 | 12.5 | 5413 | FAIL |
-| A,variant:gust_40mps | 179.999 (208.9) | 179.985 (156.4) | 179.95 | 192.425 | 2.57 | 12.5 | 1.155e+06 | FAIL |
-| A,variant:misalign_0.5deg | 1.152 (158.6) | 1.385 (411.0) | 0.70 | 0.360 | 2.52 | 12.5 | 8.143e+04 | FAIL |
-| A,variant:misalign_1.0deg | 2.605 (158.6) | 2.770 (411.0) | 0.66 | 0.287 | 2.41 | 12.5 | 2.157e+05 | FAIL |
-| A,variant:sep_rate_4dps | 1.216 (158.1) | 5.374 (157.0) | 0.72 | 0.393 | 2.55 | 12.5 | 9.788 | FAIL |
-| A,variant:sep_rate_6dps | 3.760 (158.1) | 11.343 (157.3) | 0.72 | 0.393 | 2.55 | 12.5 | 207.3 | FAIL |
-| A,variant:kick_minus10pct | 0.737 (63.5) | 1.337 (156.1) | 0.74 | 0.406 | 2.55 | 12.5 | 7.909e+04 | PASS |
-| A,variant:kick_plus10pct | 0.697 (63.5) | 1.345 (156.1) | 0.70 | 0.383 | 2.54 | 12.5 | 7.296e+04 | PASS |
-| A,variant:kick_rate_0.5 | 0.753 (63.5) | 1.337 (156.1) | 0.76 | 0.414 | 2.55 | 12.5 | 1.296e+05 | PASS |
-| A,variant:kick_rate_2 | 0.695 (63.5) | 1.345 (156.1) | 0.70 | 0.382 | 2.54 | 12.5 | 7.365e+04 | PASS |
-| B,variant:gust_headwind | 0.759 (67.3) | 1.885 (148.4) | 0.80 | 0.052 | 3.39 | 18.9 | 1.963e+04 | PASS |
-| B,variant:gust_tailwind | 0.838 (67.5) | 1.888 (148.4) | 0.84 | 0.184 | 4.20 | 18.9 | 1.459e+04 | PASS |
-| B,variant:misalign_az0 | 0.881 (67.4) | 1.886 (148.4) | 0.90 | 0.128 | 4.32 | 18.9 | 6.377e+04 | PASS |
-| B,variant:misalign_az90 | 0.872 (67.4) | 1.894 (148.4) | 0.89 | 0.123 | 4.03 | 18.9 | 5.45e+04 | PASS |
-| B,variant:sep_rate_negative | 0.878 (67.4) | 1.853 (148.4) | 0.90 | 0.126 | 4.12 | 18.9 | 169.5 | PASS |
-| B,variant:no_disturbance | 0.667 (545.8) | 0.027 (148.8) | 0.00 | 0.018 | 1.36 | 18.9 | 8.155e+04 | PASS |
-| B,variant:roll_sizing_case | 0.878 (67.4) | 2.206 (148.4) | 0.90 | 0.126 | 4.12 | 18.9 | 99.97 | PASS |
-| B,variant:control_period_2ms | 0.881 (67.4) | 1.887 (148.4) | 0.90 | 0.126 | 4.13 | 18.9 | 353.9 | PASS |
-| B,variant:gain_schedule_every_1ms | 0.878 (67.4) | 1.887 (148.4) | 0.90 | 0.125 | 4.12 | 18.9 | 2.977 | PASS |
-| B,variant:all_variable_mass_terms_off | 0.880 (67.4) | 1.888 (148.4) | 0.90 | 0.125 | 4.13 | 18.9 | 6688 | PASS |
-| B,variant:gust_30mps | 1.084 (67.7) | 1.887 (148.4) | 1.92 | 0.320 | 4.80 | 18.9 | 6670 | FAIL |
-| B,variant:gust_40mps | 1.108 (67.9) | 1.887 (148.4) | 2.72 | 0.343 | 4.81 | 18.9 | 1.016e+04 | FAIL |
-| B,variant:misalign_0.5deg | 0.882 (67.4) | 1.880 (148.4) | 0.90 | 0.125 | 3.93 | 18.9 | 8.673e+04 | PASS |
-| B,variant:misalign_1.0deg | 0.889 (67.4) | 1.871 (148.4) | 0.91 | 0.124 | 3.74 | 18.9 | 2.461e+05 | PASS |
-| B,variant:sep_rate_4dps | 2.467 (150.1) | 7.312 (149.3) | 0.90 | 0.317 | 4.74 | 18.9 | 580.2 | FAIL |
-| B,variant:sep_rate_6dps | 8.587 (150.1) | 13.760 (149.4) | 0.90 | 0.740 | 4.92 | 18.9 | 2408 | FAIL |
-| B,variant:kick_minus10pct | 0.894 (67.4) | 1.873 (148.4) | 0.91 | 0.131 | 4.15 | 18.9 | 1.534e+05 | PASS |
-| B,variant:kick_plus10pct | 0.862 (67.4) | 1.915 (148.5) | 0.88 | 0.120 | 4.10 | 18.9 | 1.405e+05 | PASS |
-| B,variant:kick_rate_0.5 | 0.903 (67.4) | 1.868 (148.4) | 0.92 | 0.134 | 4.16 | 18.9 | 2.438e+05 | PASS |
-| B,variant:kick_rate_2 | 0.862 (67.4) | 1.914 (148.5) | 0.88 | 0.120 | 4.10 | 18.9 | 1.354e+05 | PASS |
-A,reference: mass-flow Coriolis force / thrust max 2.90e-04; added air mass / rocket mass max 1.68e-03; added air pitch inertia / It max 2.52e-03; q at fairing separation 0.383 Pa; one ascent 26.1 s CPU (one core, parallel load)
-B,reference: mass-flow Coriolis force / thrust max 6.12e-04; added air mass / rocket mass max 1.83e-03; added air pitch inertia / It max 2.76e-03; q at fairing separation 0.463 Pa; one ascent 33.1 s CPU (one core, parallel load)
+| A,reference,"M300@8km g0/m180" | 0.925 (158.7) | 1.010 (411.0) | 2.38 | 0.000 (0.0), 0.000 | 2.33 | 4.1 | 0.84 | ok | PASS |
+| A,cdn_fig1_only,"M300@8km g0/m180" | 0.925 (158.7) | 1.010 (411.0) | 2.39 | 0.000 (0.0), 0.000 | 2.39 | 4.3 | 0.85 | ok | PASS |
+| A,cdn_band_lower,"M300@8km g0/m180" | 0.925 (158.7) | 1.010 (411.0) | 2.38 | 0.000 (0.0), 0.000 | 2.32 | 4.1 | 0.84 | ok | PASS |
+| A,cdn_band_upper,"M300@8km g0/m180" | 0.925 (158.7) | 1.010 (411.0) | 2.38 | 0.000 (0.0), 0.000 | 2.33 | 4.1 | 0.84 | ok | PASS |
+| A,cdn_fade_0.4-0.5,"M300@8km g0/m180" | 0.925 (158.7) | 1.010 (411.0) | 2.38 | 0.000 (0.0), 0.000 | 2.33 | 4.1 | 0.84 | ok | PASS |
+| A,cp_forward_1D,"M300@8km g0/m180" | 0.936 (158.7) | 1.019 (155.9) | 2.44 | 0.000 (0.0), 0.000 | 2.68 | 4.8 | 0.99 | ok | PASS |
+| A,cp_aft_1D,"M300@8km g0/m180" | 0.916 (158.7) | 1.010 (411.0) | 2.33 | 0.000 (0.0), 0.000 | 1.99 | 3.4 | 0.74 | ok | PASS |
+| A,cna_plus20,"M300@8km g0/m180" | 0.929 (158.7) | 1.010 (411.0) | 2.46 | 0.000 (0.0), 0.000 | 2.78 | 5.0 | 0.88 | ok | PASS |
+| A,cna_minus20,"M300@8km g0/m180" | 0.923 (158.7) | 1.010 (411.0) | 2.31 | 0.000 (0.0), 0.000 | 1.90 | 3.2 | 0.81 | ok | PASS |
+| A,aero_damping_off,"M300@8km g0/m180" | 0.926 (158.7) | 1.010 (411.0) | 2.38 | 0.000 (0.0), 0.000 | 2.34 | 4.1 | 0.85 | ok | PASS |
+| A,jet_damping_off,"M300@8km g0/m180" | 0.930 (158.7) | 1.014 (411.0) | 2.38 | 0.000 (0.0), 0.000 | 2.33 | 4.1 | 0.85 | ok | PASS |
+| A,aero_damping_x2,"M300@8km g0/m180" | 0.925 (158.7) | 1.010 (411.0) | 2.39 | 0.000 (0.0), 0.000 | 2.31 | 4.1 | 0.84 | ok | PASS |
+| A,actuator_slow,"M300@8km g0/m180" | 0.939 (158.6) | 1.026 (411.0) | 2.40 | 0.000 (0.0), 0.000 | 2.40 | 4.4 | 0.85 | ok | PASS |
+| A,reference,"M300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 2.61 | 0.000 (0.0), 0.000 | 2.53 | 4.5 | 0.74 | ok | PASS |
+| A,cdn_fig1_only,"M300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 2.62 | 0.000 (0.0), 0.000 | 2.61 | 4.8 | 0.74 | ok | PASS |
+| A,cdn_band_lower,"M300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 2.61 | 0.000 (0.0), 0.000 | 2.52 | 4.5 | 0.74 | ok | PASS |
+| A,cdn_band_upper,"M300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 2.61 | 0.000 (0.0), 0.000 | 2.54 | 4.5 | 0.74 | ok | PASS |
+| A,cdn_fade_0.4-0.5,"M300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 2.61 | 0.000 (0.0), 0.000 | 2.53 | 4.5 | 0.74 | ok | PASS |
+| A,cp_forward_1D,"M300@8km g90/m90" | 0.880 (158.6) | 1.010 (411.0) | 2.67 | 0.000 (0.0), 0.000 | 2.92 | 5.3 | 0.76 | ok | PASS |
+| A,cp_aft_1D,"M300@8km g90/m90" | 0.876 (158.6) | 1.010 (411.0) | 2.55 | 0.000 (0.0), 0.000 | 2.16 | 3.8 | 0.73 | ok | PASS |
+| A,cna_plus20,"M300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 2.69 | 0.000 (0.0), 0.000 | 3.03 | 5.5 | 0.75 | ok | PASS |
+| A,cna_minus20,"M300@8km g90/m90" | 0.877 (158.6) | 1.010 (411.0) | 2.53 | 0.000 (0.0), 0.000 | 2.06 | 3.5 | 0.74 | ok | PASS |
+| A,aero_damping_off,"M300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 2.61 | 0.000 (0.0), 0.000 | 2.54 | 4.6 | 0.74 | ok | PASS |
+| A,jet_damping_off,"M300@8km g90/m90" | 0.880 (158.6) | 1.014 (411.0) | 2.61 | 0.000 (0.0), 0.000 | 2.53 | 4.5 | 0.74 | ok | PASS |
+| A,aero_damping_x2,"M300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 2.61 | 0.000 (0.0), 0.000 | 2.52 | 4.5 | 0.74 | ok | PASS |
+| A,actuator_slow,"M300@8km g90/m90" | 0.892 (158.6) | 1.026 (411.0) | 2.63 | 0.000 (0.0), 0.000 | 2.61 | 4.9 | 0.74 | ok | PASS |
+| A,reference,"M300@8km g180/m0" | 0.872 (158.5) | 1.010 (411.0) | 2.48 | 0.000 (0.0), 0.000 | 2.45 | 4.3 | 0.72 | ok | PASS |
+| A,cdn_fig1_only,"M300@8km g180/m0" | 0.873 (158.5) | 1.010 (411.0) | 2.49 | 0.000 (0.0), 0.000 | 2.53 | 4.6 | 0.72 | ok | PASS |
+| A,cdn_band_lower,"M300@8km g180/m0" | 0.872 (158.5) | 1.010 (411.0) | 2.48 | 0.000 (0.0), 0.000 | 2.44 | 4.3 | 0.72 | ok | PASS |
+| A,cdn_band_upper,"M300@8km g180/m0" | 0.872 (158.5) | 1.010 (411.0) | 2.49 | 0.000 (0.0), 0.000 | 2.46 | 4.4 | 0.72 | ok | PASS |
+| A,cdn_fade_0.4-0.5,"M300@8km g180/m0" | 0.872 (158.5) | 1.010 (411.0) | 2.48 | 0.000 (0.0), 0.000 | 2.45 | 4.3 | 0.72 | ok | PASS |
+| A,cp_forward_1D,"M300@8km g180/m0" | 0.868 (158.5) | 1.010 (411.0) | 2.55 | 0.000 (0.0), 0.000 | 2.82 | 5.1 | 0.73 | ok | PASS |
+| A,cp_aft_1D,"M300@8km g180/m0" | 0.881 (158.5) | 1.010 (411.0) | 2.43 | 0.000 (0.0), 0.000 | 2.10 | 3.6 | 0.72 | ok | PASS |
+| A,cna_plus20,"M300@8km g180/m0" | 0.868 (158.4) | 1.010 (411.0) | 2.56 | 0.000 (0.0), 0.000 | 2.93 | 5.3 | 0.72 | ok | PASS |
+| A,cna_minus20,"M300@8km g180/m0" | 0.885 (158.5) | 1.010 (411.0) | 2.41 | 0.000 (0.0), 0.000 | 2.00 | 3.4 | 0.72 | ok | PASS |
+| A,aero_damping_off,"M300@8km g180/m0" | 0.870 (158.5) | 1.010 (411.0) | 2.48 | 0.000 (0.0), 0.000 | 2.45 | 4.4 | 0.72 | ok | PASS |
+| A,jet_damping_off,"M300@8km g180/m0" | 0.871 (158.5) | 1.014 (411.0) | 2.48 | 0.000 (0.0), 0.000 | 2.45 | 4.3 | 0.72 | ok | PASS |
+| A,aero_damping_x2,"M300@8km g180/m0" | 0.876 (158.5) | 1.010 (411.0) | 2.49 | 0.000 (0.0), 0.000 | 2.45 | 4.3 | 0.72 | ok | PASS |
+| A,actuator_slow,"M300@8km g180/m0" | 0.887 (158.4) | 1.026 (411.0) | 2.51 | 0.000 (0.0), 0.000 | 2.53 | 4.7 | 0.72 | ok | PASS |
+| A,reference,"M300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 2.60 | 0.000 (0.0), 0.000 | 2.52 | 4.5 | 0.73 | ok | PASS |
+| A,cdn_fig1_only,"M300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 2.61 | 0.000 (0.0), 0.000 | 2.61 | 4.8 | 0.73 | ok | PASS |
+| A,cdn_band_lower,"M300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 2.60 | 0.000 (0.0), 0.000 | 2.52 | 4.5 | 0.73 | ok | PASS |
+| A,cdn_band_upper,"M300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 2.61 | 0.000 (0.0), 0.000 | 2.53 | 4.5 | 0.73 | ok | PASS |
+| A,cdn_fade_0.4-0.5,"M300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 2.60 | 0.000 (0.0), 0.000 | 2.52 | 4.5 | 0.73 | ok | PASS |
+| A,cp_forward_1D,"M300@8km g270/m270" | 0.898 (158.5) | 1.010 (411.0) | 2.67 | 0.000 (0.0), 0.000 | 2.91 | 5.3 | 0.76 | ok | PASS |
+| A,cp_aft_1D,"M300@8km g270/m270" | 0.901 (158.5) | 1.010 (411.0) | 2.54 | 0.000 (0.0), 0.000 | 2.15 | 3.7 | 0.71 | ok | PASS |
+| A,cna_plus20,"M300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 2.69 | 0.000 (0.0), 0.000 | 3.02 | 5.5 | 0.74 | ok | PASS |
+| A,cna_minus20,"M300@8km g270/m270" | 0.900 (158.5) | 1.010 (411.0) | 2.53 | 0.000 (0.0), 0.000 | 2.05 | 3.5 | 0.73 | ok | PASS |
+| A,aero_damping_off,"M300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 2.60 | 0.000 (0.0), 0.000 | 2.54 | 4.5 | 0.74 | ok | PASS |
+| A,jet_damping_off,"M300@8km g270/m270" | 0.902 (158.5) | 1.014 (411.0) | 2.61 | 0.000 (0.0), 0.000 | 2.53 | 4.5 | 0.74 | ok | PASS |
+| A,aero_damping_x2,"M300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 2.61 | 0.000 (0.0), 0.000 | 2.51 | 4.5 | 0.73 | ok | PASS |
+| A,actuator_slow,"M300@8km g270/m270" | 0.913 (158.5) | 1.026 (411.0) | 2.63 | 0.000 (0.0), 0.000 | 2.61 | 4.9 | 0.73 | ok | PASS |
+| A,reference,"C300@8km g0/m180" | 0.925 (158.7) | 1.010 (411.0) | 1.62 | 0.000 (0.0), 0.000 | 1.75 | 4.9 | 0.84 | ok | PASS |
+| A,cdn_fig1_only,"C300@8km g0/m180" | 0.925 (158.7) | 1.010 (411.0) | 1.63 | 0.000 (0.0), 0.000 | 1.78 | 5.0 | 0.84 | ok | PASS |
+| A,cdn_band_lower,"C300@8km g0/m180" | 0.925 (158.7) | 1.010 (411.0) | 1.62 | 0.000 (0.0), 0.000 | 1.75 | 4.9 | 0.84 | ok | PASS |
+| A,cdn_band_upper,"C300@8km g0/m180" | 0.925 (158.7) | 1.010 (411.0) | 1.62 | 0.000 (0.0), 0.000 | 1.75 | 4.9 | 0.84 | ok | PASS |
+| A,cdn_fade_0.4-0.5,"C300@8km g0/m180" | 0.925 (158.7) | 1.010 (411.0) | 1.62 | 0.000 (0.0), 0.000 | 1.75 | 4.9 | 0.84 | ok | PASS |
+| A,cp_forward_1D,"C300@8km g0/m180" | 0.936 (158.7) | 1.017 (155.9) | 1.68 | 0.000 (0.0), 0.000 | 1.99 | 5.6 | 0.98 | ok | PASS |
+| A,cp_aft_1D,"C300@8km g0/m180" | 0.916 (158.7) | 1.010 (411.0) | 1.57 | 0.000 (0.0), 0.000 | 1.52 | 4.1 | 0.74 | ok | PASS |
+| A,cna_plus20,"C300@8km g0/m180" | 0.928 (158.7) | 1.010 (411.0) | 1.69 | 0.000 (0.0), 0.000 | 2.06 | 5.8 | 0.88 | ok | PASS |
+| A,cna_minus20,"C300@8km g0/m180" | 0.922 (158.7) | 1.010 (411.0) | 1.55 | 0.000 (0.0), 0.000 | 1.45 | 3.9 | 0.81 | ok | PASS |
+| A,aero_damping_off,"C300@8km g0/m180" | 0.926 (158.7) | 1.010 (411.0) | 1.62 | 0.000 (0.0), 0.000 | 1.76 | 4.9 | 0.85 | ok | PASS |
+| A,jet_damping_off,"C300@8km g0/m180" | 0.929 (158.7) | 1.014 (411.0) | 1.62 | 0.000 (0.0), 0.000 | 1.75 | 4.9 | 0.85 | ok | PASS |
+| A,aero_damping_x2,"C300@8km g0/m180" | 0.925 (158.7) | 1.010 (411.0) | 1.62 | 0.000 (0.0), 0.000 | 1.73 | 4.9 | 0.84 | ok | PASS |
+| A,actuator_slow,"C300@8km g0/m180" | 0.939 (158.6) | 1.026 (411.0) | 1.64 | 0.000 (0.0), 0.000 | 1.82 | 5.0 | 0.84 | ok | PASS |
+| A,reference,"C300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.88 | 5.3 | 0.74 | ok | PASS |
+| A,cdn_fig1_only,"C300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 1.79 | 0.000 (0.0), 0.000 | 1.92 | 5.4 | 0.74 | ok | PASS |
+| A,cdn_band_lower,"C300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.87 | 5.3 | 0.74 | ok | PASS |
+| A,cdn_band_upper,"C300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.88 | 5.3 | 0.74 | ok | PASS |
+| A,cdn_fade_0.4-0.5,"C300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.88 | 5.3 | 0.74 | ok | PASS |
+| A,cp_forward_1D,"C300@8km g90/m90" | 0.880 (158.6) | 1.010 (411.0) | 1.84 | 0.000 (0.0), 0.000 | 2.14 | 6.1 | 0.76 | ok | PASS |
+| A,cp_aft_1D,"C300@8km g90/m90" | 0.876 (158.6) | 1.010 (411.0) | 1.73 | 0.000 (0.0), 0.000 | 1.62 | 4.5 | 0.73 | ok | PASS |
+| A,cna_plus20,"C300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 1.86 | 0.000 (0.0), 0.000 | 2.22 | 6.3 | 0.74 | ok | PASS |
+| A,cna_minus20,"C300@8km g90/m90" | 0.877 (158.6) | 1.010 (411.0) | 1.71 | 0.000 (0.0), 0.000 | 1.55 | 4.3 | 0.74 | ok | PASS |
+| A,aero_damping_off,"C300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.89 | 5.3 | 0.74 | ok | PASS |
+| A,jet_damping_off,"C300@8km g90/m90" | 0.880 (158.6) | 1.014 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.88 | 5.3 | 0.74 | ok | PASS |
+| A,aero_damping_x2,"C300@8km g90/m90" | 0.878 (158.6) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.87 | 5.3 | 0.74 | ok | PASS |
+| A,actuator_slow,"C300@8km g90/m90" | 0.892 (158.6) | 1.026 (411.0) | 1.80 | 0.000 (0.0), 0.000 | 1.96 | 5.4 | 0.74 | ok | PASS |
+| A,reference,"C300@8km g180/m0" | 0.869 (158.5) | 1.010 (411.0) | 1.71 | 0.000 (0.0), 0.000 | 1.82 | 5.1 | 0.72 | ok | PASS |
+| A,cdn_fig1_only,"C300@8km g180/m0" | 0.870 (158.5) | 1.010 (411.0) | 1.72 | 0.000 (0.0), 0.000 | 1.86 | 5.2 | 0.72 | ok | PASS |
+| A,cdn_band_lower,"C300@8km g180/m0" | 0.869 (158.5) | 1.010 (411.0) | 1.71 | 0.000 (0.0), 0.000 | 1.82 | 5.1 | 0.72 | ok | PASS |
+| A,cdn_band_upper,"C300@8km g180/m0" | 0.869 (158.5) | 1.010 (411.0) | 1.71 | 0.000 (0.0), 0.000 | 1.82 | 5.1 | 0.72 | ok | PASS |
+| A,cdn_fade_0.4-0.5,"C300@8km g180/m0" | 0.869 (158.5) | 1.010 (411.0) | 1.71 | 0.000 (0.0), 0.000 | 1.82 | 5.1 | 0.72 | ok | PASS |
+| A,cp_forward_1D,"C300@8km g180/m0" | 0.868 (158.4) | 1.010 (411.0) | 1.76 | 0.000 (0.0), 0.000 | 2.07 | 5.8 | 0.73 | ok | PASS |
+| A,cp_aft_1D,"C300@8km g180/m0" | 0.876 (158.5) | 1.010 (411.0) | 1.65 | 0.000 (0.0), 0.000 | 1.58 | 4.3 | 0.72 | ok | PASS |
+| A,cna_plus20,"C300@8km g180/m0" | 0.868 (158.4) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 2.15 | 6.0 | 0.72 | ok | PASS |
+| A,cna_minus20,"C300@8km g180/m0" | 0.881 (158.5) | 1.010 (411.0) | 1.64 | 0.000 (0.0), 0.000 | 1.51 | 4.1 | 0.72 | ok | PASS |
+| A,aero_damping_off,"C300@8km g180/m0" | 0.868 (158.5) | 1.010 (411.0) | 1.71 | 0.000 (0.0), 0.000 | 1.82 | 5.0 | 0.72 | ok | PASS |
+| A,jet_damping_off,"C300@8km g180/m0" | 0.870 (158.5) | 1.014 (411.0) | 1.71 | 0.000 (0.0), 0.000 | 1.82 | 5.1 | 0.72 | ok | PASS |
+| A,aero_damping_x2,"C300@8km g180/m0" | 0.872 (158.5) | 1.010 (411.0) | 1.71 | 0.000 (0.0), 0.000 | 1.82 | 5.1 | 0.72 | ok | PASS |
+| A,actuator_slow,"C300@8km g180/m0" | 0.885 (158.4) | 1.026 (411.0) | 1.72 | 0.000 (0.0), 0.000 | 1.90 | 5.2 | 0.72 | ok | PASS |
+| A,reference,"C300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.87 | 5.3 | 0.73 | ok | PASS |
+| A,cdn_fig1_only,"C300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 1.79 | 0.000 (0.0), 0.000 | 1.91 | 5.4 | 0.73 | ok | PASS |
+| A,cdn_band_lower,"C300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.87 | 5.3 | 0.73 | ok | PASS |
+| A,cdn_band_upper,"C300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.88 | 5.3 | 0.73 | ok | PASS |
+| A,cdn_fade_0.4-0.5,"C300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.87 | 5.3 | 0.73 | ok | PASS |
+| A,cp_forward_1D,"C300@8km g270/m270" | 0.898 (158.5) | 1.010 (411.0) | 1.84 | 0.000 (0.0), 0.000 | 2.14 | 6.1 | 0.76 | ok | PASS |
+| A,cp_aft_1D,"C300@8km g270/m270" | 0.901 (158.5) | 1.010 (411.0) | 1.72 | 0.000 (0.0), 0.000 | 1.62 | 4.5 | 0.71 | ok | PASS |
+| A,cna_plus20,"C300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 1.86 | 0.000 (0.0), 0.000 | 2.22 | 6.3 | 0.74 | ok | PASS |
+| A,cna_minus20,"C300@8km g270/m270" | 0.900 (158.5) | 1.010 (411.0) | 1.71 | 0.000 (0.0), 0.000 | 1.55 | 4.3 | 0.73 | ok | PASS |
+| A,aero_damping_off,"C300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.88 | 5.3 | 0.74 | ok | PASS |
+| A,jet_damping_off,"C300@8km g270/m270" | 0.902 (158.5) | 1.014 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.88 | 5.3 | 0.74 | ok | PASS |
+| A,aero_damping_x2,"C300@8km g270/m270" | 0.899 (158.5) | 1.010 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.86 | 5.3 | 0.73 | ok | PASS |
+| A,actuator_slow,"C300@8km g270/m270" | 0.913 (158.5) | 1.026 (411.0) | 1.80 | 0.000 (0.0), 0.000 | 1.95 | 5.4 | 0.73 | ok | PASS |
+| B,reference,"M300@6km g0/m180" | 0.399 (150.8) | 1.574 (361.7) | 1.48 | 0.015 (149.1), 0.015 | 1.19 | 4.1 | 1.84 | ok | PASS |
+| B,cdn_fig1_only,"M300@6km g0/m180" | 0.399 (150.8) | 1.574 (361.7) | 1.48 | 0.016 (149.1), 0.016 | 1.22 | 4.1 | 1.84 | ok | PASS |
+| B,cdn_band_lower,"M300@6km g0/m180" | 0.399 (150.8) | 1.574 (361.7) | 1.48 | 0.015 (149.1), 0.015 | 1.19 | 4.1 | 1.84 | ok | PASS |
+| B,cdn_band_upper,"M300@6km g0/m180" | 0.399 (150.8) | 1.574 (361.7) | 1.48 | 0.015 (149.1), 0.015 | 1.20 | 4.1 | 1.84 | ok | PASS |
+| B,cdn_fade_0.4-0.5,"M300@6km g0/m180" | 0.399 (150.8) | 1.574 (361.7) | 1.48 | 0.015 (149.1), 0.015 | 1.19 | 4.1 | 1.84 | ok | PASS |
+| B,cp_forward_1D,"M300@6km g0/m180" | 0.422 (150.9) | 1.587 (148.3) | 1.50 | 0.092 (149.1), 0.092 | 1.33 | 4.1 | 2.00 | ok | PASS |
+| B,cp_aft_1D,"M300@6km g0/m180" | 0.388 (150.8) | 1.574 (361.7) | 1.46 | 0.000 (0.0), 0.000 | 1.15 | 3.6 | 1.68 | ok | PASS |
+| B,cna_plus20,"M300@6km g0/m180" | 0.405 (150.8) | 1.574 (361.7) | 1.51 | 0.038 (149.1), 0.038 | 1.36 | 4.1 | 1.90 | ok | PASS |
+| B,cna_minus20,"M300@6km g0/m180" | 0.395 (150.8) | 1.574 (361.7) | 1.46 | 0.000 (0.0), 0.000 | 1.16 | 3.8 | 1.78 | ok | PASS |
+| B,aero_damping_off,"M300@6km g0/m180" | 0.400 (150.8) | 1.574 (361.7) | 1.46 | 0.017 (149.1), 0.017 | 1.20 | 4.1 | 1.84 | ok | PASS |
+| B,jet_damping_off,"M300@6km g0/m180" | 0.402 (150.8) | 1.574 (361.7) | 1.45 | 0.019 (149.1), 0.019 | 1.20 | 4.1 | 1.84 | ok | PASS |
+| B,aero_damping_x2,"M300@6km g0/m180" | 0.399 (150.8) | 1.574 (361.7) | 1.50 | 0.013 (149.1), 0.013 | 1.18 | 4.1 | 1.83 | ok | PASS |
+| B,actuator_slow,"M300@6km g0/m180" | 0.402 (150.8) | 1.574 (361.7) | 1.49 | 0.000 (0.0), 0.000 | 1.21 | 3.8 | 1.83 | ok | PASS |
+| B,reference,"M300@6km g90/m90" | 0.302 (13.6) | 1.574 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.27 | 3.7 | 1.72 | ok | PASS |
+| B,cdn_fig1_only,"M300@6km g90/m90" | 0.302 (13.6) | 1.574 (361.7) | 2.72 | 0.000 (0.0), 0.000 | 1.29 | 3.7 | 1.72 | ok | PASS |
+| B,cdn_band_lower,"M300@6km g90/m90" | 0.302 (13.6) | 1.574 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.26 | 3.7 | 1.72 | ok | PASS |
+| B,cdn_band_upper,"M300@6km g90/m90" | 0.302 (13.6) | 1.574 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.27 | 3.7 | 1.72 | ok | PASS |
+| B,cdn_fade_0.4-0.5,"M300@6km g90/m90" | 0.302 (13.6) | 1.574 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.27 | 3.7 | 1.72 | ok | PASS |
+| B,cp_forward_1D,"M300@6km g90/m90" | 0.304 (13.6) | 1.574 (361.7) | 2.74 | 0.001 (149.1), 0.001 | 1.41 | 4.1 | 1.80 | ok | PASS |
+| B,cp_aft_1D,"M300@6km g90/m90" | 0.300 (13.6) | 1.574 (361.7) | 2.69 | 0.000 (0.0), 0.000 | 1.13 | 3.5 | 1.64 | ok | PASS |
+| B,cna_plus20,"M300@6km g90/m90" | 0.307 (52.2) | 1.574 (361.7) | 2.74 | 0.000 (0.0), 0.000 | 1.44 | 3.8 | 1.74 | ok | PASS |
+| B,cna_minus20,"M300@6km g90/m90" | 0.300 (13.6) | 1.574 (361.7) | 2.69 | 0.000 (0.0), 0.000 | 1.09 | 3.6 | 1.69 | ok | PASS |
+| B,aero_damping_off,"M300@6km g90/m90" | 0.303 (13.6) | 1.574 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.27 | 3.7 | 1.72 | ok | PASS |
+| B,jet_damping_off,"M300@6km g90/m90" | 0.303 (13.6) | 1.574 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.27 | 3.7 | 1.72 | ok | PASS |
+| B,aero_damping_x2,"M300@6km g90/m90" | 0.301 (13.6) | 1.574 (361.7) | 2.72 | 0.000 (0.0), 0.000 | 1.27 | 3.7 | 1.71 | ok | PASS |
+| B,actuator_slow,"M300@6km g90/m90" | 0.308 (13.5) | 1.574 (361.7) | 2.72 | 0.000 (0.0), 0.000 | 1.29 | 2.6 | 1.72 | ok | PASS |
+| B,reference,"M300@6km g180/m0" | 0.302 (13.6) | 1.574 (361.7) | 2.58 | 0.000 (0.0), 0.000 | 1.25 | 3.6 | 1.67 | ok | PASS |
+| B,cdn_fig1_only,"M300@6km g180/m0" | 0.302 (13.6) | 1.574 (361.7) | 2.58 | 0.000 (0.0), 0.000 | 1.28 | 3.6 | 1.67 | ok | PASS |
+| B,cdn_band_lower,"M300@6km g180/m0" | 0.302 (13.6) | 1.574 (361.7) | 2.58 | 0.000 (0.0), 0.000 | 1.24 | 3.6 | 1.67 | ok | PASS |
+| B,cdn_band_upper,"M300@6km g180/m0" | 0.302 (13.6) | 1.574 (361.7) | 2.58 | 0.000 (0.0), 0.000 | 1.25 | 3.6 | 1.67 | ok | PASS |
+| B,cdn_fade_0.4-0.5,"M300@6km g180/m0" | 0.302 (13.6) | 1.574 (361.7) | 2.58 | 0.000 (0.0), 0.000 | 1.25 | 3.6 | 1.67 | ok | PASS |
+| B,cp_forward_1D,"M300@6km g180/m0" | 0.304 (13.6) | 1.574 (361.7) | 2.60 | 0.000 (0.0), 0.000 | 1.38 | 3.8 | 1.72 | ok | PASS |
+| B,cp_aft_1D,"M300@6km g180/m0" | 0.300 (13.6) | 1.574 (361.7) | 2.56 | 0.000 (0.0), 0.000 | 1.12 | 3.4 | 1.62 | ok | PASS |
+| B,cna_plus20,"M300@6km g180/m0" | 0.304 (13.6) | 1.574 (361.7) | 2.60 | 0.000 (0.0), 0.000 | 1.42 | 3.6 | 1.68 | ok | PASS |
+| B,cna_minus20,"M300@6km g180/m0" | 0.300 (13.6) | 1.574 (361.7) | 2.55 | 0.000 (0.0), 0.000 | 1.08 | 3.5 | 1.65 | ok | PASS |
+| B,aero_damping_off,"M300@6km g180/m0" | 0.303 (13.6) | 1.574 (361.7) | 2.57 | 0.000 (0.0), 0.000 | 1.24 | 3.6 | 1.67 | ok | PASS |
+| B,jet_damping_off,"M300@6km g180/m0" | 0.303 (13.6) | 1.574 (361.7) | 2.58 | 0.000 (0.0), 0.000 | 1.25 | 3.6 | 1.67 | ok | PASS |
+| B,aero_damping_x2,"M300@6km g180/m0" | 0.301 (13.6) | 1.574 (361.7) | 2.58 | 0.000 (0.0), 0.000 | 1.26 | 3.6 | 1.66 | ok | PASS |
+| B,actuator_slow,"M300@6km g180/m0" | 0.308 (13.5) | 1.574 (361.7) | 2.58 | 0.000 (0.0), 0.000 | 1.27 | 2.6 | 1.67 | ok | PASS |
+| B,reference,"M300@6km g270/m270" | 0.416 (150.7) | 1.574 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.26 | 3.8 | 1.73 | ok | PASS |
+| B,cdn_fig1_only,"M300@6km g270/m270" | 0.416 (150.7) | 1.574 (361.7) | 2.72 | 0.000 (0.0), 0.000 | 1.29 | 3.8 | 1.73 | ok | PASS |
+| B,cdn_band_lower,"M300@6km g270/m270" | 0.416 (150.7) | 1.574 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.26 | 3.8 | 1.73 | ok | PASS |
+| B,cdn_band_upper,"M300@6km g270/m270" | 0.416 (150.7) | 1.574 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.27 | 3.8 | 1.73 | ok | PASS |
+| B,cdn_fade_0.4-0.5,"M300@6km g270/m270" | 0.416 (150.7) | 1.574 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.26 | 3.8 | 1.73 | ok | PASS |
+| B,cp_forward_1D,"M300@6km g270/m270" | 0.437 (150.7) | 1.574 (361.7) | 2.74 | 0.011 (149.1), 0.011 | 1.40 | 4.1 | 1.83 | ok | PASS |
+| B,cp_aft_1D,"M300@6km g270/m270" | 0.401 (150.6) | 1.574 (361.7) | 2.69 | 0.000 (0.0), 0.000 | 1.12 | 3.5 | 1.64 | ok | PASS |
+| B,cna_plus20,"M300@6km g270/m270" | 0.423 (150.7) | 1.574 (361.7) | 2.74 | 0.000 (0.0), 0.000 | 1.44 | 3.9 | 1.76 | ok | PASS |
+| B,cna_minus20,"M300@6km g270/m270" | 0.411 (150.7) | 1.574 (361.7) | 2.69 | 0.000 (0.0), 0.000 | 1.09 | 3.7 | 1.70 | ok | PASS |
+| B,aero_damping_off,"M300@6km g270/m270" | 0.417 (150.7) | 1.574 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.26 | 3.8 | 1.73 | ok | PASS |
+| B,jet_damping_off,"M300@6km g270/m270" | 0.419 (150.7) | 1.574 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.27 | 3.8 | 1.73 | ok | PASS |
+| B,aero_damping_x2,"M300@6km g270/m270" | 0.416 (150.7) | 1.574 (361.7) | 2.72 | 0.000 (0.0), 0.000 | 1.26 | 3.8 | 1.73 | ok | PASS |
+| B,actuator_slow,"M300@6km g270/m270" | 0.418 (150.7) | 1.574 (361.7) | 2.72 | 0.000 (0.0), 0.000 | 1.28 | 2.6 | 1.73 | ok | PASS |
+| B,reference,"C60@4km g0/m180" | 0.399 (150.8) | 1.574 (361.7) | 0.00 | 0.013 (149.1), 0.013 | 1.16 | 4.1 | 1.83 | ok | PASS |
+| B,cdn_fig1_only,"C60@4km g0/m180" | 0.399 (150.8) | 1.574 (361.7) | 0.00 | 0.013 (149.1), 0.013 | 1.16 | 4.1 | 1.83 | ok | PASS |
+| B,cdn_band_lower,"C60@4km g0/m180" | 0.399 (150.8) | 1.574 (361.7) | 0.00 | 0.013 (149.1), 0.013 | 1.16 | 4.1 | 1.83 | ok | PASS |
+| B,cdn_band_upper,"C60@4km g0/m180" | 0.399 (150.8) | 1.574 (361.7) | 0.00 | 0.013 (149.1), 0.013 | 1.16 | 4.1 | 1.83 | ok | PASS |
+| B,cdn_fade_0.4-0.5,"C60@4km g0/m180" | 0.399 (150.8) | 1.574 (361.7) | 0.00 | 0.013 (149.1), 0.013 | 1.16 | 4.1 | 1.83 | ok | PASS |
+| B,cp_forward_1D,"C60@4km g0/m180" | 0.420 (150.9) | 1.584 (148.3) | 0.00 | 0.086 (149.1), 0.086 | 1.17 | 4.1 | 2.00 | ok | PASS |
+| B,cp_aft_1D,"C60@4km g0/m180" | 0.388 (150.8) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.15 | 3.6 | 1.68 | ok | PASS |
+| B,cna_plus20,"C60@4km g0/m180" | 0.404 (150.8) | 1.574 (361.7) | 0.00 | 0.034 (149.1), 0.034 | 1.16 | 4.1 | 1.89 | ok | PASS |
+| B,cna_minus20,"C60@4km g0/m180" | 0.394 (150.8) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.16 | 3.8 | 1.78 | ok | PASS |
+| B,aero_damping_off,"C60@4km g0/m180" | 0.399 (150.8) | 1.574 (361.7) | 0.00 | 0.015 (149.1), 0.015 | 1.17 | 4.1 | 1.83 | ok | PASS |
+| B,jet_damping_off,"C60@4km g0/m180" | 0.402 (150.8) | 1.574 (361.7) | 0.00 | 0.016 (149.1), 0.016 | 1.17 | 4.1 | 1.84 | ok | PASS |
+| B,aero_damping_x2,"C60@4km g0/m180" | 0.398 (150.8) | 1.574 (361.7) | 0.00 | 0.011 (149.1), 0.011 | 1.15 | 4.1 | 1.82 | ok | PASS |
+| B,actuator_slow,"C60@4km g0/m180" | 0.402 (150.8) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.19 | 3.6 | 1.83 | ok | PASS |
+| B,reference,"C60@4km g90/m90" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.76 | 3.7 | 1.72 | ok | PASS |
+| B,cdn_fig1_only,"C60@4km g90/m90" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.76 | 3.7 | 1.72 | ok | PASS |
+| B,cdn_band_lower,"C60@4km g90/m90" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.76 | 3.7 | 1.72 | ok | PASS |
+| B,cdn_band_upper,"C60@4km g90/m90" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.76 | 3.7 | 1.72 | ok | PASS |
+| B,cdn_fade_0.4-0.5,"C60@4km g90/m90" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.76 | 3.7 | 1.72 | ok | PASS |
+| B,cp_forward_1D,"C60@4km g90/m90" | 0.304 (13.6) | 1.574 (361.7) | 0.00 | 0.001 (149.1), 0.001 | 0.77 | 4.1 | 1.80 | ok | PASS |
+| B,cp_aft_1D,"C60@4km g90/m90" | 0.300 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.76 | 3.5 | 1.64 | ok | PASS |
+| B,cna_plus20,"C60@4km g90/m90" | 0.304 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.77 | 3.8 | 1.74 | ok | PASS |
+| B,cna_minus20,"C60@4km g90/m90" | 0.300 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.76 | 3.6 | 1.69 | ok | PASS |
+| B,aero_damping_off,"C60@4km g90/m90" | 0.303 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.77 | 3.7 | 1.72 | ok | PASS |
+| B,jet_damping_off,"C60@4km g90/m90" | 0.303 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.77 | 3.7 | 1.72 | ok | PASS |
+| B,aero_damping_x2,"C60@4km g90/m90" | 0.301 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.76 | 3.7 | 1.71 | ok | PASS |
+| B,actuator_slow,"C60@4km g90/m90" | 0.308 (13.5) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.79 | 2.6 | 1.72 | ok | PASS |
+| B,reference,"C60@4km g180/m0" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,cdn_fig1_only,"C60@4km g180/m0" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,cdn_band_lower,"C60@4km g180/m0" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,cdn_band_upper,"C60@4km g180/m0" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,cdn_fade_0.4-0.5,"C60@4km g180/m0" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,cp_forward_1D,"C60@4km g180/m0" | 0.304 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.8 | 1.72 | ok | PASS |
+| B,cp_aft_1D,"C60@4km g180/m0" | 0.300 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.4 | 1.62 | ok | PASS |
+| B,cna_plus20,"C60@4km g180/m0" | 0.304 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.7 | 1.68 | ok | PASS |
+| B,cna_minus20,"C60@4km g180/m0" | 0.300 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.5 | 1.65 | ok | PASS |
+| B,aero_damping_off,"C60@4km g180/m0" | 0.303 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,jet_damping_off,"C60@4km g180/m0" | 0.303 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,aero_damping_x2,"C60@4km g180/m0" | 0.301 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,actuator_slow,"C60@4km g180/m0" | 0.308 (13.5) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.01 | 2.6 | 1.67 | ok | PASS |
+| B,reference,"C60@4km g270/m270" | 0.416 (150.7) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.84 | 3.8 | 1.73 | ok | PASS |
+| B,cdn_fig1_only,"C60@4km g270/m270" | 0.416 (150.7) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.84 | 3.8 | 1.73 | ok | PASS |
+| B,cdn_band_lower,"C60@4km g270/m270" | 0.416 (150.7) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.84 | 3.8 | 1.73 | ok | PASS |
+| B,cdn_band_upper,"C60@4km g270/m270" | 0.416 (150.7) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.84 | 3.8 | 1.73 | ok | PASS |
+| B,cdn_fade_0.4-0.5,"C60@4km g270/m270" | 0.416 (150.7) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.84 | 3.8 | 1.73 | ok | PASS |
+| B,cp_forward_1D,"C60@4km g270/m270" | 0.437 (150.7) | 1.574 (361.7) | 0.00 | 0.011 (149.1), 0.011 | 0.84 | 4.1 | 1.83 | ok | PASS |
+| B,cp_aft_1D,"C60@4km g270/m270" | 0.401 (150.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.84 | 3.5 | 1.64 | ok | PASS |
+| B,cna_plus20,"C60@4km g270/m270" | 0.422 (150.7) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.84 | 3.8 | 1.76 | ok | PASS |
+| B,cna_minus20,"C60@4km g270/m270" | 0.411 (150.7) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.84 | 3.7 | 1.70 | ok | PASS |
+| B,aero_damping_off,"C60@4km g270/m270" | 0.417 (150.7) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.84 | 3.8 | 1.73 | ok | PASS |
+| B,jet_damping_off,"C60@4km g270/m270" | 0.419 (150.7) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.84 | 3.8 | 1.73 | ok | PASS |
+| B,aero_damping_x2,"C60@4km g270/m270" | 0.416 (150.7) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.84 | 3.8 | 1.73 | ok | PASS |
+| B,actuator_slow,"C60@4km g270/m270" | 0.418 (150.7) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 0.86 | 2.6 | 1.73 | ok | PASS |
+| A,reference,"C300@8km g90/m180 (design combination)" | 0.925 (158.7) | 1.010 (411.0) | 1.76 | 0.000 (0.0), 0.000 | 1.50 | 5.4 | 0.84 | ok | PASS |
+| A,cdn_fig1_only,"C300@8km g90/m180 (design combination)" | 0.925 (158.7) | 1.010 (411.0) | 1.77 | 0.000 (0.0), 0.000 | 1.54 | 5.6 | 0.84 | ok | PASS |
+| A,cdn_band_lower,"C300@8km g90/m180 (design combination)" | 0.925 (158.7) | 1.010 (411.0) | 1.76 | 0.000 (0.0), 0.000 | 1.50 | 5.4 | 0.84 | ok | PASS |
+| A,cdn_band_upper,"C300@8km g90/m180 (design combination)" | 0.925 (158.7) | 1.010 (411.0) | 1.76 | 0.000 (0.0), 0.000 | 1.51 | 5.4 | 0.84 | ok | PASS |
+| A,cdn_fade_0.4-0.5,"C300@8km g90/m180 (design combination)" | 0.925 (158.7) | 1.010 (411.0) | 1.76 | 0.000 (0.0), 0.000 | 1.50 | 5.4 | 0.84 | ok | PASS |
+| A,cp_forward_1D,"C300@8km g90/m180 (design combination)" | 0.935 (158.7) | 1.013 (155.9) | 1.82 | 0.000 (0.0), 0.000 | 1.77 | 6.3 | 0.97 | ok | PASS |
+| A,cp_aft_1D,"C300@8km g90/m180 (design combination)" | 0.916 (158.7) | 1.010 (411.0) | 1.70 | 0.000 (0.0), 0.000 | 1.25 | 4.6 | 0.74 | ok | PASS |
+| A,cna_plus20,"C300@8km g90/m180 (design combination)" | 0.928 (158.7) | 1.010 (411.0) | 1.84 | 0.000 (0.0), 0.000 | 1.85 | 6.5 | 0.87 | ok | PASS |
+| A,cna_minus20,"C300@8km g90/m180 (design combination)" | 0.922 (158.7) | 1.010 (411.0) | 1.69 | 0.000 (0.0), 0.000 | 1.17 | 4.4 | 0.81 | ok | PASS |
+| A,aero_damping_off,"C300@8km g90/m180 (design combination)" | 0.925 (158.7) | 1.010 (411.0) | 1.76 | 0.000 (0.0), 0.000 | 1.51 | 5.4 | 0.84 | ok | PASS |
+| A,jet_damping_off,"C300@8km g90/m180 (design combination)" | 0.929 (158.7) | 1.014 (411.0) | 1.76 | 0.000 (0.0), 0.000 | 1.51 | 5.5 | 0.84 | ok | PASS |
+| A,aero_damping_x2,"C300@8km g90/m180 (design combination)" | 0.925 (158.7) | 1.010 (411.0) | 1.76 | 0.000 (0.0), 0.000 | 1.49 | 5.4 | 0.83 | ok | PASS |
+| A,actuator_slow,"C300@8km g90/m180 (design combination)" | 0.938 (158.6) | 1.026 (411.0) | 1.78 | 0.000 (0.0), 0.000 | 1.59 | 5.6 | 0.84 | ok | PASS |
+| A,roll_sizing,"M300@8km g90/m90 (roll 2 deg/s, all decided values)" | 0.880 (158.6) | 1.364 (156.0) | 2.61 | 0.000 (0.0), 0.000 | 2.53 | 4.5 | 1.47 | ok | PASS |
+| B,reference,"C60@4km g90/m0 (design combination)" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,cdn_fig1_only,"C60@4km g90/m0 (design combination)" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,cdn_band_lower,"C60@4km g90/m0 (design combination)" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,cdn_band_upper,"C60@4km g90/m0 (design combination)" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,cdn_fade_0.4-0.5,"C60@4km g90/m0 (design combination)" | 0.302 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,cp_forward_1D,"C60@4km g90/m0 (design combination)" | 0.304 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.8 | 1.72 | ok | PASS |
+| B,cp_aft_1D,"C60@4km g90/m0 (design combination)" | 0.300 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.4 | 1.62 | ok | PASS |
+| B,cna_plus20,"C60@4km g90/m0 (design combination)" | 0.304 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.7 | 1.69 | ok | PASS |
+| B,cna_minus20,"C60@4km g90/m0 (design combination)" | 0.300 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.5 | 1.65 | ok | PASS |
+| B,aero_damping_off,"C60@4km g90/m0 (design combination)" | 0.303 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,jet_damping_off,"C60@4km g90/m0 (design combination)" | 0.303 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,aero_damping_x2,"C60@4km g90/m0 (design combination)" | 0.301 (13.6) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.00 | 3.6 | 1.67 | ok | PASS |
+| B,actuator_slow,"C60@4km g90/m0 (design combination)" | 0.308 (13.5) | 1.574 (361.7) | 0.00 | 0.000 (0.0), 0.000 | 1.01 | 2.6 | 1.67 | ok | PASS |
+| B,roll_sizing,"M300@6km g90/m90 (roll 2 deg/s, all decided values)" | 0.656 (0.7) | 1.947 (361.7) | 2.71 | 0.000 (0.0), 0.000 | 1.27 | 3.6 | 1.69 | ok | PASS |
+Saturation: longest episode 0.092 s, sum of saturated time over all 236 flights 0.506 s (SPEC 9.7 expects 0)
+| flights with gimbal saturation | longest episode [s] (start [s]) | total [s] | gimbal max [deg] | rate max [deg/s] |
+|---|---|---|---|---|
+| B,reference,"M300@6km g0/m180" | 0.015 (149.100) | 0.015 | 1.193 | 4.100 |
+| B,cdn_fig1_only,"M300@6km g0/m180" | 0.016 (149.100) | 0.016 | 1.217 | 4.100 |
+| B,cdn_band_lower,"M300@6km g0/m180" | 0.015 (149.100) | 0.015 | 1.191 | 4.100 |
+| B,cdn_band_upper,"M300@6km g0/m180" | 0.015 (149.100) | 0.015 | 1.196 | 4.100 |
+| B,cdn_fade_0.4-0.5,"M300@6km g0/m180" | 0.015 (149.100) | 0.015 | 1.193 | 4.100 |
+| B,cp_forward_1D,"M300@6km g0/m180" | 0.092 (149.100) | 0.092 | 1.325 | 4.100 |
+| B,cna_plus20,"M300@6km g0/m180" | 0.038 (149.100) | 0.038 | 1.359 | 4.100 |
+| B,aero_damping_off,"M300@6km g0/m180" | 0.017 (149.100) | 0.017 | 1.203 | 4.100 |
+| B,jet_damping_off,"M300@6km g0/m180" | 0.019 (149.100) | 0.019 | 1.200 | 4.100 |
+| B,aero_damping_x2,"M300@6km g0/m180" | 0.013 (149.100) | 0.013 | 1.185 | 4.100 |
+| B,cp_forward_1D,"M300@6km g90/m90" | 0.001 (149.100) | 0.001 | 1.406 | 4.100 |
+| B,cp_forward_1D,"M300@6km g270/m270" | 0.011 (149.100) | 0.011 | 1.403 | 4.100 |
+| B,reference,"C60@4km g0/m180" | 0.013 (149.100) | 0.013 | 1.160 | 4.100 |
+| B,cdn_fig1_only,"C60@4km g0/m180" | 0.013 (149.100) | 0.013 | 1.160 | 4.100 |
+| B,cdn_band_lower,"C60@4km g0/m180" | 0.013 (149.100) | 0.013 | 1.160 | 4.100 |
+| B,cdn_band_upper,"C60@4km g0/m180" | 0.013 (149.100) | 0.013 | 1.160 | 4.100 |
+| B,cdn_fade_0.4-0.5,"C60@4km g0/m180" | 0.013 (149.100) | 0.013 | 1.160 | 4.100 |
+| B,cp_forward_1D,"C60@4km g0/m180" | 0.086 (149.100) | 0.086 | 1.165 | 4.100 |
+| B,cna_plus20,"C60@4km g0/m180" | 0.034 (149.100) | 0.034 | 1.164 | 4.100 |
+| B,aero_damping_off,"C60@4km g0/m180" | 0.015 (149.100) | 0.015 | 1.166 | 4.100 |
+| B,jet_damping_off,"C60@4km g0/m180" | 0.016 (149.100) | 0.016 | 1.169 | 4.100 |
+| B,aero_damping_x2,"C60@4km g0/m180" | 0.011 (149.100) | 0.011 | 1.154 | 4.100 |
+| B,cp_forward_1D,"C60@4km g90/m90" | 0.001 (149.100) | 0.001 | 0.768 | 4.100 |
+| B,cp_forward_1D,"C60@4km g270/m270" | 0.011 (149.100) | 0.011 | 0.836 | 4.100 |
+24 of 236 flights touch a gimbal limit
+A,reference,"M300@8km g90/m90": mass-flow Coriolis force / thrust max 2.17e-04; added air mass / rocket mass max 1.68e-03; added air pitch inertia / It max 2.52e-03; q at fairing separation 0.378 Pa
+B,reference,"M300@6km g90/m90": mass-flow Coriolis force / thrust max 5.56e-04; added air mass / rocket mass max 1.83e-03; added air pitch inertia / It max 2.76e-03; q at fairing separation 0.457 Pa
 A pitch damping [N m s/rad]: aero = -dM/dq of the plant model (q terms only), jet = mdot (l_e^2 + R_e^2/4), Idot = Idot_t (negative), net variable-mass = jet + Idot
 | t [s] | q [kPa] | aero | jet | Idot | net variable-mass | It [kg m2] |
 |---|---|---|---|---|---|---|
-| 1.0 | 0.01 | 518.3 | 5163 | -976.3 | 4187 | 2.918e+05 |
-| 10.0 | 1.09 | 5619 | 4975 | -752.6 | 4222 | 2.841e+05 |
-| 30.0 | 11.53 | 1.609e+04 | 4632 | -343.7 | 4288 | 2.733e+05 |
-| 61.6 | 34.29 | 1.772e+04 | 4358 | -16.04 | 4342 | 2.688e+05 |
-| 100.0 | 6.32 | 1322 | 4803 | -548.4 | 4255 | 2.627e+05 |
-| 130.0 | 0.37 | 79.51 | 6766 | -2856 | 3910 | 2.19e+05 |
-| 145.0 | 0.03 | 3.74 | 9412 | -5894 | 3518 | 1.561e+05 |
-A: aero damping exceeds the net variable-mass damping from t = 7.8 s to t = 87.2 s; largest ratio aero / net variable-mass where q >= 1 kPa: 4.81
+| 1.0 | 0.01 | 517.8 | 5163 | -976.3 | 4187 | 2.918e+05 |
+| 10.0 | 1.09 | 5484 | 4975 | -752.6 | 4222 | 2.841e+05 |
+| 30.0 | 11.54 | 1.61e+04 | 4632 | -343.7 | 4288 | 2.733e+05 |
+| 61.6 | 34.70 | 1.787e+04 | 4358 | -16.04 | 4342 | 2.688e+05 |
+| 100.0 | 6.93 | 1439 | 4803 | -548.4 | 4255 | 2.627e+05 |
+| 130.0 | 0.47 | 96.65 | 6766 | -2856 | 3910 | 2.19e+05 |
+| 145.0 | 0.04 | 6.461 | 9412 | -5894 | 3518 | 1.561e+05 |
+A: aero damping exceeds the net variable-mass damping from t = 7.8 s to t = 87.8 s; largest ratio aero / net variable-mass where q >= 1 kPa: 4.83
 B pitch damping [N m s/rad]: aero = -dM/dq of the plant model (q terms only), jet = mdot (l_e^2 + R_e^2/4), Idot = Idot_t (negative), net variable-mass = jet + Idot
 | t [s] | q [kPa] | aero | jet | Idot | net variable-mass | It [kg m2] |
 |---|---|---|---|---|---|---|
-| 1.0 | 0.01 | 1.063e+04 | 2.151e+05 | -1.588e+04 | 1.992e+05 | 1.4e+07 |
-| 10.0 | 0.86 | 1.124e+05 | 2.106e+05 | -1.011e+04 | 2.005e+05 | 1.388e+07 |
-| 30.0 | 9.49 | 3.433e+05 | 2.042e+05 | -1827 | 2.023e+05 | 1.377e+07 |
-| 65.4 | 34.47 | 3.949e+05 | 2.094e+05 | -8629 | 2.008e+05 | 1.369e+07 |
-| 100.0 | 8.38 | 4.217e+04 | 2.543e+05 | -6.571e+04 | 1.886e+05 | 1.262e+07 |
-| 130.0 | 0.69 | 3347 | 3.82e+05 | -2.232e+05 | 1.588e+05 | 8.705e+06 |
-| 145.0 | 0.09 | 427.1 | 5.348e+05 | -4.057e+05 | 1.291e+05 | 4.135e+06 |
-B: aero damping exceeds the net variable-mass damping from t = 17.5 s to t = 80.7 s; largest ratio aero / net variable-mass where q >= 1 kPa: 2.33
-F1/F2 PASS (all 12 cases per rocket; variants are reported, not judged)
+| 1.0 | 0.01 | 1.062e+04 | 2.151e+05 | -1.588e+04 | 1.992e+05 | 1.4e+07 |
+| 10.0 | 0.86 | 1.121e+05 | 2.106e+05 | -1.011e+04 | 2.005e+05 | 1.388e+07 |
+| 30.0 | 9.49 | 3.434e+05 | 2.042e+05 | -1827 | 2.023e+05 | 1.377e+07 |
+| 65.4 | 34.73 | 3.97e+05 | 2.094e+05 | -8629 | 2.008e+05 | 1.369e+07 |
+| 100.0 | 8.76 | 4.387e+04 | 2.543e+05 | -6.571e+04 | 1.886e+05 | 1.262e+07 |
+| 130.0 | 0.76 | 2695 | 3.82e+05 | -2.232e+05 | 1.588e+05 | 8.705e+06 |
+| 145.0 | 0.11 | 480.2 | 5.348e+05 | -4.057e+05 | 1.291e+05 | 4.135e+06 |
+B: aero damping exceeds the net variable-mass damping from t = 17.5 s to t = 81.0 s; largest ratio aero / net variable-mass where q >= 1 kPa: 2.42
+Margins (reported in F, judged in D): 0 of 236 flights below the criterion of their case
+F1/F2 PASS (0 of 236 flights fail)
+
+== V: variants reported but not judged (SPEC 8), decided values, reference case, both design combinations ==
+| rocket, variant, combination | err outside (t) | stage-1 err | alpha max-q | sat longest | gimbal max / rate | gust window gimbal / rate | margins phase / gain red. / gain inc. | verdict |
+|---|---|---|---|---|---|---|---|---|
+| A,reference (no variant),"M300@8km g90/m90" | 0.878 (158.6) | 0.478 | 2.61 | 0.000 | 2.530 / 4.51 | 2.530 / 4.51 | 41.7 / 9.95 / 49.6 | PASS |
+| A,command sees the gust,"M300@8km g90/m90" | 0.878 (158.6) | 0.500 | 2.17 | 0.000 | 2.384 / 5.34 | 2.384 / 5.34 | 41.7 / 9.95 / 49.6 | PASS |
+| A,CNa +35%,"M300@8km g90/m90" | 0.879 (158.6) | 0.679 | 2.76 | 0.000 | 3.423 / 6.30 | 3.423 / 6.30 | 41.2 / 8.18 / 49.6 | PASS |
+| A,cp forward 1 D and CNa +20%,"M300@8km g90/m90" | 0.881 (158.6) | 0.702 | 2.77 | 0.000 | 3.527 / 6.51 | 3.527 / 6.51 | 40.9 / 8.04 / 49.6 | PASS |
+| A,misalignment 0.25 deg,"M300@8km g90/m90" | 0.546 (158.7) | 0.478 | 2.61 | 0.000 | 2.383 / 4.51 | 2.383 / 4.51 | 41.7 / 9.95 / 49.6 | PASS |
+| A,separation rate 4.4 deg/s,"M300@8km g90/m90" | 1.032 (158.1) | 0.478 | 2.61 | 0.062 | 2.530 / 9.80 | 2.530 / 4.51 | 41.7 / 9.95 / 49.6 | FAIL: err 1.032 deg at 158.1 s; window err 4.752 deg at 156.7 s |
+| A,separation rate -2 deg/s (sign),"M300@8km g90/m90" | 0.905 (158.5) | 0.478 | 2.61 | 0.000 | 2.530 / 4.51 | 2.530 / 4.51 | 41.7 / 9.95 / 49.6 | PASS |
+| A,separation rate pitch +2, yaw -2 deg/s,"M300@8km g90/m90" | 0.905 (158.5) | 0.478 | 2.61 | 0.000 | 2.530 / 4.51 | 2.530 / 4.51 | 41.7 / 9.95 / 49.6 | PASS |
+| A,separation rate pitch -2, yaw +2 deg/s,"M300@8km g90/m90" | 0.877 (158.6) | 0.478 | 2.61 | 0.000 | 2.530 / 4.51 | 2.530 / 4.51 | 41.7 / 9.95 / 49.6 | PASS |
+| A,coast 5 s,"M300@8km g90/m90" | 0.885 (161.6) | 0.478 | 2.61 | 0.000 | 2.530 / 4.51 | 2.530 / 4.51 | 41.7 / 9.95 / 49.6 | PASS |
+| A,command acceleration 0.5 deg/s2,"M300@8km g90/m90" | 0.963 (158.6) | 0.482 | 2.64 | 0.000 | 2.494 / 4.47 | 2.494 / 4.47 | 42.0 / 10.00 / 49.8 | PASS |
+| A,command acceleration 2 deg/s2,"M300@8km g90/m90" | 0.881 (158.6) | 0.480 | 2.62 | 0.000 | 2.515 / 4.50 | 2.515 / 4.50 | 41.8 / 9.97 / 49.7 | PASS |
+| A,actuator fast 0.03 s,"M300@8km g90/m90" | 0.868 (158.7) | 0.463 | 2.59 | 0.000 | 2.469 / 4.26 | 2.469 / 4.26 | 47.9 / 10.18 / 50.3 | PASS |
+| A,gain update 100 Hz,"M300@8km g90/m90" | 0.878 (158.6) | 0.478 | 2.61 | 0.000 | 2.530 / 4.51 | 2.530 / 4.51 | 41.7 / 9.95 / 49.6 | PASS |
+| A,all variable-mass terms off,"M300@8km g90/m90" | 0.880 (158.6) | 0.479 | 2.61 | 0.000 | 2.534 / 4.53 | 2.534 / 4.53 | 41.5 / 9.92 / 49.6 | PASS |
+| A,theta_k -10%,"M300@8km g90/m90" | 0.902 (158.7) | 0.480 | 2.63 | 0.000 | 2.507 / 4.48 | 2.507 / 4.48 | 41.9 / 9.98 / 49.7 | PASS |
+| A,theta_k +10%,"M300@8km g90/m90" | 0.879 (158.6) | 0.477 | 2.60 | 0.000 | 2.541 / 4.52 | 2.541 / 4.52 | 41.6 / 9.94 / 49.6 | PASS |
+| A,command follower gain 1/s,"M300@8km g90/m90" | 0.876 (158.6) | 0.479 | 2.62 | 0.000 | 2.523 / 4.50 | 2.523 / 4.50 | 41.7 / 9.96 / 49.7 | PASS |
+| A,control period 2 ms,"M300@8km g90/m90" | 0.878 (158.6) | 0.479 | 2.61 | 0.000 | 2.531 / 4.56 | 2.531 / 4.56 | 41.5 / 9.94 / 43.6 | PASS |
+| A,integrator kept across coasts,"M300@8km g90/m90" | 0.478 (56.1) | 0.478 | 2.61 | 0.000 | 2.530 / 8.00 | 2.530 / 4.51 | 41.7 / 9.95 / 49.6 | PASS |
+| A,reference (no variant),"C300@8km g90/m180" | 0.925 (158.7) | 0.423 | 1.76 | 0.000 | 1.503 / 5.43 | 1.503 / 5.43 | 41.4 / 9.91 / 49.5 | PASS |
+| A,command sees the gust,"C300@8km g90/m180" | 0.925 (158.7) | 0.432 | 1.58 | 0.000 | 1.726 / 8.51 | 1.726 / 8.51 | 41.4 / 9.91 / 49.5 | PASS |
+| A,CNa +35%,"C300@8km g90/m180" | 0.930 (158.7) | 0.486 | 1.90 | 0.000 | 2.132 / 7.25 | 2.132 / 7.25 | 40.9 / 8.14 / 49.5 | PASS |
+| A,cp forward 1 D and CNa +20%,"C300@8km g90/m180" | 0.940 (158.7) | 0.502 | 1.92 | 0.000 | 2.199 / 7.45 | 2.199 / 7.45 | 40.7 / 8.00 / 49.5 | PASS |
+| A,misalignment 0.25 deg,"C300@8km g90/m180" | 0.590 (158.7) | 0.343 | 1.77 | 0.000 | 1.493 / 5.37 | 1.493 / 5.37 | 41.5 / 9.93 / 49.5 | PASS |
+| A,separation rate 4.4 deg/s,"C300@8km g90/m180" | 1.826 (159.0) | 0.423 | 1.76 | 0.092 | 1.503 / 9.80 | 1.503 / 5.43 | 41.4 / 9.91 / 49.5 | FAIL: err 1.826 deg at 159.0 s; window err 4.993 deg at 156.8 s |
+| A,separation rate -2 deg/s (sign),"C300@8km g90/m180" | 0.900 (158.7) | 0.423 | 1.76 | 0.000 | 1.503 / 5.43 | 1.503 / 5.43 | 41.4 / 9.91 / 49.5 | PASS |
+| A,separation rate pitch +2, yaw -2 deg/s,"C300@8km g90/m180" | 0.925 (158.7) | 0.423 | 1.76 | 0.000 | 1.503 / 5.43 | 1.503 / 5.43 | 41.4 / 9.91 / 49.5 | PASS |
+| A,separation rate pitch -2, yaw +2 deg/s,"C300@8km g90/m180" | 0.899 (158.7) | 0.423 | 1.76 | 0.000 | 1.503 / 5.43 | 1.503 / 5.43 | 41.4 / 9.91 / 49.5 | PASS |
+| A,coast 5 s,"C300@8km g90/m180" | 0.902 (161.9) | 0.423 | 1.76 | 0.000 | 1.503 / 5.43 | 1.503 / 5.43 | 41.4 / 9.91 / 49.5 | PASS |
+| A,command acceleration 0.5 deg/s2,"C300@8km g90/m180" | 0.968 (158.7) | 0.423 | 1.80 | 0.000 | 1.461 / 5.13 | 1.461 / 5.13 | 41.9 / 9.99 / 49.7 | PASS |
+| A,command acceleration 2 deg/s2,"C300@8km g90/m180" | 0.938 (158.6) | 0.424 | 1.78 | 0.000 | 1.487 / 5.34 | 1.487 / 5.34 | 41.6 / 9.94 / 49.6 | PASS |
+| A,actuator fast 0.03 s,"C300@8km g90/m180" | 0.916 (158.7) | 0.418 | 1.75 | 0.000 | 1.452 / 5.42 | 1.452 / 5.42 | 47.8 / 10.14 / 50.1 | PASS |
+| A,gain update 100 Hz,"C300@8km g90/m180" | 0.925 (158.7) | 0.423 | 1.76 | 0.000 | 1.503 / 5.43 | 1.503 / 5.43 | 41.4 / 9.91 / 49.5 | PASS |
+| A,all variable-mass terms off,"C300@8km g90/m180" | 0.929 (158.7) | 0.423 | 1.76 | 0.000 | 1.507 / 5.45 | 1.507 / 5.45 | 41.3 / 9.88 / 49.4 | PASS |
+| A,theta_k -10%,"C300@8km g90/m180" | 0.919 (158.7) | 0.423 | 1.78 | 0.000 | 1.481 / 5.30 | 1.481 / 5.30 | 41.7 / 9.95 / 49.6 | PASS |
+| A,theta_k +10%,"C300@8km g90/m180" | 0.930 (158.7) | 0.423 | 1.76 | 0.000 | 1.510 / 5.47 | 1.510 / 5.47 | 41.4 / 9.89 / 49.4 | PASS |
+| A,command follower gain 1/s,"C300@8km g90/m180" | 0.909 (158.6) | 0.423 | 1.77 | 0.000 | 1.494 / 5.38 | 1.494 / 5.38 | 41.5 / 9.92 / 49.5 | PASS |
+| A,control period 2 ms,"C300@8km g90/m180" | 0.925 (158.7) | 0.423 | 1.76 | 0.000 | 1.504 / 5.50 | 1.504 / 5.50 | 41.3 / 9.90 / 43.4 | PASS |
+| A,integrator kept across coasts,"C300@8km g90/m180" | 0.423 (1.4) | 0.423 | 1.76 | 0.000 | 1.503 / 9.03 | 1.503 / 5.43 | 41.4 / 9.91 / 49.5 | PASS |
+| A,first-result time gust 20 m/s 3 s,"g0/m90" | 0.878 (158.6) | 0.495 | 2.94 | 0.000 | 2.207 / 2.84 | 2.207 / 2.84 | 41.7 / 9.95 / 49.6 | PASS |
+| A,first-result time gust 20 m/s 3 s,"g90/m90" | 0.878 (158.6) | 0.538 | 3.18 | 0.000 | 2.876 / 3.17 | 2.876 / 3.17 | 41.7 / 9.95 / 49.6 | PASS |
+| A,first-result time gust 20 m/s 3 s,"g180/m90" | 0.878 (158.6) | 0.484 | 2.85 | 0.000 | 2.313 / 2.91 | 2.313 / 2.91 | 41.4 / 9.91 / 49.5 | PASS |
+| A,first-result time gust 20 m/s 3 s,"g270/m90" | 0.878 (158.6) | 0.536 | 3.17 | 0.000 | 2.088 / 3.18 | 2.088 / 3.18 | 41.6 / 9.94 / 49.6 | PASS |
+| B,reference (no variant),"M300@6km g90/m90" | 0.302 (13.6) | 0.302 | 2.71 | 0.000 | 1.265 / 3.73 | 1.265 / 1.26 | 50.3 / 12.14 / 55.6 | PASS |
+| B,command sees the gust,"M300@6km g90/m90" | 0.474 (53.4) | 0.474 | 2.28 | 0.000 | 1.660 / 3.73 | 1.660 / 2.61 | 50.3 / 12.14 / 55.6 | PASS |
+| B,CNa +35%,"M300@6km g90/m90" | 0.348 (52.2) | 0.348 | 2.76 | 0.000 | 1.581 / 3.89 | 1.581 / 1.68 | 49.9 / 10.56 / 55.6 | PASS |
+| B,cp forward 1 D and CNa +20%,"M300@6km g90/m90" | 0.358 (52.2) | 0.358 | 2.77 | 0.021 | 1.615 / 4.10 | 1.615 / 1.72 | 49.7 / 10.44 / 55.6 | PASS |
+| B,misalignment 0.25 deg,"M300@6km g90/m90" | 0.302 (13.6) | 0.302 | 2.71 | 0.000 | 1.116 / 3.73 | 1.116 / 1.26 | 50.3 / 12.14 / 55.6 | PASS |
+| B,separation rate 4.4 deg/s,"M300@6km g90/m90" | 6.978 (363.6) | 0.302 | 2.71 | 6.031 | 2.200 / 4.10 | 1.265 / 1.26 | 50.3 / 12.14 / 55.6 | FAIL: err 6.978 deg at 363.6 s; window err 7.948 deg at 363.0 s; saturation 6.031 s from 362.6 s |
+| B,separation rate -2 deg/s (sign),"M300@6km g90/m90" | 0.412 (150.5) | 0.302 | 2.71 | 0.021 | 1.265 / 4.10 | 1.265 / 1.26 | 50.3 / 12.14 / 55.6 | PASS |
+| B,separation rate pitch +2, yaw -2 deg/s,"M300@6km g90/m90" | 0.383 (150.6) | 0.302 | 2.71 | 0.000 | 1.265 / 3.72 | 1.265 / 1.26 | 50.3 / 12.14 / 55.6 | PASS |
+| B,separation rate pitch -2, yaw +2 deg/s,"M300@6km g90/m90" | 0.302 (13.6) | 0.302 | 2.71 | 0.022 | 1.265 / 4.10 | 1.265 / 1.26 | 50.3 / 12.14 / 55.6 | PASS |
+| B,coast 5 s,"M300@6km g90/m90" | 0.305 (153.2) | 0.302 | 2.71 | 0.000 | 1.265 / 2.69 | 1.265 / 1.26 | 50.3 / 12.14 / 55.6 | PASS |
+| B,command acceleration 0.5 deg/s2,"M300@6km g90/m90" | 0.250 (52.0) | 0.250 | 2.74 | 0.000 | 1.252 / 3.36 | 1.252 / 1.25 | 50.5 / 12.32 / 55.6 | PASS |
+| B,command acceleration 2 deg/s2,"M300@6km g90/m90" | 0.406 (546.4) | 0.396 | 2.72 | 0.000 | 1.316 / 3.60 | 1.262 / 1.26 | 50.3 / 12.19 / 55.6 | PASS |
+| B,actuator fast 0.03 s,"M300@6km g90/m90" | 0.298 (13.6) | 0.298 | 2.71 | 0.015 | 1.247 / 4.10 | 1.247 / 1.21 | 53.9 / 12.28 / 56.0 | PASS |
+| B,gain update 100 Hz,"M300@6km g90/m90" | 0.302 (13.6) | 0.302 | 2.71 | 0.000 | 1.265 / 3.73 | 1.265 / 1.26 | 50.3 / 12.14 / 55.6 | PASS |
+| B,all variable-mass terms off,"M300@6km g90/m90" | 0.303 (13.6) | 0.303 | 2.71 | 0.000 | 1.268 / 3.74 | 1.268 / 1.27 | 50.0 / 12.06 / 55.6 | PASS |
+| B,theta_k -10%,"M300@6km g90/m90" | 0.292 (13.4) | 0.292 | 2.73 | 0.000 | 1.257 / 3.47 | 1.257 / 1.25 | 50.4 / 12.26 / 55.6 | PASS |
+| B,theta_k +10%,"M300@6km g90/m90" | 0.309 (13.7) | 0.309 | 2.57 | 0.062 | 1.274 / 4.10 | 1.274 / 1.27 | 50.2 / 12.02 / 55.6 | PASS |
+| B,command follower gain 1/s,"M300@6km g90/m90" | 0.300 (13.5) | 0.300 | 2.71 | 0.000 | 1.265 / 3.72 | 1.265 / 1.26 | 50.3 / 12.14 / 55.6 | PASS |
+| B,control period 2 ms,"M300@6km g90/m90" | 0.303 (13.6) | 0.303 | 2.71 | 0.000 | 1.266 / 3.72 | 1.266 / 1.28 | 50.2 / 12.14 / 49.6 | PASS |
+| B,integrator kept across coasts,"M300@6km g90/m90" | 0.302 (13.6) | 0.302 | 2.71 | 0.066 | 1.265 / 4.10 | 1.265 / 1.26 | 50.3 / 12.14 / 55.6 | PASS |
+| B,reference (no variant),"C60@4km g90/m0" | 0.302 (13.6) | 0.302 | 0.00 | 0.000 | 1.000 / 3.59 | 0.413 / 1.90 | 50.3 / 12.19 / 55.6 | PASS |
+| B,command sees the gust,"C60@4km g90/m0" | 0.302 (13.6) | 0.302 | 0.00 | 0.000 | 1.000 / 3.59 | 0.465 / 2.42 | 50.3 / 12.19 / 55.6 | PASS |
+| B,CNa +35%,"C60@4km g90/m0" | 0.305 (13.6) | 0.305 | 0.00 | 0.000 | 0.999 / 3.71 | 0.416 / 2.27 | 50.0 / 10.62 / 55.6 | PASS |
+| B,cp forward 1 D and CNa +20%,"C60@4km g90/m0" | 0.306 (13.6) | 0.306 | 0.00 | 0.000 | 0.998 / 3.87 | 0.413 / 2.30 | 49.8 / 10.51 / 55.6 | PASS |
+| B,misalignment 0.25 deg,"C60@4km g90/m0" | 0.302 (13.6) | 0.302 | 0.00 | 0.000 | 0.851 / 3.64 | 0.263 / 1.90 | 50.3 / 12.17 / 55.6 | PASS |
+| B,separation rate 4.4 deg/s,"C60@4km g90/m0" | 6.974 (363.6) | 0.302 | 0.00 | 6.064 | 2.200 / 4.10 | 0.413 / 1.90 | 50.3 / 12.19 / 55.6 | FAIL: err 6.974 deg at 363.6 s; window err 7.946 deg at 363.0 s; saturation 6.064 s from 362.6 s |
+| B,separation rate -2 deg/s (sign),"C60@4km g90/m0" | 0.456 (150.5) | 0.302 | 0.00 | 0.008 | 1.080 / 4.10 | 0.413 / 1.90 | 50.3 / 12.19 / 55.6 | PASS |
+| B,separation rate pitch +2, yaw -2 deg/s,"C60@4km g90/m0" | 0.302 (13.6) | 0.302 | 0.00 | 0.000 | 1.000 / 3.59 | 0.413 / 1.90 | 50.3 / 12.19 / 55.6 | PASS |
+| B,separation rate pitch -2, yaw +2 deg/s,"C60@4km g90/m0" | 0.460 (150.5) | 0.302 | 0.00 | 0.008 | 1.081 / 4.10 | 0.413 / 1.90 | 50.3 / 12.19 / 55.6 | PASS |
+| B,coast 5 s,"C60@4km g90/m0" | 0.421 (153.2) | 0.302 | 0.00 | 0.000 | 1.000 / 2.69 | 0.413 / 1.90 | 50.3 / 12.19 / 55.6 | PASS |
+| B,command acceleration 0.5 deg/s2,"C60@4km g90/m0" | 0.303 (150.3) | 0.174 | 0.00 | 0.000 | 0.699 / 3.32 | 0.410 / 1.59 | 50.5 / 12.34 / 55.6 | PASS |
+| B,command acceleration 2 deg/s2,"C60@4km g90/m0" | 0.406 (546.4) | 0.396 | 0.00 | 0.000 | 1.515 / 3.50 | 0.412 / 1.90 | 50.4 / 12.23 / 55.6 | PASS |
+| B,actuator fast 0.03 s,"C60@4km g90/m0" | 0.298 (13.6) | 0.298 | 0.00 | 0.011 | 0.991 / 4.10 | 0.413 / 2.14 | 54.0 / 12.33 / 56.0 | PASS |
+| B,gain update 100 Hz,"C60@4km g90/m0" | 0.302 (13.6) | 0.302 | 0.00 | 0.000 | 1.000 / 3.59 | 0.413 / 1.90 | 50.3 / 12.19 / 55.6 | PASS |
+| B,all variable-mass terms off,"C60@4km g90/m0" | 0.303 (13.6) | 0.303 | 0.00 | 0.000 | 0.996 / 3.60 | 0.410 / 1.90 | 50.1 / 12.11 / 55.6 | PASS |
+| B,theta_k -10%,"C60@4km g90/m0" | 0.292 (13.4) | 0.292 | 0.00 | 0.000 | 1.000 / 3.40 | 0.411 / 1.90 | 50.4 / 12.29 / 55.6 | PASS |
+| B,theta_k +10%,"C60@4km g90/m0" | 0.308 (13.7) | 0.308 | 0.00 | 0.000 | 1.000 / 3.91 | 0.415 / 1.90 | 50.2 / 12.09 / 55.6 | PASS |
+| B,command follower gain 1/s,"C60@4km g90/m0" | 0.300 (13.5) | 0.300 | 0.00 | 0.000 | 1.000 / 3.59 | 0.413 / 1.90 | 50.4 / 12.20 / 55.6 | PASS |
+| B,control period 2 ms,"C60@4km g90/m0" | 0.302 (13.6) | 0.302 | 0.00 | 0.000 | 1.000 / 3.59 | 0.413 / 1.92 | 50.3 / 12.19 / 49.6 | PASS |
+| B,integrator kept across coasts,"C60@4km g90/m0" | 0.302 (13.6) | 0.302 | 0.00 | 0.061 | 1.000 / 4.10 | 0.413 / 1.90 | 50.3 / 12.19 / 55.6 | PASS |
+| B,first-result time gust 20 m/s 3 s,"g0/m90" | 0.302 (13.6) | 0.302 | 2.55 | 0.000 | 0.931 / 3.74 | 0.931 / 1.11 | 50.3 / 12.14 / 55.6 | PASS |
+| B,first-result time gust 20 m/s 3 s,"g90/m90" | 0.341 (67.4) | 0.341 | 2.80 | 0.000 | 1.477 / 3.73 | 1.477 / 1.28 | 50.3 / 12.14 / 55.6 | PASS |
+| B,first-result time gust 20 m/s 3 s,"g180/m90" | 0.309 (67.4) | 0.309 | 2.46 | 0.000 | 0.991 / 3.72 | 0.991 / 1.17 | 50.1 / 11.99 / 55.6 | PASS |
+| B,first-result time gust 20 m/s 3 s,"g270/m90" | 0.341 (67.4) | 0.341 | 2.80 | 0.000 | 0.762 / 3.73 | 0.678 / 1.28 | 50.3 / 12.13 / 55.6 | PASS |
+Path deviation at stage-1 separation (SPEC 9.8): design-combination flights (reference case, unlimited, as in D) and gust-only flights (no misalignment, no separation rate) minus the flight without disturbances
+| flight | position difference [m] | velocity difference [m/s] | t_sep1 [s] |
+|---|---|---|---|
+| A M300@8km g90/m90 (all disturbances) | 15530.9 (horizontal 15527.5) | 379.407 | 155.12 |
+| A M300@8km g90/m90 (gust only) | 565.2 (horizontal 565.1) | 14.134 | 155.12 |
+| A C300@8km g90/m180 (all disturbances) | 15928.2 (horizontal 12503.1) | 365.804 | 155.12 |
+| A C300@8km g90/m180 (gust only) | 336.1 (horizontal 336.1) | 8.400 | 155.12 |
+| B M300@6km g90/m90 (all disturbances) | 5734.5 (horizontal 5734.1) | 146.934 | 147.10 |
+| B M300@6km g90/m90 (gust only) | 335.8 (horizontal 335.7) | 8.742 | 147.10 |
+| B C60@4km g90/m0 (all disturbances) | 5114.0 (horizontal 4282.2) | 122.880 | 147.10 |
+| B C60@4km g90/m0 (gust only) | 50.4 (horizontal 50.4) | 1.301 | 147.10 |
+V reported (not judged)
 
 == C1: closed-loop poles (design vs numerical linearisation of the 6DOF plant) and response ==
-At points of the nominal flight (no disturbances, decided values) the plant derivative is differentiated numerically in pitch: d(q')/d(theta) (attitude rotated, velocity fixed), d(q')/dq, d(q')/d(delta). With the scheduled gains this gives the actual 4th-order loop (theta, q, delta, u_i); its complex pair is compared with the design (wn, zeta). Then a copy of the flight gets +0.1 deg/s pitch rate and the difference of the pitch error from the unperturbed copy is compared with the linear responses over 6 s, with the command held in both copies (attitude loop alone) and running (the velocity-following command moves with the vehicle). Criteria set before the run: wn within 5 %, zeta within 0.05 (poles); the response differences are reported.
-  A t   20.0 s (q   4850 Pa): design wn 2.118 zeta 0.700 (p3 10.28, p_i 0.529) | linearised wn 2.121 zeta 0.696 | a_theta 0.4984/0.4978, a_q -0.0550/-0.0450, b 5.3675/5.3692 (design/linearised) | response peak 0.0239 deg, max diff vs design model 6.5 %, vs linearised 6.4 % (command running: 10.2 %) | PASS
-    loop margins (linearised plant, 0.5 ms sample-hold delay): crossover 3.08 rad/s, phase margin 47.4 deg, delay margin 0.269 s, gain may fall to 0.21 x / rise to 578 x
-  A t   61.5 s (q  34657 Pa): design wn 5.856 zeta 0.700 (p3 4.14, p_i 1.464) | linearised wn 5.822 zeta 0.697 | a_theta 3.8097/3.8099, a_q -0.0826/-0.0607, b 5.5425/5.5436 (design/linearised) | response peak 0.0138 deg, max diff vs design model 3.0 %, vs linearised 2.6 % (command running: 5.0 %) | PASS
-    loop margins (linearised plant, 0.5 ms sample-hold delay): crossover 5.85 rad/s, phase margin 36.0 deg, delay margin 0.108 s, gain may fall to 0.32 x / rise to 236 x
-  A t  100.0 s (q   6861 Pa): design wn 2.589 zeta 0.700 (p3 9.47, p_i 0.647) | linearised wn 2.589 zeta 0.700 | a_theta 0.7446/0.7445, a_q -0.0216/-0.0203, b 6.1651/6.1652 (design/linearised) | response peak 0.0210 deg, max diff vs design model 5.1 %, vs linearised 5.1 % (command running: 5.5 %) | PASS
-    loop margins (linearised plant, 0.5 ms sample-hold delay): crossover 3.63 rad/s, phase margin 44.8 deg, delay margin 0.216 s, gain may fall to 0.23 x / rise to 470 x
-  A t  250.0 s (q      0 Pa): design wn 2.000 zeta 0.700 (p3 10.44, p_i 0.500) | linearised wn 2.000 zeta 0.700 | a_theta 0.0000/0.0000, a_q -0.0206/-0.0206, b 11.7824/11.7824 (design/linearised) | response peak 0.0251 deg, max diff vs design model 0.1 %, vs linearised 0.1 % (command running: 0.2 %) | PASS
-    loop margins (linearised plant, 0.5 ms sample-hold delay): crossover 2.99 rad/s, phase margin 50.4 deg, delay margin 0.294 s, gain may fall to 0.13 x / rise to 621 x
-  B t   20.0 s (q   3880 Pa): design wn 2.000 zeta 0.700 (p3 11.68, p_i 0.500) | linearised wn 2.002 zeta 0.698 | a_theta 0.0843/0.0839, a_q -0.0313/-0.0263, b 2.1821/2.1830 (design/linearised) | response peak 0.0245 deg, max diff vs design model 1.2 %, vs linearised 1.1 % (command running: 17.7 %) | PASS
-    loop margins (linearised plant, 0.5 ms sample-hold delay): crossover 3.02 rad/s, phase margin 50.8 deg, delay margin 0.293 s, gain may fall to 0.15 x / rise to 618 x
-  B t   65.3 s (q  34704 Pa): design wn 2.610 zeta 0.700 (p3 10.68, p_i 0.653) | linearised wn 2.612 zeta 0.697 | a_theta 0.7569/0.7573, a_q -0.0437/-0.0353, b 2.3616/2.3620 (design/linearised) | response peak 0.0202 deg, max diff vs design model 1.9 %, vs linearised 1.8 % (command running: 6.3 %) | PASS
-    loop margins (linearised plant, 0.5 ms sample-hold delay): crossover 3.71 rad/s, phase margin 45.8 deg, delay margin 0.215 s, gain may fall to 0.22 x / rise to 468 x
-  B t  100.0 s (q   8726 Pa): design wn 2.000 zeta 0.700 (p3 11.67, p_i 0.500) | linearised wn 2.000 zeta 0.700 | a_theta 0.1908/0.1908, a_q -0.0184/-0.0180, b 2.9426/2.9426 (design/linearised) | response peak 0.0245 deg, max diff vs design model 0.5 %, vs linearised 0.5 % (command running: 2.7 %) | PASS
-    loop margins (linearised plant, 0.5 ms sample-hold delay): crossover 3.02 rad/s, phase margin 50.2 deg, delay margin 0.291 s, gain may fall to 0.17 x / rise to 613 x
-  B t  250.0 s (q      0 Pa): design wn 2.000 zeta 0.700 (p3 11.66, p_i 0.500) | linearised wn 2.000 zeta 0.700 | a_theta 0.0000/0.0000, a_q -0.0139/-0.0139, b 4.1079/4.1079 (design/linearised) | response peak 0.0245 deg, max diff vs design model 0.2 %, vs linearised 0.2 % (command running: 0.4 %) | PASS
-    loop margins (linearised plant, 0.5 ms sample-hold delay): crossover 3.04 rad/s, phase margin 51.2 deg, delay margin 0.294 s, gain may fall to 0.13 x / rise to 618 x
-  B t  450.0 s (q      0 Pa): design wn 2.000 zeta 0.700 (p3 11.65, p_i 0.500) | linearised wn 2.000 zeta 0.700 | a_theta 0.0000/0.0000, a_q -0.0066/-0.0066, b 3.1770/3.1770 (design/linearised) | response peak 0.0246 deg, max diff vs design model 0.2 %, vs linearised 0.2 % (command running: 0.2 %) | PASS
-    loop margins (linearised plant, 0.5 ms sample-hold delay): crossover 3.04 rad/s, phase margin 51.2 deg, delay margin 0.293 s, gain may fall to 0.13 x / rise to 616 x
+At points of the nominal flight (no disturbances, decided values) the plant derivative is differentiated numerically in pitch: d(q')/d(theta) (attitude rotated, velocity fixed), d(q')/dq, d(q')/d(delta). With the scheduled gains this gives the actual 4th-order loop (theta, q, delta, u_i); its complex pair is compared with the design (wn, zeta). Then a copy of the flight gets +0.1 deg/s pitch rate and the difference of the pitch error from the unperturbed copy is compared with the linear responses over 6 s, with the command held in both copies (attitude loop alone) and running. Criteria set before the run: wn within 5 %, zeta within 0.05 (poles); the response differences are reported. Margins of the linearised loop (SPEC 9.3 form) are reported.
+  A t   20.0 s (q   4849 Pa): design wn 2.000 zeta 0.700 (p3 16.76, p_i 0.500) | linearised wn 2.003 zeta 0.697 | a_theta 0.4983/0.4977, a_q -0.0550/-0.0450, b 5.3675/5.3692 (design/linearised) | response peak 0.0230 deg, max diff vs design model 3.5 %, vs linearised 3.2 % (command running: 9.2 %) | PASS
+    margins of the linearised loop: phase 51.5 deg, gain reduction 13.65 dB, gain increase 55.7 dB; step M at this update: phase 51.7 deg, gain reduction 13.72 dB, gain increase 55.7 dB
+  A t   61.5 s (q  34675 Pa): design wn 3.905 zeta 0.700 (p3 13.64, p_i 0.976) | linearised wn 3.909 zeta 0.695 | a_theta 3.8117/3.8117, a_q -0.0826/-0.0607, b 5.5425/5.5436 (design/linearised) | response peak 0.0140 deg, max diff vs design model 3.3 %, vs linearised 3.0 % (command running: 4.5 %) | PASS
+    margins of the linearised loop: phase 41.5 deg, gain reduction 9.91 dB, gain increase 49.6 dB; step M at this update: phase 41.7 deg, gain reduction 9.95 dB, gain increase 49.6 dB
+  A t  100.0 s (q   6889 Pa): design wn 2.000 zeta 0.700 (p3 16.72, p_i 0.500) | linearised wn 2.000 zeta 0.700 | a_theta 0.7476/0.7475, a_q -0.0216/-0.0203, b 6.1651/6.1651 (design/linearised) | response peak 0.0230 deg, max diff vs design model 0.9 %, vs linearised 0.8 % (command running: 1.7 %) | PASS
+    margins of the linearised loop: phase 50.2 deg, gain reduction 12.09 dB, gain increase 55.6 dB; step M at this update: phase 50.2 deg, gain reduction 12.09 dB, gain increase 55.6 dB
+  A t  250.0 s (q      0 Pa): design wn 2.000 zeta 0.700 (p3 16.72, p_i 0.500) | linearised wn 2.000 zeta 0.700 | a_theta 0.0000/0.0000, a_q -0.0206/-0.0206, b 11.7824/11.7824 (design/linearised) | response peak 0.0231 deg, max diff vs design model 0.1 %, vs linearised 0.1 % (command running: 0.2 %) | PASS
+    margins of the linearised loop: phase 54.1 deg, gain reduction 18.18 dB, gain increase 55.8 dB; step M at this update: phase 54.1 deg, gain reduction 18.18 dB, gain increase 55.8 dB
+  B t   20.0 s (q   3879 Pa): design wn 2.000 zeta 0.700 (p3 16.73, p_i 0.500) | linearised wn 2.002 zeta 0.698 | a_theta 0.0843/0.0839, a_q -0.0313/-0.0263, b 2.1821/2.1830 (design/linearised) | response peak 0.0230 deg, max diff vs design model 1.2 %, vs linearised 1.1 % (command running: 17.6 %) | PASS
+    margins of the linearised loop: phase 53.6 deg, gain reduction 17.18 dB, gain increase 55.8 dB; step M at this update: phase 53.7 deg, gain reduction 17.27 dB, gain increase 55.8 dB
+  B t   65.4 s (q  34736 Pa): design wn 2.000 zeta 0.700 (p3 16.74, p_i 0.500) | linearised wn 2.002 zeta 0.697 | a_theta 0.7576/0.7579, a_q -0.0437/-0.0353, b 2.3617/2.3621 (design/linearised) | response peak 0.0230 deg, max diff vs design model 2.6 %, vs linearised 2.4 % (command running: 5.3 %) | PASS
+    margins of the linearised loop: phase 50.1 deg, gain reduction 12.09 dB, gain increase 55.6 dB; step M at this update: phase 50.3 deg, gain reduction 12.14 dB, gain increase 55.6 dB
+  B t  100.0 s (q   8776 Pa): design wn 2.000 zeta 0.700 (p3 16.72, p_i 0.500) | linearised wn 2.000 zeta 0.700 | a_theta 0.1919/0.1919, a_q -0.0184/-0.0180, b 2.9426/2.9426 (design/linearised) | response peak 0.0230 deg, max diff vs design model 0.5 %, vs linearised 0.5 % (command running: 2.7 %) | PASS
+    margins of the linearised loop: phase 53.0 deg, gain reduction 15.89 dB, gain increase 55.7 dB; step M at this update: phase 53.1 deg, gain reduction 15.90 dB, gain increase 55.7 dB
+  B t  250.0 s (q      0 Pa): design wn 2.000 zeta 0.700 (p3 16.71, p_i 0.500) | linearised wn 2.000 zeta 0.700 | a_theta 0.0000/0.0000, a_q -0.0139/-0.0139, b 4.1079/4.1079 (design/linearised) | response peak 0.0231 deg, max diff vs design model 0.2 %, vs linearised 0.2 % (command running: 0.4 %) | PASS
+    margins of the linearised loop: phase 54.0 deg, gain reduction 18.03 dB, gain increase 55.8 dB; step M at this update: phase 54.0 deg, gain reduction 18.03 dB, gain increase 55.8 dB
+  B t  450.0 s (q      0 Pa): design wn 2.000 zeta 0.700 (p3 16.71, p_i 0.500) | linearised wn 2.000 zeta 0.700 | a_theta 0.0000/0.0000, a_q -0.0066/-0.0066, b 3.1770/3.1770 (design/linearised) | response peak 0.0231 deg, max diff vs design model 0.2 %, vs linearised 0.2 % (command running: 0.2 %) | PASS
+    margins of the linearised loop: phase 54.0 deg, gain reduction 17.88 dB, gain increase 55.7 dB; step M at this update: phase 54.0 deg, gain reduction 17.88 dB, gain increase 55.7 dB
 C1 PASS
 
-== N1: integration step 1 ms vs 0.5 ms (control period 1 ms in both) ==
-Rocket A: max |difference| attitude error 5.15e-06 deg, alpha 1.19e-05 deg, gimbal 8.58e-05 deg (41955 common samples at 10 ms); end of flight position 4.662e-02 m, velocity 2.012e-04 m/s; max error 0.7161 / 0.7161 deg; CPU 23.2 / 47.2 s
-Rocket B: max |difference| attitude error 2.88e-05 deg, alpha 2.67e-05 deg, gimbal 3.62e-04 deg (61018 common samples at 10 ms); end of flight position 9.830e-03 m, velocity 2.925e-05 m/s; max error 0.8780 / 0.8780 deg; CPU 34.0 / 65.8 s
-N1 reported (differences above)
+== N1: integration step 1 ms vs 0.5 ms (control period 1 ms in both; reference case, angle combination, decided values) ==
+Rocket A: max |difference| attitude error 3.73e-06 deg, alpha 1.90e-05 deg, gimbal 3.10e-04 deg (41955 of 41955 samples at 10 ms compared at equal times); end of flight position 1.168e-02 m, velocity 5.055e-05 m/s; max error 0.8779 / 0.8779 deg, alpha 2.609 / 2.609 deg, longest saturation 0.000 / 0.000 s, verdicts PASS / PASS (attitude 1/1, alpha 1/1, saturation 1/1); CPU 21.3 / 40.6 s -> PASS
+Rocket B: max |difference| attitude error 3.85e-06 deg, alpha 2.28e-05 deg, gimbal 1.11e-04 deg (61018 of 61018 samples at 10 ms compared at equal times); end of flight position 2.211e-02 m, velocity 6.019e-05 m/s; max error 0.3021 / 0.3021 deg, alpha 2.714 / 2.714 deg, longest saturation 0.000 / 0.000 s, verdicts PASS / PASS (attitude 1/1, alpha 1/1, saturation 1/1); CPU 29.0 / 55.8 s -> PASS
+N1 PASS (criterion: same-time attitude error difference <= 0.01 deg and identical verdicts: overall, attitude, alpha, saturation)
+
+== BX: bisection bracket confirmation (one iteration; a correct and a deliberately wrong bracket) ==
+  iteration 1/1 done (2 flights)
+  confirmed 2 untested bracket ends
+  A correct bracket [15 pass, 0.1 fail]          15 deg | pass at 15: err 0.888@158.6 s, win 1.010, alpha 2.61, sat 0.000@0.0 s | fail at 1.225: events incomplete; design pole p3 <= 0 (min -12.6); err 179.998 deg at 105.8 s; window err 179.628 deg at 155.4 s; alpha 179.69 deg; saturation 96.225 s from 55.4 s
+  A wrong bracket [0.3 'pass', 0.1 fail]         0.3 deg | pass at 0.3: err 180.000@51.0 s, win 179.969, alpha 89.32, sat 154.792@0.3 s | fail at 0.1732: events incomplete; design pole p3 <= 0 (min -5.14); err 179.995 deg at 55.1 s; window err 179.985 deg at 155.4 s; alpha 92.26 deg; saturation 154.927 s from 0.2 s | BRACKET NOT CONFIRMED: passing end 0.3 fails: events incomplete; design pole p3 <= 0 (min -7.56); err 180.000 deg at 51.0 s; window err 179.969 deg at 155.4 s; alpha 89.32 deg; saturation 154.792 s from 0.3 s. 
+BX PASS (the correct bracket is confirmed, the wrong one is reported as not confirmed)
 
 == Verdicts ==
-M1 PASS, J1 PASS, J2 PASS, A0 PASS, A1 PASS, A2 PASS, K PASS, Q PASS, D PASS, T PASS, G PASS, H PASS, R PASS, F PASS, C1 PASS, N1 PASS
+M1 PASS, J1 PASS, J1b PASS, J2 PASS, A0 PASS, A1 PASS, A2 PASS, W0 PASS, C2 PASS, G1 PASS, S1 PASS, K PASS, Q PASS, W PASS, D PASS, U PASS, R PASS, F PASS, V PASS, C1 PASS, N1 PASS, BX PASS
+flights computed 1823, served from the cache 223

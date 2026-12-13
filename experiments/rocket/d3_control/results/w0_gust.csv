@@ -1,0 +1,36 @@
+check,model,length_m,base_km,h_or_t,expected,computed,abs_error
+C300 below,1,300,8,7999,0,0,0
+C300 base,1,300,8,8000,0,0,0
+C300 mid ramp,1,300,8,8015,4.5,4.5,1.776356839e-15
+C300 ramp top,1,300,8,8030,9,9,0
+C300 plateau,1,300,8,8150,9,9,0
+C300 down ramp mid,1,300,8,8285,4.5,4.5,1.776356839e-15
+C300 top,1,300,8,8300,0,0,0
+C300 above,1,300,8,8301,0,0,0
+C60 peak,1,60,2,2030,9,9,0
+C60 quarter,1,60,2,2045,4.5,4.5,1.776356839e-15
+C amplitude,1,0,0.2,200,6,6,0
+C amplitude,1,0,0.3,300,6,6,0
+C amplitude,1,0,0.65,650,7.5,7.5,0
+C amplitude,1,0,1,1000,9,9,0
+C amplitude,1,0,1.000001,1000.001,9,9,0
+C amplitude,1,0,14,14000,9,9,0
+M150 peak (table 8 km),2,150,8,8150,10.67,10.67,0
+M150 half,2,150,8,8075,5.335,5.335,8.881784197e-16
+M150 top,2,150,8,8300,0,0,0
+M300 peak (table 6 km),2,300,6,6300,13.24,13.24,0
+table 2-63 interpolation,2,150,5,5000,9.415,9.415,0
+table 2-63 interpolation,2,300,5,5000,12.385,12.385,0
+table 2-63 interpolation,2,300,13,13000,10.14,10.14,0
+table 2-63 interpolation,2,150,3,3000,8.72,8.72,0
+table 2-63 interpolation,2,300,2.5,2500,11.305,11.305,0
+table 2-63 interpolation,2,150,14,14000,6.07,6.07,0
+table 2-63 interpolation,2,300,2,2000,11.23,11.23,0
+table 2-63 interpolation,2,150,12,12000,8.6,8.6,0
+largest value jump at a join (eps 1e-7 m),0,0,0,0,0,0,0
+largest slope jump at a join,0,0,0,0,0,9.869679642e-09,9.869679642e-09
+dW/dH vs central difference (relative to max slope),0,0,0,0,0,1.852347743e-09,1.852347743e-09
+Hdot = up.(v - wE x r) vs numerical (relative),0,0,0,0,0,1.257285462e-08,1.257285462e-08
+dW/dt = (dW/dH) Hdot vs numerical along a path (relative),0,0,0,0,0,4.056610966e-08,4.056610966e-08
+time gust peak,3,0,0,61.5,20,20,0
+time gust before,3,0,0,59.9,0,0,0

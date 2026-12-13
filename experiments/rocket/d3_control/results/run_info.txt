@@ -1,0 +1,7 @@
+command: d3_control experiments/rocket/d3_control/results --jobs 4 (written to a scratch folder, then copied)
+code commit: cbd411a
+machine: 4 cores
+start: 2026-12-13T04:18:32Z
+end: 2026-12-13T07:46:23Z
+wall: 207 min 51 s
+exit code: 0

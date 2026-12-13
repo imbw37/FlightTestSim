@@ -1,0 +1,5 @@
+case,quantity,expected,computed,abs_error,frequency_rad_s,expected_frequency
+1,phase_margin_deg,65.15639347,65.15639347,1.421085472e-14,0.6481842715,0.6481842715
+2,gain_increase_db,15.56302501,15.56302501,1.776356839e-15,1.414213562,1.414213562
+3,gain_reduction_db,6.020599913,6.020599913,0,1,1
+4,gain_reduction_db_type0,6.020599913,6.020599913,0,0,0
