@@ -4,6 +4,10 @@
 
 namespace fts::d4 {
 
+namespace {
+constexpr double kSeriesLimit = 0.1;  // t_b/tau below which the series form is used
+}
+
 double burn_dv(const Phase& p, double tb) { return -p.vex() * std::log((p.tau() - tb) / p.tau()); }
 
 double burn_time(const Phase& p, double dv) { return p.tau() * (1.0 - std::exp(-dv / p.vex())); }
@@ -23,11 +27,38 @@ ThrustIntegrals thrust_integrals(const std::vector<Phase>& phases) {
     }
     const double vex = p.vex(), tau = p.tau();
     // step 1: the phase alone (R§1.1 (d), constant thrust)
-    const double Li = -vex * std::log((tau - tb) / tau);
-    double Ji = Li * tau - vex * tb;
-    double Si = -Ji + tb * Li;
-    double Qi = Si * (tau + T) - 0.5 * vex * tb * tb;
-    double Pi = Qi * (tau + T) - 0.5 * vex * tb * tb * (tb / 3.0 + T);
+    double Li, Ji, Si, Qi, Pi;
+    const double x = tb / tau;
+    if (x >= kSeriesLimit) {
+      Li = -vex * std::log((tau - tb) / tau);
+      Ji = Li * tau - vex * tb;
+      Si = -Ji + tb * Li;
+      Qi = Si * (tau + T) - 0.5 * vex * tb * tb;
+      Pi = Qi * (tau + T) - 0.5 * vex * tb * tb * (tb / 3.0 + T);
+    } else {
+      // Short burn: the same closed forms as power series in x = t_b/tau (1/(tau-u) =
+      // sum u^n/tau^(n+1)); the closed forms lose digits by cancellation when x is small
+      // (V1: P of a 0.7 s burn). With u from the phase start:
+      //   I_k = int a u^k du = v sum t_b^(n+k+1) / ((n+k+1) tau^(n+1))
+      //   B_k = int a u^k (t_b - u) du = v sum t_b^(n+k+2) / ((n+k+1)(n+k+2) tau^(n+1))
+      //   L_i = I_0, J_i = I_1, S_i = B_0, Q_i = T B_0 + B_1, P_i = T^2 B_0 + 2 T B_1 + B_2
+      double I0 = 0, I1 = 0, B0 = 0, B1 = 0, B2 = 0, xn = 1.0;  // xn = x^n
+      for (int n = 0; n < 60; ++n) {
+        const double c = xn / tau;  // tb^n / tau^(n+1)
+        I0 += c * tb / (n + 1.0);
+        I1 += c * tb * tb / (n + 2.0);
+        B0 += c * tb * tb / ((n + 1.0) * (n + 2.0));
+        B1 += c * tb * tb * tb / ((n + 2.0) * (n + 3.0));
+        B2 += c * tb * tb * tb * tb / ((n + 3.0) * (n + 4.0));
+        xn *= x;
+        if (xn < 1e-18) break;
+      }
+      Li = vex * I0;
+      Ji = vex * I1;
+      Si = vex * B0;
+      Qi = vex * (T * B0 + B1);
+      Pi = vex * (T * T * B0 + 2.0 * T * B1 + B2);
+    }
     // step 2: shift to the global time origin and add the earlier phases' integrals
     const double Hprev = T * c.J - c.Q;
     Ji += Li * T;

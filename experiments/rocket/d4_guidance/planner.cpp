@@ -337,7 +337,7 @@ PlanFlight Sim::run(const PlanStart* start) {
       for (int k = 0; k < 4; ++k) {
         if (!active[k]) continue;
         const double g0 = ev(k, t, y), g1 = ev(k, t1, y1);
-        if (k == 3) g_.note_cutoff_step(g0 + 0.0, g1);
+        if (k == 3) g_.note_cutoff_step(g0, g1, t);
         if (!(g0 < 0 && g1 >= 0)) continue;
         // Illinois on the step length
         double a = 0, b = h, fa = g0, fb = g1, tau = h;
@@ -502,7 +502,9 @@ PlanFlight Sim::run(const PlanStart* start) {
   }
   if (out.fail.empty() && g_.stats().failures > 0) out.fail = "PEG convergence failure";
   if (out.fail.empty() && !g_.stats().coast_ok) out.fail = "apogee not found";
-  if (out.fail.empty() && !g_.stats().monotonic) out.fail = "cutoff condition not monotonic";
+  // [가정] a decrease of the cutoff function is reported (GuidanceStats), not a planner failure:
+  // the two-body apoapsis radius of the first burn falls while the osculating orbit is still
+  // below circular speed (see the phase report).
   out.ok = out.fail.empty() && seg_ == Seg::Done && out.t_cut1 > 0 && (!g_.two_burn() || out.t_cut2 > 0);
   if (out.fail.empty() && !out.ok) out.fail = "planned events missing";
   out.remaining = y.prop[last];

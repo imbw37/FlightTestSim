@@ -131,7 +131,7 @@ bool GuidedFlight::cutoff(const Flight& f, const State& y0, const State& y1, dou
   n0.engine_on = true;
   if (!g_.cutoff_armed(n0)) return false;
   const double f0 = g_.cutoff_value(y0.r, y0.v), f1 = g_.cutoff_value(y1.r, y1.v);
-  g_.note_cutoff_step(f0, f1);
+  g_.note_cutoff_step(f0, f1, y0.t);
   if (!(f1 >= 0)) return false;
   const bool first = g_.phase() == GuidePhase::Frozen1 || g_.phase() == GuidePhase::Burn1;
   if (f0 >= 0) {  // already past the target when armed

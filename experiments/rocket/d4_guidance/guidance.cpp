@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <numbers>
 
 #include "azimuth.hpp"
@@ -73,8 +74,19 @@ bool Guidance::cutoff_armed(const Nav& n) const {
   return phase_ == GuidePhase::Frozen1 || phase_ == GuidePhase::Burn2 || phase_ == GuidePhase::Frozen2;
 }
 
-void Guidance::note_cutoff_step(double f0, double f1) {
-  if (!(f1 >= f0)) st_.monotonic = false;
+void Guidance::note_cutoff_step(double f0, double f1, double t) {
+  if (!(f1 >= f0)) {
+    if (st_.monotonic) {
+      char b[200];
+      std::snprintf(b, sizeof b, "cutoff condition decreased at t %.3f s (%s): %.6f -> %.6f m", t,
+                    phase_name(phase_), f0, f1);
+      st_.notes.push_back(b);
+    }
+    st_.monotonic = false;
+    ++st_.decreases;
+    st_.t_last_decrease = t;
+    st_.f_last_decrease = f0;
+  }
 }
 
 bool Guidance::peg_active() const {

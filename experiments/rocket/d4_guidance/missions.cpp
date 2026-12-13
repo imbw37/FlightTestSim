@@ -151,6 +151,9 @@ void put_guidance(MetricMap& o, const std::string& p, const GuidanceStats& g) {
   o[p + "pre2_conv"] = g.pre2_converged;
   o[p + "cut_late"] = g.cutoff_late;
   o[p + "monotonic"] = g.monotonic;
+  o[p + "decreases"] = g.decreases;
+  o[p + "t_last_decrease"] = g.t_last_decrease;
+  o[p + "f_last_decrease"] = g.f_last_decrease;
   o[p + "reductions"] = g.reductions;
   o[p + "coast_ok"] = g.coast_ok;
   o[p + "r_apo_pred"] = g.r_apo_pred;

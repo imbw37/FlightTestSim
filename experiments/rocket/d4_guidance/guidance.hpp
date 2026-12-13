@@ -88,7 +88,10 @@ struct GuidanceStats {
   int pre2_iterations = 0;
   bool pre2_converged = false;
   bool cutoff_late = false;         // f already past its target when the check was armed
-  bool monotonic = true;            // f increased in every armed step
+  bool monotonic = true;            // f increased in every armed step (SPEC 6.1, literal)
+  int decreases = 0;                // armed steps in which f decreased
+  double t_last_decrease = -1;      // start of the last such step
+  double f_last_decrease = 0;       // f at that step start [m]
   int reductions = 0;               // stage reductions (R§1.3 (e))
   bool coast_ok = true;             // apogee found
   std::vector<PegCall> log;         // every call
@@ -107,7 +110,7 @@ class Guidance {
   double cutoff_value(const Vec3& r, const Vec3& v) const;
   bool cutoff_armed(const Nav& n) const;
   // Called by the integrator after every armed step with the f values at both ends.
-  void note_cutoff_step(double f0, double f1);
+  void note_cutoff_step(double f0, double f1, double t = 0);
 
   // Per frame / step, with the state at its start. Runs the PEG calls that are due.
   void update(const Nav& n);

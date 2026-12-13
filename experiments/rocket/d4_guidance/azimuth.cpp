@@ -1,5 +1,6 @@
 #include "azimuth.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
