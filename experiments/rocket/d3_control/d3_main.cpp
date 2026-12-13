@@ -3,7 +3,7 @@
 //   d3_control [results_dir] [--only NAME[,NAME...]] [--jobs N] [--cache FILE]
 //
 // NAME: tests M1 J1 J1b J2 A0 A1 A2 W0 C2 G1 S1, decision steps K Q W D U R, final check F,
-// reported variants V, tests C1 N1 (BX only on request). Without --only every step runs in
+// reported variants V, tests C1 N1 BX. Without --only every step runs in
 // that order (summary.txt); see RESULTS.md. --cache FILE keeps flight results between runs
 // (development only; the committed results come from a run without it).
 // Default results_dir: "results" under this target's build directory, so a bare run does
@@ -159,7 +159,7 @@ int main(int argc, char** argv) {
     run("V", step_variants);
     run("C1", test_c1);
     run("N1", test_n1);
-    if (!only.empty()) run("BX", test_bracket_check);  // only on request
+    run("BX", test_bracket_check);
     say("== Verdicts ==");
     say("%s", verdicts.c_str());
     say("flights computed %ld, served from the cache %ld", flights_run(), flights_cached());
