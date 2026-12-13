@@ -42,5 +42,7 @@ bool hurwitz_stable(const std::vector<double>& poly);
 // with the plant side `p` and actuator `tau` of the case and the gains `g` of the design.
 LoopMargins pitch_loop_margins(const PlantCoefficients& p, double tau, const PitchGains& g, double delay,
                                const SweepOptions& o = {});
+// arg L(jw) of the same loop in degrees, (-180, 180] (S1 reports it at the phase-margin crossover).
+double pitch_loop_phase_deg(const PlantCoefficients& p, double tau, const PitchGains& g, double delay, double w);
 
 }  // namespace fts::d3

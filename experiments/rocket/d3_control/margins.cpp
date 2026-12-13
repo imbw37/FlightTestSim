@@ -132,4 +132,11 @@ LoopMargins pitch_loop_margins(const PlantCoefficients& p, double tau, const Pit
   return loop_margins(num, den, delay, o);
 }
 
+double pitch_loop_phase_deg(const PlantCoefficients& p, double tau, const PitchGains& g, double delay, double w) {
+  const std::vector<double> num = {p.m_delta * g.ki, p.m_delta * g.kp, p.m_delta * g.kd};
+  const std::vector<double> den = pmul(pmul({0.0, 1.0}, {1.0, tau}), {-p.m_alpha, p.c_damp, p.it});
+  const C s(0.0, w);
+  return std::arg(peval(num, s) / peval(den, s) * std::exp(C(0.0, -w * delay))) * 180.0 / std::numbers::pi;
+}
+
 }  // namespace fts::d3

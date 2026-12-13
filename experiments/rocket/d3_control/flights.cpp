@@ -412,7 +412,7 @@ bool step_scan(const std::filesystem::path& dir) {
           "rate %s -> %s (SPEC 7.4 item 4)",
           rk.c_str(), rules::kWFirstKappa, combo_label(f.angle_combo).c_str(), combo_label(f.rate_combo).c_str(),
           d.kappa, combo_label(s.angle_combo).c_str(), combo_label(s.rate_combo).c_str(),
-          same ? "same" : "DIFFERENT: D must run again with the new combinations");
+          same ? "same" : "DIFFERENT: D must use the combinations of the decided kappa (the constants below)");
     }
     bool same = d.angle_combo == s.angle_combo && d.rate_combo == s.rate_combo && d.sites.size() == s.sites.size();
     for (std::size_t i = 0; same && i < s.sites.size(); ++i) same = d.sites[i] == s.sites[i];
@@ -1451,6 +1451,7 @@ bool test_s1(const std::filesystem::path& dir) {
           "rocket,case,t_s,ctl_m_alpha,ctl_c,ctl_kp,ctl_kd,ctl_ki,ctl_p3,case_m_alpha,case_c,case_tau,ref_m_alpha,ref_c,"
           "gains_identical,case_differs,phase_margin_deg,gain_reduction_db");
   bool ok = true;
+  int lead_side = 0;  // phase-margin crossovers with arg L > 0 (lead side nearer, [가정 E10])
   for (const std::string rk : kRockets) {
     std::vector<std::string> base = disturbance_settings();
     add(base, combo_settings(decided(rk).angle_combo));
@@ -1487,17 +1488,22 @@ bool test_s1(const std::filesystem::path& dir) {
         const bool pass = same && (c.reference() ? !differs : (expect_diff ? differs : true));
         ok = ok && pass;
         const LoopMargins& lm = f.margins();
+        const double arg = pitch_loop_phase_deg(q, cc.gimbal.tau, g, 0.5 * cc.control_dt, lm.w_phase);
+        if (arg > 0) ++lead_side;
         say("  %s t %.2f %-18s controller M_alpha %.6g c %.6g kp %.6g kd %.6g (%s) | case M_alpha %.6g c %.6g tau %.3f "
-            "(%s) | margins %.1f deg, %s dB -> %s",
+            "(%s) | margins %.1f deg (arg L %.1f deg at %.2f rad/s), %s dB -> %s",
             rk.c_str(), tp, c.name.c_str(), p.m_alpha, p.c_damp, g.kp, g.kd, same ? "= reference" : "DIFFERS",
-            q.m_alpha, q.c_damp, cc.gimbal.tau, differs ? "differs" : "same as reference", lm.phase_deg,
-            db(lm.gain_reduction_db).c_str(), verdict(pass));
+            q.m_alpha, q.c_damp, cc.gimbal.tau, differs ? "differs" : "same as reference", lm.phase_deg, arg,
+            lm.w_phase, db(lm.gain_reduction_db).c_str(), verdict(pass));
         csv.row({tp, p.m_alpha, p.c_damp, g.kp, g.kd, g.ki, g.p3, q.m_alpha, q.c_damp, cc.gimbal.tau, pr.m_alpha,
                  pr.c_damp, same ? 1.0 : 0.0, differs ? 1.0 : 0.0, lm.phase_deg, lm.gain_reduction_db},
                 rk + "," + c.name);
       }
     }
   }
+  say("  phase-margin crossovers with arg L > 0 (where the either-sign rule could differ from the usual lag margin): %d "
+      "of %d",
+      lead_side, 4 * static_cast<int>(flight_cases().size()));
   say("S1 %s (controller coefficients and gains bit-identical to the reference in every case; the case side differs "
       "wherever the case changes the vehicle at that state)",
       verdict(ok));
