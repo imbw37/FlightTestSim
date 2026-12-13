@@ -10,6 +10,7 @@
 // Condition-based events (fairing separation, command phase changes) are handled at frame
 // boundaries.
 #include <array>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -63,6 +64,9 @@ struct FlightConfig {
   double log_dt = 0.1;  // time-history rows; <= 0: none
   double t_max = 3000;
   double window = rules::kWindowS;  // seconds after separation / re-ignition with the larger limit
+  // D4 guided flights: Earth-relative launch azimuth [rad] from the guidance plan. NaN (the
+  // default, D3) = launch_azimuth() of the vehicle's target.
+  double azimuth_relative = std::numeric_limits<double>::quiet_NaN();
 };
 
 struct FlightEvent {
@@ -132,6 +136,28 @@ struct FrameRecord {  // per control frame, for windows and post-processing
   float gimbal, rate;  // max |actual angle|, |actual rate| of the two axes while an engine burns, else 0
 };
 
+class Flight;
+
+// Optional guidance connection for the D4 experiment (null = the D3 flight unchanged). With a
+// guidance the restart test is not used; the guidance gives the raw command at every frame,
+// cuts the engine by a state condition located inside the frame, and chooses the re-ignition.
+class FlightGuidance {
+ public:
+  virtual ~FlightGuidance() = default;
+  // Raw commanded attitude at the frame start (the D3 command smoothing still applies).
+  virtual Quat raw_command(const Flight& f) = 0;
+  // Frame length during a guided coast (engine off, not a stage coast); <= control_dt: normal.
+  // A longer frame is integrated with one RK4 step of that length.
+  virtual double coast_frame_length(const Flight& f) = 0;
+  // After every frame with the engine burning: y0 / y1 are the states at the frame start / end
+  // (y1 already integrated). Returns true with *y_cut (inside the frame, from integrate()) when
+  // the guidance cuts the engine.
+  virtual bool cutoff(const Flight& f, const State& y0, const State& y1, double len, State* y_cut) = 0;
+  // Called after a guidance cutoff (and the separation of the cut stage if it was not the last):
+  // the re-ignition time, or < 0 when the flight ends.
+  virtual double after_cutoff(const Flight& f) = 0;
+};
+
 class Flight {
  public:
   Flight(const FlightConfig& cfg, const World& world);
@@ -157,6 +183,15 @@ class Flight {
   double attitude_error_now() const;
   Vec3 attitude_error_vector() const;
   void force_schedule_update() { next_schedule_ = -1; }
+  // D4: connect a guidance (before the first step_frame; not owned).
+  void set_guidance(FlightGuidance* g) { guide_ = g; }
+  CommandGenerator& mutable_command() { return cmdgen_; }
+  bool in_stage_coast() const { return seg_ == Seg::Coast; }
+  bool in_guided_coast() const { return seg_ == Seg::GuidedCoast; }
+  double segment_end() const { return seg_end_; }
+  // RK4 integration of the frame from y0 over len with the current frame inputs (gimbal
+  // command, thruster torque), the same arithmetic as step_frame without side effects.
+  State integrate(const State& y0, double len) const;
   // C1: hold the applied command (zero command rate) from now on.
   void freeze_command(bool on) { freeze_cmd_ = on; }
   // Last stability margins computed (step M) and the case-side plant they used.
@@ -215,7 +250,7 @@ class Flight {
   const DistributedAero* aero_ctl_ = nullptr;
 
   // segment state
-  enum class Seg { Burn, Coast, RestartCoast, RestartBurn, Done };
+  enum class Seg { Burn, Coast, RestartCoast, RestartBurn, Done, GuidedCoast };
   Seg seg_ = Seg::Burn;
   bool engine_on_ = true, done_ = false;
   double seg_end_ = 0;          // coast / restart-burn end time
@@ -239,6 +274,9 @@ class Flight {
   bool stage1_separated_ = false;
   double last_cmd_t_ = 0;
   bool freeze_cmd_ = false;
+  FlightGuidance* guide_ = nullptr;
+  int cut_stage_ = -1;
+  void guided_cutoff();
 };
 
 }  // namespace fts::d3

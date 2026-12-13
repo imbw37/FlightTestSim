@@ -63,6 +63,7 @@ Flight::Flight(const FlightConfig& cfg, const World& world)
   y_.v = cross(World::earth_rate(), y_.r);
   az_ = launch_azimuth(world.config().site.lat, v.target_inclination, v.target_speed,
                        norm(world.site_position(0.0, 0.0)));
+  if (!std::isnan(cfg_.azimuth_relative)) az_.relative = cfg_.azimuth_relative;  // D4 guided flights
   const LocalFrame f = world.site_frame(0.0);
   const Vec3 h0 = std::cos(az_.relative) * f.north + std::sin(az_.relative) * f.east;
   const Vec3 x = f.up, yv = normalized(cross(h0, f.up));
@@ -492,6 +493,14 @@ void Flight::step_frame() {
   } else {
     t_event = seg_end_;
   }
+  bool long_frame = false;  // D4 guided coast with frames longer than control_dt
+  if (guide_ && seg_ == Seg::GuidedCoast) {
+    const double lc = guide_->coast_frame_length(*this);
+    if (lc > len) {
+      len = lc;
+      long_frame = true;
+    }
+  }
   if (t_event - y_.t <= len + 1e-9) {
     len = std::max(0.0, t_event - y_.t);
     event_due = true;
@@ -511,6 +520,7 @@ void Flight::step_frame() {
     const double dt_cmd = y_.t - (rec_.empty() ? y_.t : static_cast<double>(last_cmd_t_));
     // SPEC 6: the applied command is held during the coast between stages
     if (freeze_cmd_) cmdgen_.stop();
+    else if (guide_) cmdgen_.update_raw(guide_->raw_command(*this), dt_cmd, seg_ == Seg::Coast);
     else cmdgen_.update(*world_, in, dt_cmd, seg_ == Seg::Coast);
     last_cmd_t_ = y_.t;
   }
@@ -520,8 +530,10 @@ void Flight::step_frame() {
   }
   control(last_, len);
   // integrate the frame
+  State y0;
+  if (guide_) y0 = y_;
   if (len > 0) {
-    const int n = std::max(1, static_cast<int>(std::ceil(len / cfg_.dt - 1e-9)));
+    const int n = long_frame ? 1 : std::max(1, static_cast<int>(std::ceil(len / cfg_.dt - 1e-9)));
     const double h = len / n;
     for (int i = 0; i < n; ++i) {
       Diag dg;
@@ -548,6 +560,15 @@ void Flight::step_frame() {
       done_ = true;
       event("state not finite: flight stopped");
       return;
+    }
+  }
+  if (guide_ && engine_on_ && len > 0) {  // D4: engine cutoff by the guidance's state condition
+    State yc;
+    if (guide_->cutoff(*this, y0, y_, len, &yc)) {
+      y_ = yc;
+      for (double& p : y_.prop) p = std::max(0.0, p);
+      event_due = false;  // the cutoff comes first
+      guided_cutoff();
     }
   }
   if (event_due) {
@@ -598,6 +619,15 @@ void Flight::step_frame() {
       case Seg::Done:
         done_ = true;
         break;
+      case Seg::GuidedCoast:  // D4: re-ignition chosen by the guidance
+        engine_on_ = true;
+        seg_ = Seg::Burn;
+        prop_end_ = 0.0;
+        windows_.push_back({y_.t, y_.t + cfg_.window});
+        event(conf_.bottom == cut_stage_ ? std::string("last stage re-ignition")
+                                         : "stage " + std::to_string(conf_.bottom + 1) + " ignition (second burn)");
+        next_schedule_ = -1;
+        break;
     }
   }
   // fairing: after stage-1 separation, when 1/2 rho v^3 first falls below 1135 W/m^2
@@ -612,6 +642,43 @@ void Flight::step_frame() {
     }
   }
   if (y_.t >= cfg_.t_max) done_ = true;
+}
+
+void Flight::guided_cutoff() {
+  const int last = cfg_.vehicle.n_stages() - 1;
+  engine_on_ = false;
+  cut_stage_ = conf_.bottom;
+  event("guidance cutoff (stage " + std::to_string(conf_.bottom + 1) + ")");
+  if (conf_.bottom < last) separate_stage();  // a reduced plan cut an upper stage early
+  const double t_ig = guide_->after_cutoff(*this);
+  if (t_ig > y_.t) {
+    seg_ = Seg::GuidedCoast;
+    seg_end_ = t_ig;
+  } else {
+    event("final shutdown");
+    seg_ = Seg::Done;
+    done_ = true;
+  }
+  next_schedule_ = -1;
+}
+
+State Flight::integrate(const State& y0, double len) const {
+  State y = y0;
+  if (!(len > 0)) return y;
+  const int n = std::max(1, static_cast<int>(std::ceil(len / cfg_.dt - 1e-9)));
+  const double h = len / n;
+  for (int i = 0; i < n; ++i) {
+    const StateDot k1 = derivative(y);
+    const StateDot k2 = derivative(advance(y, k1, h / 2));
+    const StateDot k3 = derivative(advance(y, k2, h / 2));
+    const StateDot k4 = derivative(advance(y, k3, h));
+    y = advance(y, combine4(k1, k2, k3, k4), h);
+    y.q = normalized(y.q);
+    const double lim = cfg_.gimbal.angle_max;
+    y.gp = clampd(y.gp, -lim, lim);
+    y.gy = clampd(y.gy, -lim, lim);
+  }
+  return y;
 }
 
 void Flight::run() {

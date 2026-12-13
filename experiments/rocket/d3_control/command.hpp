@@ -89,6 +89,20 @@ class CommandGenerator {
   void update(const World& world, const CommandInputs& in, double dt, bool frozen = false);
   void start_maneuver(double t);  // last stage shut down: hold, then rotate
   void stop() { follow_.stop(); }  // C1: keep the applied command, zero rate
+  // D4 guided flights: advance the applied command towards an externally computed raw target
+  // (same smoothing; frozen: stage coast). Not used by the D3 experiment.
+  void update_raw(const Quat& raw, double dt, bool frozen = false) {
+    if (!(dt > 0)) return;
+    raw_ = raw;
+    follow_.update(raw, dt, frozen);
+  }
+  // Raw target attitude with body x along x_in and roll 0 (body y towards y_ref).
+  Quat from_direction(const Vec3& x_in) const;
+  // D4 guided flights: phase times for the window labels (the guidance runs the program).
+  void set_phase_times(double kick, double air) {
+    t_kick_ = kick;
+    t_air_ = air;
+  }
   const Quat& command() const { return follow_.q(); }
   const Vec3& rate() const { return follow_.w(); }  // ECI angular rate of the applied command
   const Quat& raw() const { return raw_; }
@@ -98,8 +112,6 @@ class CommandGenerator {
   double air_relative_start() const { return t_air_; }
 
  private:
-  Quat from_direction(const Vec3& x) const;
-
   CommandParams p_;
   Vec3 up0_ecef_, h0_ecef_, y_ref_;
   CmdPhase phase_ = CmdPhase::Vertical;

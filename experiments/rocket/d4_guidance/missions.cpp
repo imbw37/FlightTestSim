@@ -1,0 +1,366 @@
+#include "missions.hpp"
+
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <numbers>
+#include <stdexcept>
+
+#include "experiment.hpp"
+#include "guided_flight.hpp"
+
+#ifndef FTS_DATA_DIR
+#define FTS_DATA_DIR "data"
+#endif
+
+namespace fts::d4 {
+
+namespace {
+constexpr double kDeg = std::numbers::pi / 180.0;
+}
+
+Mission mission_by_name(const std::string& name) {
+  Mission m;
+  m.name = name;
+  if (name == "A500") {
+    m.rocket = "A", m.payload = 300;
+    m.target.h_c = 500e3, m.target.inc = 51.6 * kDeg;
+  } else if (name == "A1200") {
+    m.rocket = "A", m.payload = 300;
+    m.target.h_c = 1200e3, m.target.inc = 97.6 * kDeg;
+  } else if (name == "B400") {
+    m.rocket = "B", m.payload = 5000;
+    m.target.h_c = 400e3, m.target.inc = 51.6 * kDeg;
+  } else if (name == "BGTO") {
+    m.rocket = "B", m.payload = 1500;
+    m.target.elliptic = true;
+    m.target.h_p = 250e3, m.target.h_a = 35786e3, m.target.inc = 6.0 * kDeg;
+    m.site_lat_deg = 5.0;
+  } else {
+    throw std::invalid_argument("unknown mission " + name);
+  }
+  return m;
+}
+
+std::vector<std::string> reference_missions() { return {"A500", "A1200", "B400", "BGTO"}; }
+
+void apply_run_setting(RunSettings& s, const std::string& kv) {
+  const auto eq = kv.find('=');
+  if (eq == std::string::npos) throw std::invalid_argument("setting needs key=value: " + kv);
+  const std::string k = kv.substr(0, eq);
+  const double x = std::strtod(kv.substr(eq + 1).c_str(), nullptr);
+  if (k == "hplan") s.h_plan = x;
+  else if (k == "south") s.south = x != 0;
+  else if (k == "theta") s.theta_fixed_deg = x;
+  else if (k == "bias") s.bias_fixed = x;
+  else if (k == "qpeg") s.q_peg = x;
+  else if (k == "tg") s.t_g = x;
+  else if (k == "nit") s.n_it = static_cast<int>(x);
+  else if (k == "grav") s.gravity = static_cast<int>(x);
+  else if (k == "tfreeze") s.t_freeze = x;
+  else if (k == "fknown") s.fairing_known = x != 0;
+  else if (k == "h1") s.h1 = x * 1e3;
+  else if (k == "hdir") s.h_dir = x * 1e3;
+  else if (k == "sixdof") s.sixdof = x != 0;
+  else if (k == "dt") s.dt = x;
+  else if (k == "hcoast") s.h_coast = x;
+  else if (k == "log_dt") s.log_dt = x;
+  else if (k == "orbit") s.orbit_check = x != 0;
+  else if (k == "scan_step") s.search.scan_step_deg = x;
+  else if (k == "tol") s.search.tol_deg = x;
+  else throw std::invalid_argument("unknown setting " + k);
+}
+
+const fts::d3::World& world_for(double lat_deg) {
+  static std::map<long, std::unique_ptr<fts::d3::World>> worlds;
+  const long key = std::lround(lat_deg * 1e6);
+  auto it = worlds.find(key);
+  if (it != worlds.end()) return *it->second;
+  fts::d3::WorldConfig c;
+  c.site.lat = lat_deg * kDeg;
+  c.gravity_file = std::string(FTS_DATA_DIR) + "/gravity/EGM2008_120.gfc";
+  auto w = std::make_unique<fts::d3::World>(c);
+  const fts::d3::World& ref = *w;
+  worlds.emplace(key, std::move(w));
+  return ref;
+}
+
+fts::d3::VehicleSpec mission_vehicle(const Mission& m) {
+  fts::d3::VehicleSpec v = fts::d3::rocket_by_name(m.rocket);
+  v.payload_mass = m.payload;
+  return v;
+}
+
+PlanConfig plan_config(const Mission& m, const RunSettings& s) {
+  PlanConfig c;
+  c.vehicle = mission_vehicle(m);
+  GuidanceConfig& g = c.guidance;
+  g.target = m.target;
+  g.h1 = s.h1;
+  g.h_dir = s.h_dir;
+  g.q_peg = s.q_peg;
+  g.t_g = s.t_g;
+  g.n_it = s.n_it;
+  g.t_freeze = s.t_freeze;
+  g.fairing_known = s.fairing_known;
+  g.peg.gravity = s.gravity == 1 ? GravityPrediction::NumericJ2 : GravityPrediction::Kepler;
+  g.peg_start_stage = 1;
+  c.h_plan = s.h_plan;
+  c.south = s.south;
+  return c;
+}
+
+namespace {
+double fpa(const Vec3& r, const Vec3& v) { return std::asin(dot(r, v) / (norm(r) * norm(v))); }
+
+void put_flight_elements(MetricMap& o, const std::string& p, const Mission& m, const Vec3& r, const Vec3& v) {
+  const TwoBody tb = two_body(r, v);
+  o[p + "da"] = tb.a - m.target.a_star();
+  o[p + "de"] = tb.e - m.target.e_star();
+  o[p + "di_deg"] = (tb.i - m.target.inc) / kDeg;
+  o[p + "dr"] = norm(r) - (kRref + m.target.h_lo());
+  o[p + "fpa_deg"] = fpa(r, v) / kDeg;
+  o[p + "hp_km"] = (tb.r_peri - kRref) / 1e3;
+  o[p + "ha_km"] = (tb.r_apo - kRref) / 1e3;
+}
+
+void put_guidance(MetricMap& o, const std::string& p, const GuidanceStats& g) {
+  o[p + "calls"] = g.calls;
+  o[p + "flags"] = g.flags;
+  o[p + "failures"] = g.failures;
+  o[p + "max_rho"] = g.max_rho;
+  o[p + "max_rho_flag"] = g.max_rho_flag;
+  o[p + "pre_it"] = g.pre_iterations;
+  o[p + "pre_conv"] = g.pre_converged;
+  o[p + "t_start"] = g.t_start;
+  o[p + "q_start"] = g.q_start;
+  o[p + "alt_start"] = g.alt_start;
+  o[p + "t_freeze1"] = g.t_freeze1;
+  o[p + "tcut_pred_first"] = g.t_cut_pred_first;
+  o[p + "tcut_pred_min"] = g.t_cut_pred_min;
+  o[p + "tcut_pred_max"] = g.t_cut_pred_max;
+  o[p + "t_cut1"] = g.t_cut1;
+  o[p + "t_cut2"] = g.t_cut2;
+  o[p + "max_ldot"] = g.max_cmd_rate;
+  o[p + "max_tgo_up"] = g.max_tgo_increase;
+  o[p + "t_apo_pred"] = g.t_apo_pred;
+  o[p + "dv2"] = g.dv2;
+  o[p + "tb2_pred"] = g.tb2;
+  o[p + "t_ig"] = g.t_ig;
+  o[p + "pre2_it"] = g.pre2_iterations;
+  o[p + "pre2_conv"] = g.pre2_converged;
+  o[p + "cut_late"] = g.cutoff_late;
+  o[p + "monotonic"] = g.monotonic;
+  o[p + "reductions"] = g.reductions;
+  o[p + "coast_ok"] = g.coast_ok;
+  o[p + "r_apo_pred"] = g.r_apo_pred;
+}
+
+// a, e excursion over one orbit after t_f (reported only, user decision 4).
+void orbit_excursion(const Guidance& g, double t0, Vec3 r, Vec3 v, double* da, double* de) {
+  const TwoBody tb0 = two_body(r, v);
+  const double period = 2.0 * std::numbers::pi * std::sqrt(tb0.a * tb0.a * tb0.a / kMu);
+  double amin = tb0.a, amax = tb0.a, emin = tb0.e, emax = tb0.e, t = t0;
+  const double dt = 10.0;
+  while (t < t0 + period) {
+    const double t1 = std::min(t + dt, t0 + period);
+    g.propagate(t, &r, &v, t1);
+    t = t1;
+    const TwoBody tb = two_body(r, v);
+    amin = std::min(amin, tb.a), amax = std::max(amax, tb.a);
+    emin = std::min(emin, tb.e), emax = std::max(emax, tb.e);
+  }
+  *da = amax - amin;
+  *de = emax - emin;
+}
+}  // namespace
+
+MetricMap run_mission(const Mission& m, const RunSettings& s, std::vector<std::string>* rep) {
+  MetricMap o;
+  auto line = [&](const char* fmt, auto... a) {
+    if (!rep) return;
+    char b[2048];
+    std::snprintf(b, sizeof b, fmt, a...);
+    rep->push_back(b);
+  };
+  const fts::d3::World& w = world_for(m.site_lat_deg);
+  const WorldEnvironment env(w);
+  PlanConfig pc = plan_config(m, s);
+  // ---------------------------------------------------------------- planning
+  const auto c0 = std::chrono::steady_clock::now();
+  PlanResult pr;
+  if (s.theta_fixed_deg >= 0) {
+    PlanConfig cc = pc;
+    cc.theta_k = s.theta_fixed_deg * kDeg;
+    if (s.bias_fixed < 1e299) cc.guidance.apogee_bias = s.bias_fixed;
+    pr.best = fly_plan(cc, env);
+    pr.theta_k = cc.theta_k;
+    pr.psi = pr.best.psi;
+    pr.apogee_bias = cc.guidance.apogee_bias;
+    pr.ok = pr.best.ok;
+    pr.fail = pr.best.fail;
+    pr.flights = 1;
+  } else {
+    pr = plan_mission(pc, env, s.search);
+  }
+  const double cpu_plan = std::chrono::duration<double>(std::chrono::steady_clock::now() - c0).count();
+  const PlanFlight& pf = pr.best;
+  o["p_ok"] = pr.ok;
+  o["p_theta_deg"] = pr.theta_k / kDeg;
+  o["p_psi_deg"] = pr.psi / kDeg;
+  o["p_sigma_deg"] = pf.sigma_i / kDeg;
+  o["p_bias"] = pr.apogee_bias;
+  for (std::size_t k = 0; k < pr.bias_steps.size(); ++k) o["p_bias_err" + std::to_string(k)] = pr.bias_steps[k];
+  o["p_remaining"] = pf.remaining;
+  o["p_flights"] = pr.flights;
+  o["p_cpu"] = cpu_plan;
+  o["p_cpu_flight"] = pf.cpu;
+  o["p_steps"] = pf.steps;
+  o["p_t_vertical"] = pf.t_vertical;
+  o["p_t_hold_end"] = pf.t_hold_end;
+  o["p_t_sep1"] = pf.t_sep1;
+  o["p_t_ign2"] = pf.t_ign2;
+  o["p_t_fairing"] = pf.t_fairing;
+  o["p_alt_fairing"] = pf.alt_fairing;
+  o["p_t_sep2"] = pf.t_sep2;
+  o["p_t_ign3"] = pf.t_ign3;
+  o["p_t_cut1"] = pf.t_cut1;
+  o["p_t_ig"] = pf.t_ig;
+  o["p_t_cut2"] = pf.t_cut2;
+  o["p_q_max"] = pf.q_max;
+  o["p_t_q_max"] = pf.t_q_max;
+  o["p_q_ign2"] = pf.q_ign2;
+  o["p_alt_sep1"] = pf.alt_sep1;
+  o["p_v_sep1"] = norm(pf.v_sep1);
+  o["p_fpa_sep1_deg"] = fpa(pf.r_sep1, pf.v_sep1) / kDeg;
+  o["p_fres1"] = pf.f_resid1;
+  o["p_fres2"] = pf.f_resid2;
+  o["p_mass_check_rel"] = pf.mass_check / std::max(1.0, pf.mass_end);
+  o["p_max_rate_cmd_dps"] = pf.max_rate_cmd / kDeg;
+  o["p_ang_prog_peg_deg"] = pf.ang_prog_peg / kDeg;
+  o["p_loss_ideal"] = pf.losses.ideal;
+  o["p_loss_pressure"] = pf.losses.pressure;
+  o["p_loss_drag"] = pf.losses.drag;
+  o["p_loss_gravity"] = pf.losses.gravity;
+  o["p_loss_steering"] = pf.losses.steering;
+  if (pf.t_cut1 > 0) {
+    const Vec3 vr = pf.v_cut1 - cross(Vec3{0, 0, 7.292115e-5}, pf.r_cut1);
+    o["p_vair_cut1"] = norm(vr);
+  }
+  put_flight_elements(o, "p_", m, pf.r_end, pf.v_end);
+  put_guidance(o, "pg_", pf.gs);
+  o["p_burn2"] = pf.t_cut2 > 0 ? pf.t_cut2 - pf.t_ig : 0;
+  {
+    const fts::d3::VehicleSpec v = mission_vehicle(m);
+    o["p_last_prop"] = v.stages.back().prop_mass;
+  }
+  line("%s plan: %s theta_k %.4f deg, psi %.4f deg (Sigma_I %.4f), remaining %.3f kg, bias %.1f m, %d flights, %.1f s",
+       m.name.c_str(), pr.ok ? "ok" : ("FAILED: " + pr.fail).c_str(), pr.theta_k / kDeg, pr.psi / kDeg,
+       pf.sigma_i / kDeg, pf.remaining, pr.apogee_bias, pr.flights, cpu_plan);
+  for (const auto& sp : pr.scan)
+    line("    scan theta %.3f: %s %.3f kg %s", sp.theta_deg, sp.ok ? "ok" : "fail", sp.remaining, sp.fail.c_str());
+  for (const auto& sp : pr.search)
+    line("    search theta %.5f: %s %.4f kg %s", sp.theta_deg, sp.ok ? "ok" : "fail", sp.remaining, sp.fail.c_str());
+  for (const std::string& n : pf.gs.notes) line("    note: %s", n.c_str());
+  if (!pr.ok || !s.sixdof) return o;
+  // ---------------------------------------------------------------- 6DOF
+  const fts::d3::VehicleSpec v = mission_vehicle(m);
+  fts::d3::FlightConfig fc = fts::d3::base_config(v);
+  fc.restart_test = false;
+  fc.t_max = 1e6;
+  fc.azimuth_relative = pr.psi;
+  fc.dt = fc.control_dt = s.dt;
+  fc.log_dt = s.log_dt;
+  GuidanceConfig gc = pc.guidance;
+  gc.apogee_bias = pr.apogee_bias;
+  gc.t_fairing_plan = pf.t_fairing;
+  GuidedFlight gf(gc, v, env, pf.table, s.h_coast);
+  fts::d3::Flight fl(fc, w);
+  fl.set_guidance(&gf);
+  fl.mutable_command().set_phase_times(pf.t_vertical, pf.t_hold_end);
+  const auto c1 = std::chrono::steady_clock::now();
+  fl.run();
+  gf.finish(fl);
+  const double cpu6 = std::chrono::duration<double>(std::chrono::steady_clock::now() - c1).count();
+  const fts::d3::FlightMetrics& fm = fl.metrics();
+  const fts::d3::State& y = fl.state();
+  const GuidanceStats& gs = gf.guidance().stats();
+  const GuidedStats& st = gf.stats();
+  o["f_cpu"] = cpu6;
+  o["f_frames"] = fm.frames;
+  o["f_frames_coast"] = st.frames_coast;
+  const bool reached = gf.guidance().phase() == GuidePhase::Done && !st.depleted;
+  o["f_reached"] = reached;
+  o["f_depleted"] = st.depleted;
+  o["f_remaining"] = y.prop[v.n_stages() - 1];
+  put_flight_elements(o, "f_", m, y.r, y.v);
+  put_guidance(o, "fg_", gs);
+  o["f_t_end"] = y.t;
+  o["f_fres1"] = st.f_resid1;
+  o["f_fres2"] = st.f_resid2;
+  o["f_cutlen1"] = st.cut_len1;
+  o["f_cutlen2"] = st.cut_len2;
+  o["f_burn2"] = gs.t_cut2 > 0 ? gs.t_cut2 - gs.t_ig : 0;
+  o["f_table_cmd_diff_deg"] = st.max_table_cmd_diff / kDeg;
+  o["f_ang_prog_peg_deg"] = st.ang_prog_peg / kDeg;
+  o["f_max_rate_cmd_dps"] = st.max_cmd_rate_peg / kDeg;
+  {
+    const fts::d3::MassModel mm(v);
+    const double m_end = mm.properties(fl.configuration(), y.prop).mass;
+    o["f_mass_check_rel"] = (m_end - (st.m0 - st.burned - st.dropped)) / m_end;
+    o["f_mass_sum_vs_model_rel"] = (gf.mass(fl.configuration(), y.prop) - m_end) / m_end;
+  }
+  // D3 criteria (decision 0006 2.9)
+  o["f_err_out_deg"] = fm.max_err_outside / kDeg;
+  o["f_t_err_out"] = fm.t_max_err_outside;
+  o["f_err_win_deg"] = fm.max_err_window / kDeg;
+  o["f_t_err_win"] = fm.t_max_err_window;
+  o["f_err_ign_deg"] = fm.err_ignition / kDeg;
+  o["f_err_stage1_deg"] = fm.err_stage1 / kDeg;
+  o["f_err_upper_deg"] = fm.err_upper / kDeg;
+  o["f_alpha_maxq_deg"] = fm.max_alpha_maxq / kDeg;
+  o["f_alpha_atm_deg"] = fm.max_alpha_atmos / kDeg;
+  o["f_q_max"] = fm.q_max;
+  o["f_t_q_max"] = fm.t_q_max;
+  o["f_sat_max"] = fm.max_sat_episode;
+  o["f_gimbal_max_deg"] = fm.max_gimbal / kDeg;
+  o["f_gimbal_rate_max_dps"] = fm.max_gimbal_rate / kDeg;
+  o["f_pm_min"] = fm.pm_min;
+  o["f_gr_min"] = fm.gr_min;
+  o["f_gi_min"] = fm.gi_min;
+  o["f_unstable"] = fm.unstable_updates;
+  o["f_pass_att"] = fm.pass_attitude();
+  o["f_pass_alpha"] = fm.pass_alpha();
+  o["f_pass_sat"] = fm.pass_saturation();
+  o["f_pass_margins"] = fm.pass_margins(true);
+  o["f_finite"] = fm.finite;
+  o["f_events_ok"] = fm.events_ok;
+  o["f_p3_ok"] = fm.p3_ok;
+  o["f_rcs_sat"] = fm.max_rcs_sat_episode;
+  o["f_q_fairing"] = fm.q_at_fairing;
+  // V6: stage-1 separation, planner vs 6DOF
+  o["f_t_sep1"] = fm.t_sep1;
+  o["v6_dt_sep1"] = fm.t_sep1 - pf.t_sep1;
+  o["v6_dr_sep1"] = norm(fm.r_sep1 - pf.r_sep1);
+  o["v6_dvdir_sep1_deg"] =
+      std::acos(std::clamp(dot(normalized(fm.v_sep1), normalized(pf.v_sep1)), -1.0, 1.0)) / kDeg;
+  o["v6_dspeed_sep1_rel"] = (norm(fm.v_sep1) - norm(pf.v_sep1)) / norm(pf.v_sep1);
+  o["v6_dalt_sep1"] = w.geodetic(fm.t_sep1, fm.r_sep1).h - pf.alt_sep1;
+  for (const auto& e : fl.events()) {
+    if (e.what == "fairing separation") o["f_t_fairing"] = e.t;
+    if (e.what == "stage 2 ignition") o["f_t_ign2"] = e.t;
+  }
+  if (s.orbit_check) {
+    double da = 0, de = 0;
+    orbit_excursion(gf.guidance(), y.t, y.r, y.v, &da, &de);
+    o["f_orbit_da"] = da;
+    o["f_orbit_de"] = de;
+  }
+  line("%s 6DOF: %s da %.3f m, de %.3e, di %.6f deg, remaining %.3f kg, cpu %.1f s", m.name.c_str(),
+       reached ? "reached" : "NOT reached", o["f_da"], o["f_de"], o["f_di_deg"], o["f_remaining"], cpu6);
+  for (const auto& e : fl.events()) line("    t %10.3f  %s", e.t, e.what.c_str());
+  for (const std::string& n : gs.notes) line("    note: %s", n.c_str());
+  return o;
+}
+
+}  // namespace fts::d4

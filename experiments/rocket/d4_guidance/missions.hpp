@@ -1,0 +1,56 @@
+#pragma once
+// Missions and the run of one ascent (pre-launch planning + 6DOF guided flight) for the D4
+// experiment, with the settings that the experiment stages vary ("key=value").
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "environment.hpp"
+#include "planner.hpp"
+
+namespace fts::d4 {
+
+struct Mission {
+  std::string name;
+  std::string rocket;   // "A" or "B"
+  double payload = 0;   // [kg]
+  Target target;
+  double site_lat_deg = 35.0;  // geodetic
+};
+Mission mission_by_name(const std::string& name);  // A500, A1200, B400, BGTO
+std::vector<std::string> reference_missions();
+
+struct RunSettings {
+  // planner
+  double h_plan = 0.01;
+  bool south = false;
+  double theta_fixed_deg = -1;  // >= 0: no search
+  double bias_fixed = 1e300;    // < 1e299: no bias iteration
+  SearchSettings search;
+  // guidance (SPEC 9.4 baseline)
+  double q_peg = 1000.0, t_g = 1.0, t_freeze = 5.0, h1 = 200e3, h_dir = 250e3;
+  int n_it = 10;
+  int gravity = 0;  // 0 K, 1 N
+  bool fairing_known = false;
+  // 6DOF
+  bool sixdof = true;
+  double dt = 1e-3;       // integration and control step
+  double h_coast = 1e-3;  // guided-coast frame
+  double log_dt = -1;
+  bool orbit_check = true;  // one orbit after t_f (a, e excursions, reported)
+};
+void apply_run_setting(RunSettings& s, const std::string& kv);
+
+// One world per site latitude and process (NRLMSISE-00 is single-threaded).
+const fts::d3::World& world_for(double site_lat_deg);
+
+PlanConfig plan_config(const Mission& m, const RunSettings& s);
+fts::d3::VehicleSpec mission_vehicle(const Mission& m);
+
+using MetricMap = std::map<std::string, double>;
+// Plans and (if s.sixdof) flies one ascent; metrics with keys p_* (planner) and f_* (6DOF).
+// events (optional) receives printable lines.
+MetricMap run_mission(const Mission& m, const RunSettings& s, std::vector<std::string>* report = nullptr);
+
+}  // namespace fts::d4
