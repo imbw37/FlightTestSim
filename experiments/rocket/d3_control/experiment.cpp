@@ -196,6 +196,9 @@ void apply_setting(FlightConfig& c, const std::string& kv) {
   else if (k == "misalign") c.dist.misalign_angle = x * kDeg;
   else if (k == "misalign_az") c.dist.misalign_azimuth = x * kDeg;
   else if (k == "sep_py") c.dist.sep_rate = {c.dist.sep_rate.x, x * kDeg, x * kDeg};
+  else if (k == "sep_p") c.dist.sep_rate.y = x * kDeg;   // pitch only
+  else if (k == "sep_y") c.dist.sep_rate.z = x * kDeg;   // yaw only
+  else if (k == "keep_integ") c.keep_integrator = x != 0;
   else if (k == "sep_roll") c.dist.sep_rate.x = x * kDeg;
   else if (k == "roll0") c.dist.liftoff_roll_rate = x * kDeg;
   else if (k == "restart") c.restart_test = x != 0;
@@ -213,7 +216,7 @@ std::string config_key(const FlightConfig& c) {
     << c.aero_options.reynolds_fade_start_mn << ',' << c.aero_options.reynolds_fade_end_mn << ','
     << static_cast<int>(c.aero_options.crossflow_band) << '|' << c.aero_var.potential_scale << ','
     << c.aero_var.cp_shift_m << ',' << c.aero_var.rotary_scale << '|' << c.jet_damping << c.inertia_rate
-    << c.cmd_sees_gust << '|' << c.cmd.vertical_speed << ',' << c.cmd.kick_angle << ',' << c.cmd.kick_rate << ','
+    << c.cmd_sees_gust << c.keep_integrator << '|' << c.cmd.vertical_speed << ',' << c.cmd.kick_angle << ',' << c.cmd.kick_rate << ','
     << c.cmd.q_switch << ',' << c.cmd.follow.rate_limit << ',' << c.cmd.follow.accel_limit << ','
     << c.cmd.follow.gain << ',' << c.cmd.follow.brake_fraction << ',' << c.cmd.follow.jump_factor << ','
     << c.cmd.maneuver_angle << ',' << c.cmd.maneuver_delay << '|' << c.ctl.zeta << ',' << c.ctl.wn_min << ','
@@ -423,6 +426,7 @@ std::vector<MetricMap> run_parallel(const std::vector<Job>& jobs, int nproc) {
     }
   }
   std::atomic<std::size_t> next{0};
+  std::vector<std::string> failed;
   auto worker = [&] {
     for (;;) {
       const std::size_t n = next++;
@@ -436,7 +440,11 @@ std::vector<MetricMap> run_parallel(const std::vector<Job>& jobs, int nproc) {
 #else
       FILE* p = popen(cmd.c_str(), "r");
 #endif
-      if (!p) continue;
+      if (!p) {
+        std::lock_guard<std::mutex> lk(cache_mutex());
+        failed.push_back(cmd + " (could not start)");
+        continue;
+      }
       char line[16384];
       MetricMap m;
       std::string raw;
@@ -448,12 +456,17 @@ std::vector<MetricMap> run_parallel(const std::vector<Job>& jobs, int nproc) {
         m = parse_metrics(l);
       }
 #ifdef _WIN32
-      _pclose(p);
+      const int status = _pclose(p);
 #else
-      pclose(p);
+      const int status = pclose(p);
 #endif
       out[i] = m;
       ++g_run;
+      if (m.empty() || status != 0) {
+        std::lock_guard<std::mutex> lk(cache_mutex());
+        failed.push_back(cmd + " (exit status " + std::to_string(status) + (m.empty() ? ", no METRICS line)" : ")"));
+        continue;
+      }
       if (!m.empty()) {
         std::lock_guard<std::mutex> lk(cache_mutex());
         cache()[keys[i]] = m;
@@ -467,6 +480,11 @@ std::vector<MetricMap> run_parallel(const std::vector<Job>& jobs, int nproc) {
   std::vector<std::thread> th;
   for (int k = 0; k < nproc; ++k) th.emplace_back(worker);
   for (auto& t : th) t.join();
+  if (!failed.empty()) {  // a flight without a result is a hard error, never a silent fail or NaN
+    std::string msg = std::to_string(failed.size()) + " flight(s) failed:";
+    for (const std::string& f : failed) msg += "\n  " + f;
+    throw std::runtime_error(msg);
+  }
   return out;
 }
 

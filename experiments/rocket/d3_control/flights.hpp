@@ -18,6 +18,8 @@ struct CaseDef {
 // Reference case + the 12 sensitivity cases of SPEC 8.
 std::vector<CaseDef> flight_cases();
 
+// Prints the assumptions this experiment adds to the SPEC (each marked [가정]).
+void print_assumptions();
 // K: pitch-over angle theta_k (full-burn gravity turn ends at the target altitude).
 bool step_kick(const std::filesystem::path& dir);
 // Q: nominal flights without disturbances (max-q time and altitude, time histories, run time).

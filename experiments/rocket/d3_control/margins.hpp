@@ -7,6 +7,8 @@
 //   many dB the gain can fall before the closed loop goes unstable (smallest; only exists
 //   for an open-loop unstable plant, M_alpha > 0 in the pitch loop)
 // - gain-increase margin: at the crossings with |L| < 1, by how many dB it can rise
+// - a type-0 loop (no free integrator, e.g. PD on an unstable plant) whose L(0) is negative real
+//   counts as a crossing at w -> 0
 // These are margins only if the closed loop is stable at the nominal gain; that is checked
 // separately with the Routh-Hurwitz criterion on D(s)(1 + sT/2) + N(s)(1 - sT/2) (first-order
 // Pade delay).

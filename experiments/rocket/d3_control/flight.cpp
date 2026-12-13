@@ -232,7 +232,7 @@ PlantCoefficients Flight::compute_plant_coefficients(const State& s, const Atmos
   const double le = mass_.exit_station(conf_) - mp.s_cg;
   const double re = nozzle_exit_radius(cfg_.vehicle, conf_.bottom);
   const bool idot = reference || cfg_.inertia_rate, jet = reference || cfg_.jet_damping;
-  p.c_damp = (idot ? -mdot * mp.dit_dmp : 0.0) + (jet ? mdot * (le * le + re * re / 4.0) : 0.0);
+  p.c_damp = mass_flow_pitch_damping(mdot, mp.dit_dmp, le, re, idot, jet);
   Vec3 W, Wd;
   wind(s, &W, &Wd);
   const Vec3 v_air = s.v - cross(World::earth_rate(), s.r) - W;
@@ -311,7 +311,7 @@ void Flight::control(const Diag& /*d*/, double frame_len) {
     if (!hold(y_.gy, gy_cmd_, diy)) ui_y_ += diy;
   } else {
     gp_cmd_ = gy_cmd_ = 0.0;
-    ui_p_ = ui_y_ = 0.0;  // reset for the next ignition
+    if (!cfg_.keep_integrator) ui_p_ = ui_y_ = 0.0;  // [가정] reset for the next ignition
   }
   const MassProperties mp = mass_.properties(conf_, y_.prop);
   const int k = conf_.bottom;
@@ -410,7 +410,7 @@ void Flight::record(const Diag& d) {
   } else {
     sat_ep_start_ = -1;  // a new engine starts a new count
   }
-  rec_.push_back({static_cast<float>(t), static_cast<float>(d.q_inf), static_cast<float>(d.alpha),
+  rec_.push_back({t, static_cast<float>(d.q_inf), static_cast<float>(d.alpha),
                   static_cast<float>(err), rec_g, rec_r});
   m_.max_coriolis_ratio = std::max(m_.max_coriolis_ratio, d.coriolis_ratio);
   m_.max_added_mass_ratio = std::max(m_.max_added_mass_ratio, d.added_mass_ratio);
@@ -674,7 +674,7 @@ void Flight::finish() {
     if (r.q >= rules::kMaxQRegionFraction * m_.q_max) m_.max_alpha_maxq = std::max(m_.max_alpha_maxq, static_cast<double>(r.alpha));
     if (t < t_sep1) m_.err_stage1 = std::max(m_.err_stage1, err);
     for (double ti : ignitions)
-      if (t >= ti && t <= ti + 5) m_.err_ignition = std::max(m_.err_ignition, err);
+      if (t >= ti && t <= ti + rules::kIgnitionWindowS) m_.err_ignition = std::max(m_.err_ignition, err);
     bool in_window = false;
     for (const auto& w : windows_)
       if (t >= w.first && t <= w.second) in_window = true;

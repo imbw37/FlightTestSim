@@ -67,4 +67,8 @@ double attitude_error_angle(const Quat& q, const Quat& q_cmd) {
   return 2.0 * std::atan2(norm(e.vec()), std::fabs(e.w));
 }
 
+double mass_flow_pitch_damping(double mdot, double dit_dmp, double le, double re, bool idot, bool jet) {
+  return (idot ? -mdot * dit_dmp : 0.0) + (jet ? mdot * (le * le + re * re / 4.0) : 0.0);
+}
+
 }  // namespace fts::d3

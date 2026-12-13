@@ -54,6 +54,12 @@ struct RotationMoments {
 RotationMoments rotation_moments(const Vec3& w, const RotationTerms& rt);
 Vec3 angular_acceleration(const Vec3& w, const Vec3& m_ext, const RotationTerms& rt);
 
+// Pitch damping coefficient of the variable-mass terms [N m s/rad] (positive = damping):
+// c = Idot_t + mdot (l_e^2 + R_e^2/4) with Idot_t = -mdot dIt/dm_p (idot / jet switch the two
+// parts). Used by the gain design and the margins (Flight::compute_plant_coefficients); J2 tests it.
+double mass_flow_pitch_damping(double mdot, double dit_dmp, double l_exit, double r_exit, bool idot = true,
+                               bool jet = true);
+
 // q' = 1/2 q (0, w)
 Quat quaternion_rate(const Quat& q, const Vec3& w);
 

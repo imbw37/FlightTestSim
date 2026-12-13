@@ -232,12 +232,14 @@ bool test_j1(const std::filesystem::path& dir) {
   const J1Result nid = run_j1(v, w0, t_end, dt, {true, false}, nullptr);
   const J1Result njet = run_j1(v, w0, t_end, dt, {false, true}, nullptr);
   const J1Result coarse = run_j1(v, w0, t_end, 4e-3, {}, nullptr);
-  const bool ok = r.max_rel <= 1e-8;
-  say("|H(0)| = %.6g kg m2/s; max |H(t) - H(0)| / |H(0)| = %.2e (end %.2e). %s (criterion 1e-8)",
-      r.h0, r.max_rel, r.final_rel, verdict(ok));
-  say("Negative controls (same run without one term): without -Idot w: %.2e; without the jet term "
-      "-mdot r_e x (w x r_e): %.2e. RK4 at 4 ms: %.2e.",
-      nid.max_rel, njet.max_rel, coarse.max_rel);
+  // the negative controls must break the 1e-8 criterion by far (else the test is blunt)
+  const bool neg_ok = nid.max_rel > 1e-4 && njet.max_rel > 1e-4;
+  const bool ok = r.max_rel <= 1e-8 && neg_ok;
+  say("|H(0)| = %.6g kg m2/s; max |H(t) - H(0)| / |H(0)| = %.2e (end %.2e) (criterion 1e-8)", r.h0, r.max_rel,
+      r.final_rel);
+  say("Negative controls (same run without one term, must exceed 1e-4): without -Idot w: %.2e; without the jet "
+      "term -mdot r_e x (w x r_e): %.2e -> %s. RK4 at 4 ms: %.2e.",
+      nid.max_rel, njet.max_rel, neg_ok ? "both fail as they must" : "A CONTROL DID NOT FAIL", coarse.max_rel);
   say("J1 %s", verdict(ok));
   say("");
   return ok;
@@ -269,10 +271,10 @@ bool test_j2(const std::filesystem::path& dir) {
   y.prop[0] = m0;
   const double c_an = mdot * (re * re - R * R) / 4.0;
   double max_c = 0, max_q = 0;
-  auto coeff = [&](const State& s) {
+  auto coeff = [&](const State& s) {  // the function the gain design and the margins use
     const MassProperties p = mm.properties(cfg, s.prop);
     const double le = mm.exit_station(cfg) - p.s_cg;
-    return -mdot * p.dit_dmp + mdot * (le * le + re * re / 4.0);
+    return mass_flow_pitch_damping(mdot, p.dit_dmp, le, re);
   };
   auto deriv = [&](const State& s) {
     StateDot d;
@@ -341,13 +343,14 @@ bool test_j1b(const std::filesystem::path& dir) {
   J1Options nd = o;
   nd.disc_ledger = false;
   const J1Result rn = run_j1(v, w0, t_end, dt, nd, nullptr);
-  const bool ok = r.max_rel <= 1e-8;
+  const bool neg_ok = rn.max_rel > 1e-4;
+  const bool ok = r.max_rel <= 1e-8 && neg_ok;
   say("Rocket A full stack, R_e %.2f m, w0 = (%.2f, %.2f, %.2f) rad/s, %.0f s, RK4 %.0f ms: |H(0)| %.6g, max rel "
-      "error %.2e (end %.2e). %s (criterion 1e-8)",
-      re, w0.x, w0.y, w0.z, t_end, dt * 1e3, r.h0, r.max_rel, r.final_rel, verdict(ok));
-  say("Negative control: same run with the disc term left out of the ledger: %.2e (the exit-plane term of the "
-      "equation is then unmatched).",
-      rn.max_rel);
+      "error %.2e (end %.2e) (criterion 1e-8)",
+      re, w0.x, w0.y, w0.z, t_end, dt * 1e3, r.h0, r.max_rel, r.final_rel);
+  say("Negative control (must exceed 1e-4): same run with the disc term left out of the ledger: %.2e (the "
+      "exit-plane term of the equation is then unmatched) -> %s.",
+      rn.max_rel, neg_ok ? "fails as it must" : "THE CONTROL DID NOT FAIL");
   say("J1b %s", verdict(ok));
   say("");
   return ok;

@@ -132,10 +132,18 @@ int main(int argc, char** argv) {
   try {
     say("D3 attitude-control experiment (SPEC.md)");
     say("");
+    print_assumptions();
     std::string verdicts;
     auto run = [&](const char* n, bool (*f)(const fs::path&)) {
       if (!want(n)) return;
-      const bool ok = f(dir);
+      bool ok = false;
+      try {
+        ok = f(dir);
+      } catch (const std::exception& e) {  // e.g. a failed child flight: the step fails, loudly
+        say("%s FAILED WITH AN ERROR: %s", n, e.what());
+        say("");
+        ok = false;
+      }
       verdicts += std::string(verdicts.empty() ? "" : ", ") + n + " " + verdict(ok);
     };
     run("M1", test_m1);

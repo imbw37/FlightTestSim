@@ -347,8 +347,11 @@ bool test_a2(const std::filesystem::path& dir) {
     }
   }
   const bool ok = worst <= 1e-6;
-  say("A2: model vs exact derivative of its own term: max rel diff %.1e. %s (criterion 1e-6)", worst,
-      verdict(ok));
+  say("A2: model vs exact derivative of its own term: max rel diff %.1e (criterion 1e-6). NOTE: SPEC 10 names the "
+      "R§2.3 derived formula as the criterion; the ratio model/R§2.3 is printed above (it differs where Cdn varies "
+      "with the local crossflow Reynolds number, which SPEC 4.2 requires). The verdict below is the own-derivative "
+      "check; the R§2.3 criterion is reported to the coordinator for a decision and not judged here.",
+      worst);
   say("A2 %s", verdict(ok));
   say("");
   return ok;

@@ -288,6 +288,21 @@ bool test_g1(const std::filesystem::path& dir) {
             "3,gain_reduction_db");
     ok = ok && pass;
   }
+  // (4) type-0 loop L = 2(s+1)/(s-1): L(0) = -2 lies on the negative real axis (a PD loop on an unstable
+  // plant looks like this); gain-reduction margin 20 log10 2 = 6.021 dB at w -> 0, no other crossing.
+  // Before the type-0 handling this case reported "none".
+  {
+    const double gr = 20 * std::log10(2.0);
+    const LoopMargins m = loop_margins({2.0, 2.0}, {-1.0, 1.0}, 0.0);
+    const bool pass = std::fabs(m.gain_reduction_db - gr) <= 0.01 && m.w_gain_reduction == 0.0 && m.stable &&
+                      m.gain_increase_db >= 1e299;
+    say("  (4) 2(s+1)/(s-1) (type 0): gain-reduction margin %s dB at w -> 0 (closed form %.4f dB); closed loop %s "
+        "-> %s",
+        db(m.gain_reduction_db).c_str(), gr, m.stable ? "stable" : "UNSTABLE", verdict(pass));
+    csv.row({gr, m.gain_reduction_db, std::fabs(m.gain_reduction_db - gr), m.w_gain_reduction, 0.0},
+            "4,gain_reduction_db_type0");
+    ok = ok && pass;
+  }
   // Routh-Hurwitz checks used for the closed-loop stability flag
   {
     const bool a = hurwitz_stable({6, 11, 6, 1});   // (s+1)(s+2)(s+3)

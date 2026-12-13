@@ -27,7 +27,7 @@
 namespace fts::d3 {
 
 // Bumped whenever the flight physics or control code changes (part of the result-cache key).
-inline constexpr int kFlightCodeVersion = 1;
+inline constexpr int kFlightCodeVersion = 2;
 
 struct Disturbances {
   double misalign_angle = 0;       // thrust misalignment [rad] (fixed w.r.t. the body)
@@ -48,6 +48,9 @@ struct FlightConfig {
   bool jet_damping = true;            // plant: -mdot r_e x (w x r_e) and the exit-area term
   bool inertia_rate = true;           // plant: -Idot w (variant runs only)
   bool cmd_sees_gust = false;         // guidance follows the gusty air velocity (reported variant)
+  // [가정] the gimbal integrator is reset to 0 at every engine shutdown (stage coast, restart
+  // coast); true keeps it across the coast (reported variant)
+  bool keep_integrator = false;
   CommandParams cmd;
   ControlDesign ctl;
   GimbalLimits gimbal;
@@ -124,7 +127,8 @@ struct FlightMetrics {
 };
 
 struct FrameRecord {  // per control frame, for windows and post-processing
-  float t, q, alpha, err;
+  double t;  // double: event times are compared with it (float lost the first frame after an ignition)
+  float q, alpha, err;
   float gimbal, rate;  // max |actual angle|, |actual rate| of the two axes while an engine burns, else 0
 };
 

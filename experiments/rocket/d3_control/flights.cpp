@@ -38,7 +38,7 @@ std::string where_label(int bits) {
   auto app = [&](const char* x) { s += (s.empty() ? "" : "+") + std::string(x); };
   if (bits & 1) app("pitch-over");
   if (bits & 2) app("gust");
-  if (bits & 4) app("after ignition");
+  if (bits & 4) app("after separation");
   return s;
 }
 
@@ -114,6 +114,49 @@ std::vector<CaseDef> flight_cases() {
           {"actuator_slow", {"tau=" + fmt("%.9g", rules::kActuatorSlowTauS)}}};
 }
 
+// ------------------------------------------------------------------ assumptions added to the SPEC
+void print_assumptions() {
+  const FlightConfig c = base_config(rocket_a());
+  const FollowerParams& fp = c.cmd.follow;
+  say("== Assumptions this experiment adds to the SPEC (each [가정]; effects in RESULTS.md) ==");
+  say("- [가정] gains (and the margins of step M) are updated every %g s and at events, held in between", c.schedule_dt);
+  say("- [가정] the gimbal integrator is reset to 0 at every engine shutdown (stage coast, restart coast); anti-windup "
+      "holds it only while the actual angle is at the stop and the command and the increment push outward");
+  say("- [가정] the gimbal of a new engine starts at 0 at separation, and the gimbal command is 0 while no engine burns");
+  say("- [가정] thruster PD law torque = sat(I (wn^2 e + 2 zeta wn e')), wn %g rad/s, zeta %g, every stage and axis",
+      c.ctl.rcs_wn, c.ctl.rcs_zeta);
+  say("- [가정] command 'hold' phase: after the pitch-over the attitude theta_k is held (Earth-fixed) until the "
+      "air-relative velocity has turned by theta_k, then the command follows that velocity");
+  say("- [가정] restart test: the 90 deg rotation (about body y) starts %g s after the first shutdown", c.cmd.maneuver_delay);
+  say("- [가정] command follower: closing gain %g 1/s, braking %g x the acceleration limit, a target faster than %g x "
+      "the rate limit is a jump (the last feed-forward is kept)",
+      fp.gain, fp.brake_fraction, fp.jump_factor);
+  say("- [가정] the gain schedule evaluates M_alpha and the damping at the airspeed including the gust (only the "
+      "guidance is gust-blind, SPEC 6)");
+  say("- [가정] the damping c of the gain design and of the margins is -dM/dq at alpha = 0 (+ Idot_t + jet term); the "
+      "alpha-dot / added-mass part is left out (C1 compares with the numerically linearised plant)");
+  say("- [가정] the case setting 'rot' (aero damping off / x2) also scales the added-mass (alpha-dot) term, including "
+      "the gust's dW/dt");
+  say("- [가정] searches (R): %d geometric bisections of [%g, %g] N m, about 3.7 %% resolution; decided = %g x the "
+      "passing end, i.e. up to %g x 1.037 of the true smallest passing value",
+      rules::kSearchIterations, rules::kRcsPitchYawBracket[1], rules::kRcsPitchYawBracket[0], rules::kThrusterMargin,
+      rules::kThrusterMargin);
+  say("- [가정] R: the thrusters not being searched are unlimited during each search");
+  say("- [가정] U: window lengths pitch-over = kick start .. air-relative following + %g s, after separation = %g s "
+      "from each ignition and the re-ignition",
+      rules::kKickWindowAfterS, rules::kIgnitionWindowS);
+  say("- [가정] K: theta_k makes the pure gravity turn (no disturbances, every stage burned out, no restart test, "
+      "kappa %g, no limits) end at the target altitude",
+      rules::kWFirstKappa);
+  say("- [가정] control 1 kHz zero-order hold; margins with a delay of half a control period; phase margin = the "
+      "shortest phase distance to -1 of either sign; crossings found on a 300-per-decade sweep of 1e-3..1e5 rad/s; "
+      "closed-loop stability by Routh-Hurwitz with a first-order Pade delay");
+  say("- [가정] the gust acts at the CG altitude on the whole body (SPEC 4.1 v_C,rel); its time derivative leaves out "
+      "the turning of the local frame along the path");
+  say("- [가정] ties in the W selections go to the first in scan order; 1997-model V_m outside the table: end row");
+  say("");
+}
+
 // ------------------------------------------------------------------ K: pitch-over angle
 bool step_kick(const std::filesystem::path& dir) {
   say("== K: pitch-over angle theta_k (SPEC 6, 9.1) ==");
@@ -152,11 +195,22 @@ bool step_kick(const std::filesystem::path& dir) {
                 rk);
       }
       std::sort(pts.begin(), pts.end());
+      bool bracketed = false;
       for (std::size_t j = 0; j + 1 < pts.size(); ++j) {
         if (pts[j].second >= target && pts[j + 1].second < target) {
           lo = pts[j].first;
           hi = pts[j + 1].first;
+          bracketed = true;
         }
+      }
+      if (!bracketed) {  // never extrapolate: the search interval must contain the target
+        say("Rocket %s: K FAILED: the final altitudes over theta_k %.4f-%.4f deg (%.1f-%.1f km) do not cross the "
+            "target %.1f km; widen the first interval",
+            rk.c_str(), pts.front().first, pts.back().first, pts.front().second / 1e3, pts.back().second / 1e3,
+            target / 1e3);
+        say("K FAIL");
+        say("");
+        return false;
       }
     }
     double flo = 0, fhi = 0;
@@ -281,13 +335,12 @@ const char* kScanHeader =
 
 void scan_row(Csv& csv, const std::string& rk, double kappa, const char* step, const GustCombo& c,
               const MetricMap& m) {
-  csv.row({kappa, 0, static_cast<double>(c.shape), c.base_km, c.gust_az_deg, c.mis_az_deg, get(m, "gw_gimbal"),
+  csv.row({static_cast<double>(c.shape), c.base_km, c.gust_az_deg, c.mis_az_deg, get(m, "gw_gimbal"),
            get(m, "t_gw_gimbal"), get(m, "gw_rate"), get(m, "t_gw_rate"), get(m, "gw_err"), get(m, "gw_alpha"),
            get(m, "t_gust_in"), get(m, "t_gust_out"), get(m, "alt_q_max") / 1e3, get(m, "gimbal_max"),
            get(m, "gimbal_rate_max"), get(m, "err_out"), get(m, "alpha_maxq"), get(m, "pm_min"), get(m, "gr_min"),
            get(m, "pass")},
-          rk);
-  (void)step;
+          rk + "," + fmt("%g", kappa) + "," + step);
 }
 
 // W1 + W2 for both rockets at one kappa. Prints the tables, writes w_scan_kappa<k>.csv.
@@ -487,7 +540,16 @@ struct KappaVerdict {
   MarginMin pm_ref, gr_ref, gi_ref, pm_sens, gr_sens, gi_sens;
   double worst_err = 0, worst_stage1 = 0, worst_alpha = 0, use_angle = 0, use_rate = 0;
   std::string worst_err_where, worst_stage1_where, fails;
+  // flights whose trajectory diverges (state not finite or attitude error >= 30 deg): their
+  // numbers are artefacts of the tumbling vehicle and are kept out of the statistics above
+  int diverged = 0;
+  double t_first_unstable = -1;
+  std::string first_unstable_where, diverged_where;
 };
+
+bool diverged_flight(const MetricMap& m) {
+  return get(m, "finite") != 1.0 || !(get(m, "err_out") < 30.0) || !(get(m, "err_win") < 30.0);
+}
 
 KappaVerdict judge_kappa(const std::vector<DFlight>& fl, const std::string& rk, double kappa) {
   KappaVerdict v;
@@ -503,6 +565,15 @@ KappaVerdict judge_kappa(const std::vector<DFlight>& fl, const std::string& rk, 
     }
     if (!margins_ok(m, f.reference)) v.margins = false;
     v.unstable += static_cast<int>(get(m, "unstable_updates"));
+    if (get(m, "t_first_unstable") >= 0 &&
+        (v.t_first_unstable < 0 || get(m, "t_first_unstable") < v.t_first_unstable))
+      v.t_first_unstable = get(m, "t_first_unstable"), v.first_unstable_where = w;
+    if (diverged_flight(m)) {
+      ++v.diverged;
+      if (v.diverged_where.empty()) v.diverged_where = w;
+      v.stage1 = false;
+      continue;
+    }
     (f.reference ? v.pm_ref : v.pm_sens).take(get(m, "pm_min"), get(m, "t_pm_min"), w);
     (f.reference ? v.gr_ref : v.gr_sens).take(get(m, "gr_min"), get(m, "t_gr_min"), w);
     (f.reference ? v.gi_ref : v.gi_sens).take(get(m, "gi_min"), get(m, "t_gi_min"), w);
@@ -522,14 +593,14 @@ const char* kDHeader =
     "gimbal_rate_max_dps,gw_gimbal_deg,gw_rate_dps,sat_max_s,pm_min_deg,t_pm_min_s,gr_min_db,t_gr_min_s,gi_min_db,"
     "t_gi_min_s,unstable_updates,margin_updates,margins_ok,p3_min";
 
-void d_row(Csv& csv, const DFlight& f) {
+void d_row(Csv& csv, const DFlight& f, const std::string& variant = "") {
   const auto& m = f.m;
   csv.row({f.kappa, get(m, "pass"), get(m, "err_out"), get(m, "t_err_out"), get(m, "err_win"), get(m, "err_stage1"),
            get(m, "alpha_maxq"), get(m, "gimbal_max"), get(m, "gimbal_rate_max"), get(m, "gw_gimbal"),
            get(m, "gw_rate"), get(m, "sat_max"), get(m, "pm_min"), get(m, "t_pm_min"), get(m, "gr_min"),
            get(m, "t_gr_min"), get(m, "gi_min"), get(m, "t_gi_min"), get(m, "unstable_updates"),
            get(m, "margin_updates"), margins_ok(m, f.reference) ? 1.0 : 0.0, get(m, "p3_min")},
-          f.rocket + "," + f.case_name + ",\"" + f.combo + "\"");
+          (variant.empty() ? "" : "\"" + variant + "\",") + f.rocket + "," + f.case_name + ",\"" + f.combo + "\"");
 }
 }  // namespace
 
@@ -566,9 +637,10 @@ bool step_design(const std::filesystem::path& dir) {
       const KappaVerdict v = judge_kappa(fl, rk, k);
       all = all && v.margins && v.flights && v.stage1;
       m_and_f = m_and_f && v.margins && v.flights;
-      say("kappa %g, %s: margins %s, flights %s (%d of %d pass), stage-1 error %s (worst %.3f deg, %s)", k, rk.c_str(),
-          v.margins ? "ok" : "NOT MET", v.flights ? "ok" : "NOT MET", v.n_pass, v.n, v.stage1 ? "ok" : "NOT MET",
-          v.worst_stage1, v.worst_stage1_where.c_str());
+      say("kappa %g, %s: margins %s, flights %s (%d of %d pass), stage-1 error %s (worst %.3f deg, %s)%s", k,
+          rk.c_str(), v.margins ? "ok" : "NOT MET", v.flights ? "ok" : "NOT MET", v.n_pass, v.n,
+          v.stage1 ? "ok" : "NOT MET", v.worst_stage1, v.worst_stage1_where.c_str(),
+          v.diverged ? (", trajectory diverges in " + std::to_string(v.diverged) + " flights").c_str() : "");
       say("    reference: phase %s deg, gain reduction %s dB, gain increase %s dB", v.pm_ref.str().c_str(),
           v.gr_ref.str(2).c_str(), v.gi_ref.str().c_str());
       say("    sensitivity: phase %s deg, gain reduction %s dB, gain increase %s dB; unstable frozen loops %d",
@@ -645,17 +717,32 @@ bool step_design(const std::filesystem::path& dir) {
         "the margins depend on the trajectory, not on the gust]; not judged):",
         chosen);
     say("| rocket | variant | flights pass | margins met | worst err [deg] | stage-1 err | alpha max-q | ref phase / "
-        "gain red. / gain inc. | sens. phase / gain red. / gain inc. | gimbal use [deg, deg/s] |");
-    say("|---|---|---|---|---|---|---|---|---|---|");
+        "gain red. / gain inc. | sens. phase / gain red. / gain inc. | gimbal use [deg, deg/s] | trajectory |");
+    say("  (statistics over the flights that do not diverge; diverged = state not finite or attitude error >= 30 deg)");
+    say("|---|---|---|---|---|---|---|---|---|---|---|");
     for (const Var& v : vars) {
       const auto vf = design_flights({chosen}, v.s, true);
-      for (const DFlight& f : vf) d_row(vcsv, f), (void)0;
+      for (const DFlight& f : vf) d_row(vcsv, f, v.name);
       for (const std::string rk : kRockets) {
         const KappaVerdict kv = judge_kappa(vf, rk, chosen);
-        say("| %s | %s | %d of %d | %s | %.3f (%s) | %.3f | %.2f | %.1f / %s / %.1f | %.1f / %s / %.1f | %.3f, %.2f |",
-            rk.c_str(), v.name, kv.n_pass, kv.n, kv.margins ? "yes" : "no", kv.worst_err, kv.worst_err_where.c_str(),
-            kv.worst_stage1, kv.worst_alpha, kv.pm_ref.v, db(kv.gr_ref.v).c_str(), kv.gi_ref.v, kv.pm_sens.v,
-            db(kv.gr_sens.v).c_str(), kv.gi_sens.v, kv.use_angle, kv.use_rate);
+        std::string traj = "ok";
+        if (kv.diverged > 0)
+          traj = "diverges in " + std::to_string(kv.diverged) + " of " + std::to_string(kv.n) + " flights (e.g. " +
+                 kv.diverged_where + ")";
+        if (kv.t_first_unstable >= 0)
+          traj += "; first unstable frozen loop at t " + fmt("%.1f", kv.t_first_unstable) + " s (" +
+                  kv.first_unstable_where + ")";
+        if (kv.diverged == kv.n) {
+          say("| %s | %s | %d of %d | %s | - | - | - | - | - | - | %s |", rk.c_str(), v.name, kv.n_pass, kv.n,
+              kv.margins ? "yes" : "no", traj.c_str());
+        } else {
+          say("| %s | %s | %d of %d | %s | %.3f (%s) | %.3f | %.2f | %.1f / %s / %.1f | %.1f / %s / %.1f | %.3f, %.2f | "
+              "%s |",
+              rk.c_str(), v.name, kv.n_pass, kv.n, kv.margins ? "yes" : "no", kv.worst_err,
+              kv.worst_err_where.c_str(), kv.worst_stage1, kv.worst_alpha, kv.pm_ref.v, db(kv.gr_ref.v).c_str(),
+              kv.gi_ref.v, kv.pm_sens.v, db(kv.gr_sens.v).c_str(), kv.gi_sens.v, kv.use_angle, kv.use_rate,
+              traj.c_str());
+        }
       }
     }
   }
@@ -670,6 +757,10 @@ bool step_use(const std::filesystem::path& dir) {
       "kappa: all cases x design combinations (the D flights) and every W1/W2 flight; use = largest actual |delta| and "
       "|delta'| of either axis while an engine burns; decided = %g x use, rounded up to %g deg and %g deg/s ==",
       rules::kGimbalMargin, rules::kGimbalAngleStepDeg, rules::kGimbalRateStepDps);
+  say("Where each maximum came from (SPEC 9.5 segments) [가정: window lengths]: pitch-over = kick start .. start of "
+      "air-relative velocity following + %g s; gust = gust window; after separation = %g s from each upper-stage "
+      "ignition and the re-ignition (the gimbal is idle in the coast before); other = outside all three.",
+      rules::kKickWindowAfterS, rules::kIgnitionWindowS);
   struct UF {
     std::string rocket, label;
     MetricMap m;
@@ -713,7 +804,7 @@ bool step_use(const std::filesystem::path& dir) {
     const UF* fa = nullptr;
     const UF* fr = nullptr;
     const char* segs[] = {"kick", "gust", "ign", "other"};
-    const char* seg_names[] = {"pitch-over", "gust", "after ignition", "other"};
+    const char* seg_names[] = {"pitch-over", "gust", "after separation", "other"};
     double sg[4] = {0, 0, 0, 0}, sr[4] = {0, 0, 0, 0};
     std::string sgw[4], srw[4];
     int n = 0, missing = 0;
@@ -981,6 +1072,38 @@ bool step_flights(const std::filesystem::path& dir) {
           refcase.push_back(c.reference());
         }
   }
+  const std::size_t n_spec = jobs.size();
+  // Added to SPEC 9.7 (review M1): the design combinations exactly as decided (the rate
+  // combination keeps its own misalignment azimuth), all cases, and the roll-sizing case with every
+  // decided value. Judged like the rest.
+  for (const std::string rk : kRockets) {
+    const Decided& d = decided(rk);
+    for (const GustCombo& g : d.combos()) {
+      const GustSite* site = nullptr;
+      for (const GustSite& s : d.sites)
+        if (s.shape == g.shape && s.base_km == g.base_km) site = &s;
+      std::size_t gi = 0;
+      while (gi < rules::kGustDirectionsDeg.size() && rules::kGustDirectionsDeg[gi] != g.gust_az_deg) ++gi;
+      if (site && gi < rules::kGustDirectionsDeg.size() && site->worst_mis[gi] == g.mis_az_deg) continue;  // flown
+      for (const CaseDef& c : flight_cases()) {
+        Job j{rk, disturbance_settings(), ""};
+        add(j.settings, combo_settings(g));
+        add(j.settings, c.settings);
+        jobs.push_back(j);
+        labels.push_back(rk + "," + c.name + ",\"" + combo_label(g) + " (design combination)\"");
+        refcase.push_back(c.reference());
+      }
+    }
+    Job j{rk, disturbance_settings(), ""};
+    add(j.settings, combo_settings(d.angle_combo));
+    j.settings.push_back("roll0=" + fmt("%g", rules::kRollSizingRateDps));
+    j.settings.push_back("sep_roll=" + fmt("%g", rules::kRollSizingRateDps));
+    jobs.push_back(j);
+    labels.push_back(rk + ",roll_sizing,\"" + combo_label(d.angle_combo) + " (roll 2 deg/s, all decided values)\"");
+    refcase.push_back(true);
+  }
+  say("Flights: %zu by SPEC 9.7 + %zu added (design combinations as decided, roll-sizing case with all decided values)",
+      n_spec, jobs.size() - n_spec);
   const auto res = run_parallel(jobs);
   Csv csv(dir / "f_flights.csv",
           "rocket,case,combination,pass,pass_attitude,pass_alpha,pass_saturation,finite,events_ok,p3_ok,p3_min,"
@@ -1018,8 +1141,22 @@ bool step_flights(const std::filesystem::path& dir) {
              get(m, "final_alt") / 1e3, get(m, "cpu")},
             labels[i]);
   }
-  say("Saturation: longest episode %.3f s, sum of saturated time over all %zu flights %.3f s (0 expected)", sat_max,
-      jobs.size(), sat_sum);
+  say("Saturation: longest episode %.3f s, sum of saturated time over all %zu flights %.3f s (SPEC 9.7 expects 0)",
+      sat_max, jobs.size(), sat_sum);
+  {
+    int n_sat = 0;
+    say("| flights with gimbal saturation | longest episode [s] (start [s]) | total [s] | gimbal max [deg] | rate max "
+        "[deg/s] |");
+    say("|---|---|---|---|---|");
+    for (std::size_t i = 0; i < jobs.size(); ++i) {
+      const auto& m = res[i];
+      if (!(get(m, "sat_total") > 0)) continue;
+      ++n_sat;
+      say("| %s | %.3f (%.3f) | %.3f | %.3f | %.3f |", labels[i].c_str(), get(m, "sat_max"), get(m, "t_sat_max"),
+          get(m, "sat_total"), get(m, "gimbal_max"), get(m, "gimbal_rate_max"));
+    }
+    say("%d of %zu flights touch a gimbal limit", n_sat, jobs.size());
+  }
   for (std::size_t i = 0; i < jobs.size(); ++i) {
     if (jobs[i].log_file.empty()) continue;
     const auto& m = res[i];
@@ -1085,6 +1222,10 @@ bool step_variants(const std::filesystem::path& dir) {
         {"misalignment 0.25 deg", {"misalign=" + fmt("%g", rules::kMisalignVariantDeg)}},
         {"separation rate 4.4 deg/s", {"sep_py=" + fmt("%g", rules::kSepRateVariantDps)}},
         {"separation rate -2 deg/s (sign)", {"sep_py=" + fmt("%g", -rules::kSepRatePitchYawDps)}},
+        {"separation rate pitch +2, yaw -2 deg/s", {"sep_p=" + fmt("%g", rules::kSepRatePitchYawDps),
+                                                    "sep_y=" + fmt("%g", -rules::kSepRatePitchYawDps)}},
+        {"separation rate pitch -2, yaw +2 deg/s", {"sep_p=" + fmt("%g", -rules::kSepRatePitchYawDps),
+                                                    "sep_y=" + fmt("%g", rules::kSepRatePitchYawDps)}},
         {"coast 5 s", {"coast=" + fmt("%g", rules::kCoastVariantS)}},
         {"command acceleration 0.5 deg/s2", {"cmd_accel=" + fmt("%g", rules::kCmdAccelVariantsDps2[0])}},
         {"command acceleration 2 deg/s2", {"cmd_accel=" + fmt("%g", rules::kCmdAccelVariantsDps2[1])}},
@@ -1095,7 +1236,8 @@ bool step_variants(const std::filesystem::path& dir) {
         {"theta_k -10%", {"kick=" + fmt("%.9g", 0.9 * d.kick_deg)}},
         {"theta_k +10%", {"kick=" + fmt("%.9g", 1.1 * d.kick_deg)}},
         {"command follower gain 1/s", {"cmd_gain=1"}},
-        {"control period 2 ms", {"control_dt=0.002"}}};
+        {"control period 2 ms", {"control_dt=0.002"}},
+        {"integrator kept across coasts", {"keep_integ=1"}}};
     for (const GustCombo& g : d.combos())
       for (const Var& v : vars) {
         Job j{rk, disturbance_settings(), ""};
@@ -1403,8 +1545,10 @@ bool test_n1(const std::filesystem::path& dir) {
     const auto la = read_csv_rows(jobs[2 * r].log_file), lb = read_csv_rows(jobs[2 * r + 1].log_file);
     double de = 0, da = 0, dg = 0;
     const std::size_t n = std::min(la.size(), lb.size());
+    std::size_t compared = 0;
     for (std::size_t i = 0; i < n; ++i) {
       if (std::fabs(la[i][0] - lb[i][0]) > 1e-6) continue;  // same sample times only
+      ++compared;
       de = std::max(de, std::fabs(la[i][6] - lb[i][6]));
       da = std::max(da, std::fabs(la[i][5] - lb[i][5]));
       dg = std::max({dg, std::fabs(la[i][10] - lb[i][10]), std::fabs(la[i][11] - lb[i][11])});
@@ -1415,13 +1559,14 @@ bool test_n1(const std::filesystem::path& dir) {
                                 std::pow(get(a, "vz") - get(b, "vz"), 2));
     const bool same = get(a, "pass") == get(b, "pass") && get(a, "pass_att") == get(b, "pass_att") &&
                       get(a, "pass_alpha") == get(b, "pass_alpha") && get(a, "pass_sat") == get(b, "pass_sat");
-    const bool pass = de <= rules::kN1MaxErrorDiffDeg && same && n > 1000;
+    // every row of the shorter log must have a partner at the same time (and there must be many)
+    const bool pass = de <= rules::kN1MaxErrorDiffDeg && same && compared == n && compared > 1000;
     ok = ok && pass;
-    say("Rocket %s: max |difference| attitude error %.2e deg, alpha %.2e deg, gimbal %.2e deg (%zu common samples at "
-        "10 ms); end of flight position %.3e m, velocity %.3e m/s; max error %.4f / %.4f deg, alpha %.3f / %.3f deg, "
+    say("Rocket %s: max |difference| attitude error %.2e deg, alpha %.2e deg, gimbal %.2e deg (%zu of %zu samples at "
+        "10 ms compared at equal times); end of flight position %.3e m, velocity %.3e m/s; max error %.4f / %.4f deg, alpha %.3f / %.3f deg, "
         "longest saturation %.3f / %.3f s, verdicts %s / %s (attitude %g/%g, alpha %g/%g, saturation %g/%g); CPU "
         "%.1f / %.1f s -> %s",
-        rk.c_str(), de, da, dg, n, dr, dv, get(a, "err_out"), get(b, "err_out"), get(a, "alpha_maxq"),
+        rk.c_str(), de, da, dg, compared, n, dr, dv, get(a, "err_out"), get(b, "err_out"), get(a, "alpha_maxq"),
         get(b, "alpha_maxq"), get(a, "sat_max"), get(b, "sat_max"), passed(a) ? "PASS" : "FAIL",
         passed(b) ? "PASS" : "FAIL", get(a, "pass_att"), get(b, "pass_att"), get(a, "pass_alpha"),
         get(b, "pass_alpha"), get(a, "pass_sat"), get(b, "pass_sat"), get(a, "cpu"), get(b, "cpu"), verdict(pass));
@@ -1446,10 +1591,15 @@ bool test_s1(const std::filesystem::path& dir) {
       "its state is copied into a fresh flight of every case, and one control frame is computed. The scheduled plant "
       "coefficients and gains (what the controller uses) must be bit-identical to the reference flight's; the "
       "case-side coefficients used by the margins must differ where the case changes the vehicle at that state. Points: "
-      "max q, and 20 s before stage-1 burnout.");
+      "max q, and 20 s before stage-1 burnout. Two more checks that can fail: (1) the margins the flight computed equal "
+      "a recomputation with the case's actual actuator tau and differ from one with the design tau whenever the two "
+      "differ; (2) the controller's aero model is the reference object (same cached model as the reference flight, "
+      "loads bit-identical at four off-nominal flows, alpha 15-50 deg), and the plant's model differs from it at one "
+      "of those flows for every aerodynamic case (Cdn, cp, CNa).");
   Csv csv(dir / "s1_gain_source.csv",
           "rocket,case,t_s,ctl_m_alpha,ctl_c,ctl_kp,ctl_kd,ctl_ki,ctl_p3,case_m_alpha,case_c,case_tau,ref_m_alpha,ref_c,"
-          "gains_identical,case_differs,phase_margin_deg,gain_reduction_db");
+          "gains_identical,case_differs,phase_margin_deg,gain_reduction_db,phase_margin_design_tau_deg,tau_check,"
+          "controller_model_is_reference,plant_model_differs");
   bool ok = true;
   int lead_side = 0;  // phase-margin crossovers with arg L > 0 (lead side nearer, [가정 E10])
   for (const std::string rk : kRockets) {
@@ -1486,17 +1636,57 @@ bool test_s1(const std::filesystem::path& dir) {
         const bool cdn_case = c.name.rfind("cdn_", 0) == 0;
         const bool expect_diff = !c.reference() && !cdn_case;
         const bool pass = same && (c.reference() ? !differs : (expect_diff ? differs : true));
-        ok = ok && pass;
         const LoopMargins& lm = f.margins();
+        // (1) margins use the case's actual actuator
+        const LoopMargins m_act = pitch_loop_margins(q, cc.gimbal.tau, g, 0.5 * cc.control_dt);
+        const LoopMargins m_des = pitch_loop_margins(q, cc.ctl.design_tau, g, 0.5 * cc.control_dt);
+        const bool tau_ok = m_act.phase_deg == lm.phase_deg && m_act.gain_reduction_db == lm.gain_reduction_db &&
+                            m_act.gain_increase_db == lm.gain_increase_db &&
+                            (cc.gimbal.tau == cc.ctl.design_tau ? m_des.phase_deg == lm.phase_deg
+                                                                : m_des.phase_deg != lm.phase_deg);
+        // (2) the controller's aero model is the reference one; the plant's carries the case
+        bool ctl_same = f.controller_aero() == r1.controller_aero() && f.controller_aero() != nullptr;
+        bool plant_differs = false;
+        {
+          Flight::Diag dg;
+          (void)f.derivative(f.state(), &dg);
+          struct Fl { double mach, alpha_deg, rho, temp; };
+          for (const Fl& fl : {Fl{1.0, 30, 0.4, 230}, Fl{0.8, 35, 1.2, 288}, Fl{2.0, 15, 0.1, 220},
+                               Fl{0.6, 50, 1.0, 280}}) {
+            FlowState fs;
+            fs.sound_speed = std::sqrt(1.4 * 287.05 * fl.temp);
+            const double V = fl.mach * fs.sound_speed, al = fl.alpha_deg * kDeg;
+            fs.v_rel = {V * std::cos(al), 0, V * std::sin(al)};
+            fs.density = fl.rho;
+            fs.temperature = fl.temp;
+            fs.s_cg = dg.mp.s_cg;
+            fs.engine_on = true;
+            AeroTerms tt;
+            tt.added_mass = false;
+            const AeroLoads lc = f.controller_aero()->loads(fs, {}, tt);
+            const AeroLoads lr = r1.controller_aero()->loads(fs, {}, tt);
+            const AeroLoads lp = f.plant_aero()->loads(fs, cc.aero_var, tt);
+            if (!(lc.moment.y == lr.moment.y && lc.force.z == lr.force.z)) ctl_same = false;
+            if (lp.moment.y != lc.moment.y || lp.force.z != lc.force.z) plant_differs = true;
+          }
+        }
+        const bool aero_case = cdn_case || c.name.rfind("cp_", 0) == 0 || c.name.rfind("cna_", 0) == 0;
+        const bool model_ok = ctl_same && (aero_case ? plant_differs : !plant_differs);
+        const bool pass_all = pass && tau_ok && model_ok;
+        ok = ok && pass_all;
         const double arg = pitch_loop_phase_deg(q, cc.gimbal.tau, g, 0.5 * cc.control_dt, lm.w_phase);
         if (arg > 0) ++lead_side;
         say("  %s t %.2f %-18s controller M_alpha %.6g c %.6g kp %.6g kd %.6g (%s) | case M_alpha %.6g c %.6g tau %.3f "
-            "(%s) | margins %.1f deg (arg L %.1f deg at %.2f rad/s), %s dB -> %s",
+            "(%s) | margins %.1f deg (arg L %.1f deg at %.2f rad/s), %s dB; with the design tau %.1f deg (%s) | "
+            "controller aero model %s, plant model %s -> %s",
             rk.c_str(), tp, c.name.c_str(), p.m_alpha, p.c_damp, g.kp, g.kd, same ? "= reference" : "DIFFERS",
             q.m_alpha, q.c_damp, cc.gimbal.tau, differs ? "differs" : "same as reference", lm.phase_deg, arg,
-            lm.w_phase, db(lm.gain_reduction_db).c_str(), verdict(pass));
+            lm.w_phase, db(lm.gain_reduction_db).c_str(), m_des.phase_deg, tau_ok ? "tau check ok" : "TAU CHECK FAILED",
+            ctl_same ? "= reference" : "NOT THE REFERENCE", plant_differs ? "differs at an off-nominal flow" : "same",
+            verdict(pass_all));
         csv.row({tp, p.m_alpha, p.c_damp, g.kp, g.kd, g.ki, g.p3, q.m_alpha, q.c_damp, cc.gimbal.tau, pr.m_alpha,
-                 pr.c_damp, same ? 1.0 : 0.0, differs ? 1.0 : 0.0, lm.phase_deg, lm.gain_reduction_db},
+                 pr.c_damp, same ? 1.0 : 0.0, differs ? 1.0 : 0.0, lm.phase_deg, lm.gain_reduction_db, m_des.phase_deg,
+                 tau_ok ? 1.0 : 0.0, ctl_same ? 1.0 : 0.0, plant_differs ? 1.0 : 0.0},
                 rk + "," + c.name);
       }
     }
@@ -1505,7 +1695,8 @@ bool test_s1(const std::filesystem::path& dir) {
       "of %d",
       lead_side, 4 * static_cast<int>(flight_cases().size()));
   say("S1 %s (controller coefficients and gains bit-identical to the reference in every case; the case side differs "
-      "wherever the case changes the vehicle at that state)",
+      "wherever the case changes the vehicle at that state; margins use the actual actuator; the controller's aero "
+      "model is the reference one, the plant's differs for every aerodynamic case)",
       verdict(ok));
   say("");
   return ok;

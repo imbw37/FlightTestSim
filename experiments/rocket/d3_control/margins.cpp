@@ -68,6 +68,14 @@ LoopMargins loop_margins(const std::vector<double>& num_in, const std::vector<do
     num.erase(num.begin());
     den.erase(den.begin());
   }
+  // type-0 loop (no free integrator after the cancellation): L(0) = N(0)/D(0) is real. If it is
+  // negative, the Nyquist plot starts on the negative real axis: that is a crossing at w -> 0.
+  bool start_on_axis = false;
+  double lzero = 0;
+  if (num[0] != 0.0 && den[0] != 0.0) {
+    lzero = num[0] / den[0];
+    start_on_axis = lzero < 0;
+  }
   {
     const std::vector<double> num_d = T > 0 ? pmul(num, {1.0, -0.5 * T}) : num;
     const std::vector<double> den_d = T > 0 ? pmul(den, {1.0, 0.5 * T}) : den;
@@ -92,6 +100,12 @@ LoopMargins loop_margins(const std::vector<double>& num_in, const std::vector<do
   };
   auto logmag = [&](double w) { return std::log(std::abs(L(w))); };
   auto imag = [&](double w) { return L(w).imag(); };
+  if (start_on_axis) {
+    ++m.phase_crossovers;
+    const double mag = std::fabs(lzero);
+    if (mag > 1) m.gain_reduction_db = 20.0 * std::log10(mag), m.w_gain_reduction = 0.0;
+    else if (mag < 1) m.gain_increase_db = -20.0 * std::log10(mag), m.w_gain_increase = 0.0;
+  }
   double w_prev = wat(0);
   C l_prev = L(w_prev);
   for (int i = 1; i <= n; ++i) {
