@@ -85,8 +85,8 @@ const Decided& decided(const std::string& rocket) {
     d.sites = {{4, 8, {180, 90, 0, 270}}, {2, 8, {180, 90, 0, 270}}};
     d.gimbal_deg = 4.6;         // 1.5 x 3.0289 deg (U)
     d.gimbal_rate_dps = 9.8;    // 1.5 x 6.4799 deg/s (U)
-    d.rcs_py = {0.0, 108.5, 0.0};  // stage-1 pitch/yaw thrusters are never used
-    d.rcs_roll = {276.5, 25.5, 0.0};
+    d.rcs_py = {0.0, 144.7, 0.0};  // stage-1 pitch/yaw thrusters are never used (R)
+    d.rcs_roll = {289.2, 26.7, 0.0};
     return d;
   }();
   static const Decided b = [] {
@@ -99,7 +99,7 @@ const Decided& decided(const std::string& rocket) {
     d.sites = {{4, 6, {180, 90, 0, 270}}, {0, 4, {180, 90, 0, 270}}};
     d.gimbal_deg = 2.2;         // 1.5 x 1.4444 deg (U)
     d.gimbal_rate_dps = 4.1;    // 1.5 x 2.6983 deg/s (U)
-    d.rcs_py = {0.0, 13465.3, 2073.6};
+    d.rcs_py = {0.0, 15549.5, 1500.0};  // (R)
     d.rcs_roll = {11556.1, 1597.5, 378.8};
     return d;
   }();
