@@ -174,11 +174,18 @@ bool step_kick(const std::filesystem::path& dir) {
     csv.row({used, get(chu, "final_alt") / 1e3, get(chu, "final_speed"), get(chu, "apogee") / 1e3,
              get(chu, "perigee") / 1e3},
             rk + std::string("_constant"));
+    std::vector<std::string> sk = settings(used);
+    sk.push_back(kappa_setting(decided(rk).kappa));  // the decided gain rule instead of kappa 3
+    const auto chk2 = run_parallel({{rk, sk, ""}})[0];
+    csv.row({used, get(chk2, "final_alt") / 1e3, get(chk2, "final_speed"), get(chk2, "apogee") / 1e3,
+             get(chk2, "perigee") / 1e3},
+            rk + std::string("_constant_decided_kappa"));
     say("Rocket %s: theta_k = %.4f deg (bracket %.4f-%.4f deg); check run: final altitude %.2f km, speed "
         "%.0f m/s, apogee %.0f km, perigee %.0f km. Constant used by base_config: %.4f deg -> final altitude "
-        "%.2f km.",
+        "%.2f km (with the decided kappa %g: %.2f km).",
         rk.c_str(), k, lo, hi, get(chk, "final_alt") / 1e3, get(chk, "final_speed"), get(chk, "apogee") / 1e3,
-        get(chk, "perigee") / 1e3, used, get(chu, "final_alt") / 1e3);
+        get(chk, "perigee") / 1e3, used, get(chu, "final_alt") / 1e3, decided(rk).kappa,
+        get(chk2, "final_alt") / 1e3);
     ok = ok && std::fabs(used - k) < 0.001;
   }
   say("K %s (decided constant within 0.001 deg of the search result)", verdict(ok));
@@ -1081,7 +1088,14 @@ bool step_variants(const std::filesystem::path& dir) {
         {"coast 5 s", {"coast=" + fmt("%g", rules::kCoastVariantS)}},
         {"command acceleration 0.5 deg/s2", {"cmd_accel=" + fmt("%g", rules::kCmdAccelVariantsDps2[0])}},
         {"command acceleration 2 deg/s2", {"cmd_accel=" + fmt("%g", rules::kCmdAccelVariantsDps2[1])}},
-        {"actuator fast 0.03 s", {"tau=" + fmt("%g", rules::kActuatorFastTauS)}}};
+        {"actuator fast 0.03 s", {"tau=" + fmt("%g", rules::kActuatorFastTauS)}},
+        // effects of choices made in this experiment ([가정] list of RESULTS.md)
+        {"gain update 100 Hz", {"schedule_dt=0.01"}},
+        {"all variable-mass terms off", {"jet=0", "idot=0"}},
+        {"theta_k -10%", {"kick=" + fmt("%.9g", 0.9 * d.kick_deg)}},
+        {"theta_k +10%", {"kick=" + fmt("%.9g", 1.1 * d.kick_deg)}},
+        {"command follower gain 1/s", {"cmd_gain=1"}},
+        {"control period 2 ms", {"control_dt=0.002"}}};
     for (const GustCombo& g : d.combos())
       for (const Var& v : vars) {
         Job j{rk, disturbance_settings(), ""};

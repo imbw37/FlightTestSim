@@ -77,12 +77,12 @@ const Decided& decided(const std::string& rocket) {
   // these constants against them.
   static const Decided a = [] {
     Decided d;
-    d.kick_deg = 1.6892;
-    d.t_max_q = 61.54;
+    d.kick_deg = 1.4736;
+    d.t_max_q = 61.55;
     d.kappa = 3;
-    d.angle_combo = {4, 8, 90, 45};
-    d.rate_combo = {2, 8, 90, 45};
-    d.sites = {{4, 8, {45, 45, 45, 45}}, {2, 8, {45, 45, 45, 45}}};
+    d.angle_combo = {4, 8, 90, 90};   // M300 at 8 km, crosswind, misalignment 90 deg
+    d.rate_combo = {2, 8, 90, 180};   // C300 at 8 km, crosswind, misalignment 180 deg
+    d.sites = {{4, 8, {180, 90, 0, 270}}, {2, 8, {180, 90, 0, 270}}};
     d.gimbal_deg = 1e9;
     d.gimbal_rate_dps = 1e9;
     d.rcs_py = {0.0, 108.5, 0.0};  // stage-1 pitch/yaw thrusters are never used
@@ -91,12 +91,12 @@ const Decided& decided(const std::string& rocket) {
   }();
   static const Decided b = [] {
     Decided d;
-    d.kick_deg = 1.5160;
-    d.t_max_q = 65.34;
+    d.kick_deg = 1.4090;
+    d.t_max_q = 65.36;
     d.kappa = 3;
-    d.angle_combo = {4, 6, 90, 45};
-    d.rate_combo = {4, 8, 90, 45};
-    d.sites = {{4, 6, {45, 45, 45, 45}}, {4, 8, {45, 45, 45, 45}}};
+    d.angle_combo = {4, 6, 90, 90};   // M300 at 6 km, crosswind, misalignment 90 deg
+    d.rate_combo = {0, 6, 90, 180};   // C60 at 6 km, crosswind, misalignment 180 deg
+    d.sites = {{4, 6, {180, 90, 0, 270}}, {0, 6, {180, 90, 0, 270}}};
     d.gimbal_deg = 1e9;
     d.gimbal_rate_dps = 1e9;
     d.rcs_py = {0.0, 13465.3, 2073.6};
