@@ -304,13 +304,13 @@ bool step_ref(const fs::path& dir, const std::vector<std::string>& extra, bool h
                       get(m, "pg_failures") == 0;
     conv_ok = conv_ok && conv;
     wres = max_keep_nan(wres, max_keep_nan(get(m, "f_fres1"), get(m, "f_fres2") < 0 ? 0 : get(m, "f_fres2")));
-    wmass = max_keep_nan(wmass, std::fabs(get(m, "f_mass_check_rel")));
+    wmass = max_keep_nan(wmass, max_keep_nan(std::fabs(get(m, "f_mass_check_rel")), std::fabs(get(m, "p_mass_check_rel"))));
     say("  %-6s accuracy (1 km, 0.001, 0.01 deg): %s; D3 criteria: %s; convergence: %s", jobs[k].mission.c_str(),
         verdict(acc && reached), verdict(d3), verdict(conv));
   }
   const bool v5 = wres <= 0.1, v8 = wmass <= 1e-12;
   say("  V5 (6DOF): largest |f - target| at the cutoffs %.2e m (criterion 0.1 m): %s", wres, verdict(v5));
-  say("  V8 (6DOF): largest relative mass difference %.2e (criterion 1e-12): %s", wmass, verdict(v8));
+  say("  V8 (planner and 6DOF flights): largest relative mass difference %.2e (criterion 1e-12): %s", wmass, verdict(v8));
   // V6
   say("  V6 (measured; [가정] criterion velocity direction 0.2 deg, speed 0.2 %%):");
   for (std::size_t k = 0; k < jobs.size(); ++k) {
