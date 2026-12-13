@@ -232,6 +232,8 @@ bool step_ref(const fs::path& dir, const std::vector<std::string>& extra, bool h
   row("PEG flags", "%.0f", "pg_flags");
   row("largest rho [m/s]", "%.3g", "pg_max_rho");
   row("pre-iteration passes", "%.0f", "pg_pre_it");
+  row("1st converged pred. cut [s]", "%.3f", "pg_tcut_pred_first");
+  row("f decreases (armed steps)", "%.0f", "pg_decreases");
   row("|f - target| cut 1 [m]", "%.2e", "p_fres1");
   row("|f - target| cut 2 [m]", "%.2e", "p_fres2");
   row("mass check (rel.)", "%.1e", "p_mass_check_rel");
@@ -258,7 +260,11 @@ bool step_ref(const fs::path& dir, const std::vector<std::string>& extra, bool h
   row("largest rho [m/s]", "%.3g", "fg_max_rho");
   row("pre-iteration passes", "%.0f", "fg_pre_it");
   row("t_go increase [s]", "%.3f", "fg_max_tgo_up");
-  row("pred. cutoff spread [s]", "%.3f", "fg_tcut_pred_max");
+  row("1st converged pred. cut [s]", "%.3f", "fg_tcut_pred_first");
+  row("pred. cutoff min [s]", "%.3f", "fg_tcut_pred_min");
+  row("pred. cutoff max [s]", "%.3f", "fg_tcut_pred_max");
+  row("f decreases (armed frames)", "%.0f", "fg_decreases");
+  row("  last decrease at t [s]", "%.3f", "fg_t_last_decrease");
   row("program -> PEG angle [deg]", "%.3f", "f_ang_prog_peg_deg");
   row("max command rate PEG [deg/s]", "%.3f", "f_max_rate_cmd_dps");
   row("|f - target| cut 1 [m]", "%.2e", "f_fres1");
