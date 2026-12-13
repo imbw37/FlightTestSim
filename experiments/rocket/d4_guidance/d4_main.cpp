@@ -490,7 +490,10 @@ bool step_v15(const fs::path& dir, double depletion_payload) {
                                 {"gravity prediction N (A500)", "A500", {"grav=1"}, false},
                                 {"south solution (A500)", "A500", {"south=1"}, false},
                                 {"h_coast 50 ms (A1200)", "A1200", {"hcoast=0.05"}, false},
-                                {"PEG from stage-3 ignition (B400)", "B400", {"pegstage=3"}, false},
+                                // the theta_k window is about 0.3 deg wide (appendix A.8: 0.35 deg), narrower
+                                // than the 0.5 deg scan: a finer scan for this path only
+                                {"PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg)", "B400",
+                                 {"pegstage=3", "scan_lo=1.3", "scan_hi=2.4", "scan_step=0.05"}, false},
                                 {"elliptic 800 x 1500 km (A)", "A800x1500", {}, false},
                                 {"propellant depletion (A500, payload 1.1 x capability)", pay, {}, true}};
   std::vector<Job> jobs;

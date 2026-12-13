@@ -85,6 +85,8 @@ void apply_run_setting(RunSettings& s, const std::string& kv) {
   else if (k == "log_dt") s.log_dt = x;
   else if (k == "orbit") s.orbit_check = x != 0;
   else if (k == "scan_step") s.search.scan_step_deg = x;
+  else if (k == "scan_lo") s.search.scan_lo_deg = x;
+  else if (k == "scan_hi") s.search.scan_hi_deg = x;
   else if (k == "tol") s.search.tol_deg = x;
   else throw std::invalid_argument("unknown setting " + k);
 }
