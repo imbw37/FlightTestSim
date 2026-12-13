@@ -340,7 +340,11 @@ MetricMap run_mission(const Mission& m, const RunSettings& s, std::vector<std::s
   o["f_reached"] = reached;
   o["f_depleted"] = st.depleted;
   o["f_remaining"] = y.prop[v.n_stages() - 1];
-  put_flight_elements(o, "f_", m, y.r, y.v);
+  // SPEC 1.3: the state at the last engine cutoff (after a guidance cut of a lower stage the
+  // stage separates and the CG of the remaining stack moves; the cutoff state is the one judged)
+  if (gs.t_cut2 > 0) put_flight_elements(o, "f_", m, st.r_cut2, st.v_cut2);
+  else if (gs.t_cut1 > 0) put_flight_elements(o, "f_", m, st.r_cut1, st.v_cut1);
+  else put_flight_elements(o, "f_", m, y.r, y.v);
   put_guidance(o, "fg_", gs);
   o["f_t_end"] = y.t;
   if (gs.t_cut1 > 0) o["f_v5_1"] = v5(st.r_cut1, st.v_cut1, true);
