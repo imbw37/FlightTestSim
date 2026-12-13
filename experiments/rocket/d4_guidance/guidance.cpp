@@ -75,8 +75,12 @@ int Guidance::cutoff_state(const Nav& n) {
   const bool first = phase_ == GuidePhase::Frozen1;
   const bool second = phase_ == GuidePhase::Burn2 || phase_ == GuidePhase::Frozen2;
   if (!first && !second) return 0;
-  if (n.stage != (first ? peg_final_ : final_stage_)) return 0;
+  // [가정] (rule after the phase-1b review): the armed first-burn cutoff applies to whichever stage
+  // burns; a cut on a stage before the PEG's final one is a reduction in fact. The second burn
+  // is on the stage that remained after the first cut.
+  if (second && n.stage != final_stage_) return 0;
   const int burn = first ? 1 : 2;
+  armed_stage_ = n.stage;
   if (armed_ == burn) return 1;
   // first burn of two: the apoapsis-radius condition only with a > |r| (speed above circular, S22)
   if (first && two_burn_) {
@@ -240,6 +244,7 @@ void Guidance::do_call(const Nav& n, int max_iter, bool pre) {
     // SPEC 5.2 revision 1 (S21): the reduction is the result of the call's last pass; the
     // next call starts again from all remaining stages; fixed only by an actual cut
     if (c.final_stage >= 0 && c.final_stage < final_stage_) ++st_.calls_reduced;
+    if (c.held) ++st_.calls_held;
     if (c.final_stage >= 0) peg_final_ = c.final_stage;
   }
   t_pred_ = n.t + c.tgo;
@@ -405,10 +410,10 @@ double Guidance::after_cutoff(const Nav& n) {
   const bool first = phase_ == GuidePhase::Burn1 || phase_ == GuidePhase::Frozen1;
   if (first) {
     st_.t_cut1 = n.t;
-    st_.cut_stage1 = peg_final_;
-    if (peg_final_ < final_stage_) {
+    st_.cut_stage1 = armed_stage_;  // the stage that burned at the cut
+    if (armed_stage_ < final_stage_) {
       ++st_.reductions;
-      st_.notes.push_back("stage reduction: the guidance cut stage " + std::to_string(peg_final_ + 1));
+      st_.notes.push_back("stage reduction: the guidance cut stage " + std::to_string(armed_stage_ + 1));
     }
     // fixed from now on: the next burn (if any) is on the stage that remains (SPEC 5.2 rev. 1)
     final_stage_ = n.stage;

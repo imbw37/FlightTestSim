@@ -29,6 +29,8 @@ struct GuidedStats {
   bool depleted = false;          // the last stage ran out of propellant
   double t_peg_start = -1;
   Vec3 r_cut1, v_cut1, r_cut2, v_cut2;  // states at the guidance cutoffs (V5)
+  int cut_stage1 = -1;                  // stage burning at the first cutoff
+  double cut_prop1 = 0;                 // its propellant at the cut [kg]
   long frames_coast = 0;
 };
 

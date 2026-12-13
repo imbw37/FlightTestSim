@@ -95,6 +95,7 @@ struct GuidanceStats {
   double f_last_decrease = 0;       // f at that step start [m]
   int reductions = 0;               // stage reductions (R§1.3 (e))
   int calls_reduced = 0;            // calls whose last pass dropped the final stage(s)
+  int calls_held = 0;               // calls in which the reduced list was held (flipped twice)
   int cut_stage1 = -1;              // stage cut at the first cutoff
   double t_armed1 = -1;             // first-burn cutoff condition armed
   bool coast_ok = true;             // apogee found
@@ -170,6 +171,7 @@ class Guidance {
   int final_stage_ = 0;   // last stage that can burn (lowered only after a guidance cut)
   int peg_final_ = 0;     // final stage of the last first-burn call
   int armed_ = 0;         // burn (1, 2) whose cutoff condition is armed
+  int armed_stage_ = -1;  // stage burning at the last armed check
   double t_pred_ = 1e300; // predicted cutoff time of the last call
   double t_ign_start_ = -1;  // ignition of the PEG start stage
   void freeze_check(const Nav& n);

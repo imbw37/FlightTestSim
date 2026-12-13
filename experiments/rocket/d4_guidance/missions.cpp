@@ -182,6 +182,7 @@ void put_guidance(MetricMap& o, const std::string& p, const GuidanceStats& g) {
   o[p + "monotonic"] = g.monotonic;
   o[p + "failed"] = g.failed();
   o[p + "calls_reduced"] = g.calls_reduced;
+  o[p + "calls_held"] = g.calls_held;
   o[p + "cut_stage1"] = g.cut_stage1;
   o[p + "t_armed1"] = g.t_armed1;
   o[p + "tgo_freeze1"] = g.tgo_freeze1;
@@ -251,6 +252,7 @@ MetricMap run_mission(const Mission& m, const RunSettings& s, std::vector<std::s
   o["p_bias"] = pr.apogee_bias;
   for (std::size_t k = 0; k < pr.bias_steps.size(); ++k) o["p_bias_err" + std::to_string(k)] = pr.bias_steps[k];
   o["p_remaining"] = pf.remaining;
+  o["p_remaining_last"] = pf.remaining_last;
   o["p_flights"] = pr.flights;
   o["p_cpu"] = cpu_plan;
   o["p_cpu_flight"] = pf.cpu;
@@ -341,7 +343,16 @@ MetricMap run_mission(const Mission& m, const RunSettings& s, std::vector<std::s
   const bool reached = gf.guidance().phase() == GuidePhase::Done && !st.depleted;
   o["f_reached"] = reached;
   o["f_depleted"] = st.depleted;
-  o["f_remaining"] = y.prop[v.n_stages() - 1];
+  o["f_remaining_last"] = y.prop[v.n_stages() - 1];
+  {  // objective J (cut stage + later stages); D3 zeroes a separated stage's propellant
+    const int last = v.n_stages() - 1;
+    double j = y.prop[last];
+    if (st.cut_stage1 >= 0 && st.cut_stage1 < last) {
+      j = std::max(0.0, st.cut_prop1);
+      for (int k = st.cut_stage1 + 1; k <= last; ++k) j += y.prop[k];
+    }
+    o["f_remaining"] = j;
+  }
   // SPEC 1.3: the state at the last engine cutoff (after a guidance cut of a lower stage the
   // stage separates and the CG of the remaining stack moves; the cutoff state is the one judged)
   if (gs.t_cut2 > 0) put_flight_elements(o, "f_", m, st.r_cut2, st.v_cut2);

@@ -1,6 +1,7 @@
 // Verification tests of SPEC 11 that do not need the 6DOF flight: V1, V2, V3, V4, V5 (planner
 // part), V7, V8 (planner part and the mass sum). Each prints its numbers and returns the verdict.
 #include <cmath>
+#include <algorithm>
 #include <functional>
 #include <numbers>
 #include <vector>
@@ -261,7 +262,7 @@ bool test_v3(std::vector<double>* resid, std::vector<double>* mass_checks) {
 
 bool test_v4(std::vector<double>* resid, std::vector<double>* mass_checks) {
   say("== V4: multi-stage PEG with a coast (B stage 2 remainder + 2 s + stage 3), ideal conditions ==");
-  say("  (a) first converged prediction vs actual cutoff <= 0.5 %% of the first t_go; (b) predicted cutoff of the last "
+  say("  (a) first converged prediction vs actual cutoff <= 1 %% of the first t_go; (b) predicted cutoff of the last "
       "call before stage-2 burnout vs the first call after stage-3 ignition <= 0.1 s");
   AnalyticConfig ac;
   ac.rotating = false;
@@ -291,7 +292,7 @@ bool test_v4(std::vector<double>* resid, std::vector<double>* mass_checks) {
       if (pc.stage == 1 && pc.burning) pb = pc.t + pc.tgo;
       if (pc.stage == 2 && pc.burning && std::isnan(pa)) pa = pc.t + pc.tgo;
     }
-    const double lim_a = 0.005 * tgo_first;
+    const double lim_a = 0.01 * tgo_first;  // coordinator 1b: 1 % of the first t_go [가정]
     const bool pass_a = f.ok && std::fabs(diff) <= lim_a;
     const bool pass_b = std::fabs(pa - pb) <= 0.1;
     ok_a = ok_a && pass_a;
@@ -520,7 +521,10 @@ bool test_r2() {
   int n_red = 0, n_full = 0, n_trans = 0;
   std::vector<double> speeds;
   for (double sp = 3000; sp <= 4600; sp += 100) speeds.push_back(sp);
-  for (double sp = 3405; sp < 3500; sp += 5) speeds.push_back(sp);  // around the switch
+  for (double sp = 3380; sp <= 3500 + 1e-9; sp += 2) speeds.push_back(sp);  // across the switch, 2 m/s
+  std::sort(speeds.begin(), speeds.end());
+  speeds.erase(std::unique(speeds.begin(), speeds.end()), speeds.end());
+  double prev_j = std::nan(""), prev_sp = 0, max_jump = 0, sp_jump = 0;
   for (double sp : speeds) {
     const IdealCase ic{"s", 120e3, sp, 8, 30, 81};
     const PlanFlight f = ideal_run(v, 1, {0, 30000, 500}, ic, [](GuidanceConfig& g) {
@@ -546,14 +550,19 @@ bool test_r2() {
             pc.iterations, pc.rho, pc.vgo, pc.tgo, pc.final_stage + 1, pc.first_pass_final_stage + 1,
             pc.failed ? " FAILED" : "");
     ok = ok && pass;
-    say("  start %.0f m/s: %s cut stage %d, calls ending reduced %d of %d, transient reductions %d, da %+.2f m, "
-        "remaining (stage 3) %.1f kg: %s",
-        sp, f.ok ? "ok" : f.fail.c_str(), f.gs.cut_stage1 + 1, f.gs.calls_reduced, f.gs.calls, transient, da,
-        f.remaining, verdict(pass));
+    say("  start %.0f m/s: %s cut stage %d, calls ending reduced %d / held %d of %d, transient reductions %d, flags %d, "
+        "max rho %.3g, failures %d, da %+.3f m, J %.3f kg: %s",
+        sp, f.ok ? "ok" : f.fail.c_str(), f.gs.cut_stage1 + 1, f.gs.calls_reduced, f.gs.calls_held, f.gs.calls,
+        transient, f.gs.flags, f.gs.max_rho, f.gs.failures, da, f.remaining, verdict(pass));
+    if (sp - prev_sp <= 2.0 + 1e-9 && !std::isnan(prev_j) && std::fabs(f.remaining - prev_j) > max_jump)
+      max_jump = std::fabs(f.remaining - prev_j), sp_jump = sp;
+    prev_j = f.remaining;
+    prev_sp = sp;
     (void)first_pass_stage;
   }
   say("  cut on stage 2: %d, on stage 3: %d; flights with a transient reduction (first pass reduced, last pass not): %d",
       n_red, n_full, n_trans);
+  say("  continuity: largest change of J between neighbouring 2 m/s starts %.3f kg (at %.0f m/s)", max_jump, sp_jump);
   say("  R2: %s", verdict(ok));
   say("");
   return ok;

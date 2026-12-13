@@ -55,6 +55,7 @@ struct PegCall {
   double lambda_dot = 0; // |lambda-dot| [1/s]
   int final_stage = -1;  // stage of the final (open-length) burn phase used
   int first_pass_final_stage = -1;  // the same in the first pass of the call
+  bool held = false;     // the reduction flipped twice: the reduced list was held for the call
   // filled by the guidance (bookkeeping)
   int stage = -1;        // bottom stage at the call
   bool burning = false;  // engine on at the call

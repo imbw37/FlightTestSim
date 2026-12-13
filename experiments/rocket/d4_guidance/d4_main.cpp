@@ -6,7 +6,8 @@
 //   d4_guidance --plan MISSION [--set k=v ...]    planner only
 //
 // NAME: tests V1 V2 V3 V4 V5 V7 V8 (no 6DOF), R1-R5 (regression tests of the phase-1 review
-// findings), V13 V14 V15 (planner + 6DOF), REF (reference flights: planner + 6DOF; V5, V6, V8,
+// findings), R6 (reduction switch on a real mission, planner + 6DOF), V13 V14 V15 (planner +
+// 6DOF), REF (reference flights: planner + 6DOF; V5, V6, V8,
 // V11, V12 measured on them), V10 (the reference flights again at 0.5 ms). Without --only:
 // everything except V10. --set applies to the REF / V10 flights.
 // MISSION: A500, A1200, B400, BGTO; R400, RGTO (test rocket); A800x1500; suffix @<payload kg>.
@@ -525,6 +526,50 @@ bool step_v15(const fs::path& dir, double depletion_payload) {
   say("");
   return ok;
 }
+
+// R6: the reduction switch on a real mission (test rocket, GTO, theta_k fixed 2.8 deg), payload
+// stepped across the point where the plan changes from cutting stage 3 to cutting stage 2;
+// planner and 6DOF: accuracy, flags, failures, continuity of J.
+bool step_r6(const fs::path& dir) {
+  say("== R6: reduction switch, test rocket RGTO, theta_k 2.8 deg, payload 314-322 kg (planner and 6DOF) ==");
+  std::vector<Job> jobs;
+  std::vector<std::string> labels;
+  for (double p = 314; p <= 322 + 1e-9; p += 0.5) {
+    char b[64];
+    std::snprintf(b, sizeof b, "RGTO@%.1f", p);
+    labels.push_back(b);
+    jobs.push_back({b, {"theta=2.8", "orbit=0"}, (dir / (std::string("r6_") + b + ".log")).string()});
+  }
+  const std::vector<MetricMap> r = run_parallel(jobs);
+  write_csv(dir / "r6_flights.csv", labels, r);
+  bool ok = true;
+  double jp_prev = std::nan(""), jf_prev = std::nan(""), max_dp = 0, max_df = 0;
+  for (std::size_t k = 0; k < jobs.size(); ++k) {
+    const MetricMap& m = r[k];
+    const bool pass = get(m, "p_ok") == 1 && get(m, "f_reached") == 1 && accurate(m, "p_") && accurate(m, "f_") &&
+                      get(m, "pg_failed") == 0 && get(m, "fg_failed") == 0;
+    ok = ok && pass;
+    say("  %s: planner cut stage %.0f, J %.3f kg, da %+.4f m, reduced/held calls %.0f/%.0f, flags %.0f, max rho %.3g, "
+        "failed %.0f | 6DOF cut stage %.0f, J %.3f kg, da %+.4f m, de %.2e, di %+.6f, reduced/held %.0f/%.0f, flags "
+        "%.0f, failed %.0f: %s",
+        labels[k].c_str(), get(m, "pg_cut_stage1") + 1, get(m, "p_remaining"), get(m, "p_da"),
+        get(m, "pg_calls_reduced"), get(m, "pg_calls_held"), get(m, "pg_flags"), get(m, "pg_max_rho"),
+        get(m, "pg_failed"), get(m, "fg_cut_stage1") + 1, get(m, "f_remaining"), get(m, "f_da"), get(m, "f_de"),
+        get(m, "f_di_deg"), get(m, "fg_calls_reduced"), get(m, "fg_calls_held"), get(m, "fg_flags"),
+        get(m, "fg_failed"), verdict(pass));
+    if (!std::isnan(jp_prev)) {
+      max_dp = max_keep_nan(max_dp, std::fabs(get(m, "p_remaining") - jp_prev));
+      max_df = max_keep_nan(max_df, std::fabs(get(m, "f_remaining") - jf_prev));
+    }
+    jp_prev = get(m, "p_remaining");
+    jf_prev = get(m, "f_remaining");
+  }
+  say("  continuity: largest change of J between neighbouring payloads (0.5 kg apart): planner %.3f kg, 6DOF %.3f kg",
+      max_dp, max_df);
+  say("  R6: %s", verdict(ok));
+  say("");
+  return ok;
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -626,6 +671,7 @@ int main(int argc, char** argv) {
     guarded("R3", [] { return test_r3(); });
     guarded("R4", [] { return test_r4(); });
     guarded("R5", [] { return test_r5(); });
+    guarded("R6", [&] { return step_r6(dir); });
     guarded("V13", [&] { return step_v13(dir); });
     guarded("V14", [&] { return step_v14(dir); });
     guarded("V15", [&] { return step_v15(dir, kDepletionPayload); });

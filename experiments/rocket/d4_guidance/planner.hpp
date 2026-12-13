@@ -58,7 +58,11 @@ struct TableSample {
 struct PlanFlight {
   bool ok = false;               // reached the final cutoff without a failure
   std::string fail;              // reason if not
-  double remaining = 0;          // propellant of the last stage at the end [kg] (may be < 0)
+  // objective J [가정, rule after the phase-1b review]: propellant left in the stage the guidance
+  // cut (first cutoff) + in the stages after it [kg] (may be < 0); without a reduction the last
+  // stage's remainder
+  double remaining = 0;
+  double remaining_last = 0;     // propellant of the last stage at the end [kg]
   double theta_k = 0, psi = 0, sigma_i = 0;
   // events
   double t_vertical = -1, t_kick_end = -1, t_hold_end = -1, t_sep1 = -1, t_ign2 = -1, t_fairing = -1;

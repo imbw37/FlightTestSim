@@ -512,7 +512,12 @@ PlanFlight Sim::run(const PlanStart* start) {
   if (out.fail.empty() && g_.stats().cutoff_late) out.fail = "cutoff late";
   out.ok = out.fail.empty() && seg_ == Seg::Done && out.t_cut1 > 0 && (!g_.two_burn() || out.t_cut2 > 0);
   if (out.fail.empty() && !out.ok) out.fail = "planned events missing";
-  out.remaining = y.prop[last];
+  out.remaining_last = y.prop[last];
+  {
+    const int cut = g_.stats().cut_stage1 >= 0 ? g_.stats().cut_stage1 : last;
+    out.remaining = 0;
+    for (int k = cut; k <= last; ++k) out.remaining += y.prop[k];
+  }
   out.t_end = t;
   out.r_end = y.r;
   out.v_end = y.v;

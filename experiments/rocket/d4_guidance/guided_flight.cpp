@@ -135,7 +135,11 @@ bool GuidedFlight::cutoff(const Flight& f, const State& y0, const State& y1, dou
   const bool first = g_.phase() == GuidePhase::Frozen1 || g_.phase() == GuidePhase::Burn1;
   if (arm == 2) {  // already past the target when armed: cut at the frame start (late, a failure)
     *y_cut = y0;
-    if (first) st_.f_resid1 = std::fabs(f0), st_.cut_len1 = 0, st_.r_cut1 = y0.r, st_.v_cut1 = y0.v;
+    if (first) {
+      st_.f_resid1 = std::fabs(f0), st_.cut_len1 = 0, st_.r_cut1 = y0.r, st_.v_cut1 = y0.v;
+      st_.cut_stage1 = f.configuration().bottom;
+      st_.cut_prop1 = y0.prop[st_.cut_stage1];
+    }
     else st_.f_resid2 = std::fabs(f0), st_.cut_len2 = 0, st_.r_cut2 = y0.r, st_.v_cut2 = y0.v;
     cut_prop_ = y0.prop[f.configuration().bottom];
     cut_sep_pending_ = true;
@@ -168,7 +172,11 @@ bool GuidedFlight::cutoff(const Flight& f, const State& y0, const State& y1, dou
   }
   *y_cut = ys;
   y_cut->t = y0.t + ell;
-  if (first) st_.f_resid1 = std::fabs(fm), st_.cut_len1 = ell, st_.r_cut1 = ys.r, st_.v_cut1 = ys.v;
+  if (first) {
+    st_.f_resid1 = std::fabs(fm), st_.cut_len1 = ell, st_.r_cut1 = ys.r, st_.v_cut1 = ys.v;
+    st_.cut_stage1 = f.configuration().bottom;
+    st_.cut_prop1 = ys.prop[st_.cut_stage1];
+  }
   else st_.f_resid2 = std::fabs(fm), st_.cut_len2 = ell, st_.r_cut2 = ys.r, st_.v_cut2 = ys.v;
   cut_prop_ = ys.prop[f.configuration().bottom];
   cut_sep_pending_ = true;
