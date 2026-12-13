@@ -493,7 +493,7 @@ bool test_r1() {
         f.ok ? "ok" : f.fail.c_str(), f.t_cut1, f.gs.cut_stage1 + 1, f.t_ig, f.t_cut2, da, f.remaining, verdict(pass));
   }
   {
-    const IdealCase ic{"gto", 120e3, 4200, 8, 30, 40};
+    const IdealCase ic{"gto", 120e3, 4200, 8, 30, 81};
     const PlanFlight f = ideal_run(v, 1, {0, 30000, 500}, ic, [](GuidanceConfig& g) {
       g.target.elliptic = true;
       g.target.h_p = 250e3;
@@ -518,8 +518,11 @@ bool test_r2() {
   const fts::d3::VehicleSpec v = test_rocket(500);
   bool ok = true;
   int n_red = 0, n_full = 0, n_trans = 0;
-  for (double sp = 3000; sp <= 4600; sp += 100) {
-    const IdealCase ic{"s", 120e3, sp, 8, 30, 40};
+  std::vector<double> speeds;
+  for (double sp = 3000; sp <= 4600; sp += 100) speeds.push_back(sp);
+  for (double sp = 3405; sp < 3500; sp += 5) speeds.push_back(sp);  // around the switch
+  for (double sp : speeds) {
+    const IdealCase ic{"s", 120e3, sp, 8, 30, 81};
     const PlanFlight f = ideal_run(v, 1, {0, 30000, 500}, ic, [](GuidanceConfig& g) {
       g.target.elliptic = true;
       g.target.h_p = 250e3;
@@ -533,15 +536,24 @@ bool test_r2() {
     const bool pass = f.ok && (reached || f.remaining < 0);  // a real shortage (stage 3 used up) is allowed
     if (f.gs.cut_stage1 == 1) ++n_red;
     else ++n_full;
-    if (f.gs.calls_reduced > 0 && f.gs.cut_stage1 == 2) ++n_trans;
+    int transient = 0;  // calls whose first pass dropped stage 3 but whose last pass did not
+    for (const PegCall& pc : f.gs.log)
+      if (pc.first_pass_final_stage >= 0 && pc.first_pass_final_stage < pc.final_stage) ++transient;
+    if (transient > 0) ++n_trans;
+    if (!f.ok)
+      for (const PegCall& pc : f.gs.log)
+        say("      call t %.2f: passes %d rho %.3g |v_go| %.1f t_go %.2f final stage %d (first pass %d)%s", pc.t,
+            pc.iterations, pc.rho, pc.vgo, pc.tgo, pc.final_stage + 1, pc.first_pass_final_stage + 1,
+            pc.failed ? " FAILED" : "");
     ok = ok && pass;
-    say("  start %.0f m/s: %s cut stage %d, calls ending reduced %d of %d, da %+.2f m, remaining (stage 3) %.1f kg: %s",
-        sp, f.ok ? "ok" : f.fail.c_str(), f.gs.cut_stage1 + 1, f.gs.calls_reduced, f.gs.calls, da, f.remaining,
-        verdict(pass));
+    say("  start %.0f m/s: %s cut stage %d, calls ending reduced %d of %d, transient reductions %d, da %+.2f m, "
+        "remaining (stage 3) %.1f kg: %s",
+        sp, f.ok ? "ok" : f.fail.c_str(), f.gs.cut_stage1 + 1, f.gs.calls_reduced, f.gs.calls, transient, da,
+        f.remaining, verdict(pass));
     (void)first_pass_stage;
   }
-  say("  cut on stage 2: %d, on stage 3: %d; flights with a transient reduction that ended on stage 3: %d", n_red,
-      n_full, n_trans);
+  say("  cut on stage 2: %d, on stage 3: %d; flights with a transient reduction (first pass reduced, last pass not): %d",
+      n_red, n_full, n_trans);
   say("  R2: %s", verdict(ok));
   say("");
   return ok;

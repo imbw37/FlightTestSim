@@ -17,8 +17,11 @@ struct Mission {
   double payload = 0;   // [kg]
   Target target;
   double site_lat_deg = 35.0;  // geodetic
+  bool test_rocket = false;    // V13 test rocket (B with a small stage 3)
 };
-Mission mission_by_name(const std::string& name);  // A500, A1200, B400, BGTO
+// A500, A1200, B400, BGTO (reference); R400, RGTO (V13 test rocket); A800x1500 (V15).
+// Optional suffix "@<payload kg>" overrides the payload, e.g. "R400@500".
+Mission mission_by_name(const std::string& name);
 std::vector<std::string> reference_missions();
 
 struct RunSettings {
@@ -33,6 +36,7 @@ struct RunSettings {
   int n_it = 10;
   int gravity = 0;  // 0 K, 1 N
   bool fairing_known = false;
+  int peg_start_stage = 2;  // 1-based stage whose ignition starts the PEG
   // 6DOF
   bool sixdof = true;
   double dt = 1e-3;       // integration and control step

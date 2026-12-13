@@ -54,6 +54,7 @@ struct PegCall {
   bool converged = false, failed = false;
   double lambda_dot = 0; // |lambda-dot| [1/s]
   int final_stage = -1;  // stage of the final (open-length) burn phase used
+  int first_pass_final_stage = -1;  // the same in the first pass of the call
   // filled by the guidance (bookkeeping)
   int stage = -1;        // bottom stage at the call
   bool burning = false;  // engine on at the call
@@ -68,7 +69,9 @@ class Peg {
   // One call at time t with the true state. phases: the last element is the open-length final
   // burn (its length is ignored). dv_sensed: non-gravitational velocity gained since the last
   // call (ignored on the first call).
-  PegCall call(double t, const Vec3& r, const Vec3& v, std::vector<Phase> phases, const PegTarget& tg,
+  // Every pass starts again from all phases (a stage reduction is decided per pass, SPEC 5.2
+  // revision 1); the call's result is that of its last pass.
+  PegCall call(double t, const Vec3& r, const Vec3& v, const std::vector<Phase>& phases, const PegTarget& tg,
                int max_iter, const Vec3& dv_sensed);
 
   Vec3 direction(double t) const;  // i_F(t)
@@ -82,7 +85,7 @@ class Peg {
   void set_settings(const PegSettings& s) { s_ = s; }
 
  private:
-  void gravity_arc(const Vec3& r, const Vec3& v, double tgo, Vec3* rc2, Vec3* vc2) const;
+  bool gravity_arc(const Vec3& r, const Vec3& v, double tgo, Vec3* rc2, Vec3* vc2) const;
 
   PegSettings s_;
   bool init_ = false;

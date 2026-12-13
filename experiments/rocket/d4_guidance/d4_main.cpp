@@ -300,8 +300,7 @@ bool step_ref(const fs::path& dir, const std::vector<std::string>& extra, bool h
                     get(m, "f_pass_margins") == 1 && get(m, "f_finite") == 1 && get(m, "f_events_ok") == 1 &&
                     get(m, "f_p3_ok") == 1;
     d3_ok = d3_ok && d3;
-    const bool conv = get(m, "fg_failures") == 0 && get(m, "fg_monotonic") == 1 && get(m, "fg_coast_ok") == 1 &&
-                      get(m, "pg_failures") == 0;
+    const bool conv = get(m, "fg_failed") == 0 && get(m, "pg_failed") == 0 && get(m, "p_ok") == 1;
     conv_ok = conv_ok && conv;
     wres = max_keep_nan(wres, max_keep_nan(get(m, "f_fres1"), get(m, "f_fres2") < 0 ? 0 : get(m, "f_fres2")));
     wmass = max_keep_nan(wmass, max_keep_nan(std::fabs(get(m, "f_mass_check_rel")), std::fabs(get(m, "p_mass_check_rel"))));

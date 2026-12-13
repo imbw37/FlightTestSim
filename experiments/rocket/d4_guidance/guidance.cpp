@@ -45,6 +45,7 @@ Guidance::Guidance(const GuidanceConfig& c, const fts::d3::VehicleSpec& v, const
     mdot_[k] = v.stages[k].thrust_vac / (v.stages[k].isp_vac * kG0);
   }
   final_stage_ = v.n_stages() - 1;
+  peg_final_ = final_stage_;
   a_star_ = c.target.a_star();
   const double h_lo = c.target.h_lo();
   two_burn_ = h_lo > c.h_dir;
@@ -69,9 +70,30 @@ double Guidance::cutoff_value(const Vec3& r, const Vec3& v) const {
   return tb.a - a_star_;
 }
 
-bool Guidance::cutoff_armed(const Nav& n) const {
-  if (!n.engine_on || n.stage != final_stage_) return false;
-  return phase_ == GuidePhase::Frozen1 || phase_ == GuidePhase::Burn2 || phase_ == GuidePhase::Frozen2;
+int Guidance::cutoff_state(const Nav& n) {
+  if (!n.engine_on) return 0;
+  const bool first = phase_ == GuidePhase::Frozen1;
+  const bool second = phase_ == GuidePhase::Burn2 || phase_ == GuidePhase::Frozen2;
+  if (!first && !second) return 0;
+  if (n.stage != (first ? peg_final_ : final_stage_)) return 0;
+  const int burn = first ? 1 : 2;
+  if (armed_ == burn) return 1;
+  // first burn of two: the apoapsis-radius condition only with a > |r| (speed above circular, S22)
+  if (first && two_burn_) {
+    const TwoBody tb = two_body(n.r, n.v);
+    if (!(tb.a > norm(n.r))) return 0;
+  }
+  armed_ = burn;
+  if (first) st_.t_armed1 = n.t;
+  if (cutoff_value(n.r, n.v) >= 0) {  // already past the target: cut here, a failure (SPEC 6.1)
+    st_.cutoff_late = true;
+    char b[160];
+    std::snprintf(b, sizeof b, "cutoff late: condition already past its target when armed at t %.3f s (burn %d)",
+                  n.t, burn);
+    st_.notes.push_back(b);
+    return 2;
+  }
+  return 1;
 }
 
 void Guidance::note_cutoff_step(double f0, double f1, double t) {
@@ -100,7 +122,8 @@ Vec3 Guidance::direction(double t) const {
 }
 
 double Guidance::next_event_time() const {
-  if (phase_ == GuidePhase::Burn1 || phase_ == GuidePhase::Burn2) return next_call_;
+  // next call, and the freeze time (predicted cutoff of the last call - T_freeze)
+  if (phase_ == GuidePhase::Burn1 || phase_ == GuidePhase::Burn2) return std::min(next_call_, t_pred_ - c_.t_freeze);
   return 1e300;
 }
 
@@ -123,28 +146,31 @@ std::vector<Phase> Guidance::phases_burn1(const Nav& n) const {
       b.length = prop / mdot_[s];
       ph.push_back(b);
       m -= prop + v_.stages[s].dry_mass;
+      // SPEC 5.2 revision 1 (S20): later stages with their ignition mass without the fairing
+      if (s == n.stage && n.fairing) m -= v_.fairing_mass;
       ph.push_back({false, 0, 0, 0, c_.stage_coast, -1});
     } else {
       ph.push_back(b);
     }
   }
   // variant: the PEG knows the planned fairing separation (mass step inside a burn, SPEC 5.2)
+  // (only inside the burn of the current stage: later stages are already without the fairing)
   if (c_.fairing_known && n.fairing && c_.t_fairing_plan > n.t) {
     const double tf = c_.t_fairing_plan - n.t, dm = v_.fairing_mass;
     double T = 0;
     for (std::size_t k = 0; k < ph.size(); ++k) {
       const bool last = k + 1 == ph.size();
       const double len = last ? 1e300 : ph[k].length;
-      if (ph[k].burn && tf > T && tf < T + len) {
-        Phase a = ph[k], b = ph[k];
-        a.length = tf - T;
-        b.m0 = a.m0 - a.mdot * a.length - dm;
-        b.length = last ? 0.0 : len - a.length;
-        ph[k] = a;
-        ph.insert(ph.begin() + static_cast<long>(k) + 1, b);
-        for (std::size_t j = k + 2; j < ph.size(); ++j)
-          if (ph[j].burn) ph[j].m0 -= dm;
-        break;
+      if (ph[k].burn) {
+        if (tf > T && tf < T + len) {
+          Phase a = ph[k], b = ph[k];
+          a.length = tf - T;
+          b.m0 = a.m0 - a.mdot * a.length - dm;
+          b.length = last ? 0.0 : len - a.length;
+          ph[k] = a;
+          ph.insert(ph.begin() + static_cast<long>(k) + 1, b);
+        }
+        break;  // the first burn phase is the current stage
       }
       T += ph[k].length;
     }
@@ -193,7 +219,8 @@ void Guidance::do_call(const Nav& n, int max_iter, bool pre) {
   if (!(c.rho == c.rho)) st_.max_rho = c.rho;  // keep a NaN
   if (!c.converged) {
     ++st_.flags;
-    st_.max_rho_flag = std::max(st_.max_rho_flag, c.rho);
+    st_.max_rho_flag = (c.rho != c.rho || st_.max_rho_flag != st_.max_rho_flag) ? std::nan("")
+                                                                                 : std::max(st_.max_rho_flag, c.rho);
   }
   if (c.failed) ++st_.failures;
   if (pre && !second) {
@@ -209,11 +236,13 @@ void Guidance::do_call(const Nav& n, int max_iter, bool pre) {
       if (tgo_expected >= 0) st_.max_tgo_increase = std::max(st_.max_tgo_increase, c.tgo - tgo_expected);
     }
   }
-  if (c.final_stage >= 0 && c.final_stage < final_stage_) {
-    final_stage_ = c.final_stage;
-    ++st_.reductions;
-    st_.notes.push_back("stage reduction: the guidance now cuts stage " + std::to_string(final_stage_ + 1));
+  if (!second) {
+    // SPEC 5.2 revision 1 (S21): the reduction is the result of the call's last pass; the
+    // next call starts again from all remaining stages; fixed only by an actual cut
+    if (c.final_stage >= 0 && c.final_stage < final_stage_) ++st_.calls_reduced;
+    if (c.final_stage >= 0) peg_final_ = c.final_stage;
   }
+  t_pred_ = n.t + c.tgo;
   t_prev_ = n.t;
   v_prev_ = n.v;
   g_prev_ = g;
@@ -233,50 +262,52 @@ void Guidance::update(const Nav& n) {
       if (phase_ != GuidePhase::PreIterated || !n.engine_on) break;
       [[fallthrough]];
     case GuidePhase::PreIterated:
+      if (n.engine_on && n.stage >= c_.peg_start_stage && t_ign_start_ < 0) t_ign_start_ = n.t;
       if (n.engine_on && n.stage >= c_.peg_start_stage && n.q_inf < c_.q_peg) {
         st_.t_start = n.t;
         st_.q_start = n.q_inf;
         st_.alt_start = env_->altitude(n.t, n.r);
-        // a start later than the ignition (q above q_PEG) iterates again to convergence
-        const bool late = n.t - t_prev_ > c_.stage_coast + c_.t_g;
+        // a start later than the ignition (q above q_PEG) iterates again to convergence (SPEC 5.1 rev. 1)
+        const bool late = n.t > t_ign_start_ + 1e-9;
         phase_ = GuidePhase::Burn1;
         do_call(n, late ? c_.n_pre : c_.n_it, false);
         next_call_ = n.t + c_.t_g;
-        if (peg_.tgo() < c_.t_freeze) {
-          phase_ = GuidePhase::Frozen1;
-          st_.t_freeze1 = n.t;
-          st_.tgo_freeze1 = peg_.tgo();
-        }
+        freeze_check(n);
       }
       break;
     case GuidePhase::Burn1:
     case GuidePhase::Burn2:
-      if (n.t >= next_call_ - 1e-9) {
+      // SPEC 6.1 revision 1: t_go = predicted cutoff time of the last call - now, every frame
+      freeze_check(n);
+      if ((phase_ == GuidePhase::Burn1 || phase_ == GuidePhase::Burn2) && n.t >= next_call_ - 1e-9) {
         do_call(n, c_.n_it, false);
         while (next_call_ <= n.t + 1e-9) next_call_ += c_.t_g;
-        if (peg_.tgo() < c_.t_freeze) {
-          if (phase_ == GuidePhase::Burn1) {
-            phase_ = GuidePhase::Frozen1;
-            st_.t_freeze1 = n.t;
-            st_.tgo_freeze1 = peg_.tgo();
-          } else {
-            phase_ = GuidePhase::Frozen2;
-          }
-        }
+        freeze_check(n);
       }
       break;
     case GuidePhase::Coast:
-      if (n.engine_on) {  // re-ignition
-        if (st_.tb2 < c_.t_freeze) {
-          phase_ = GuidePhase::Frozen2;  // fly the pre-ignition solution
-        } else {
-          phase_ = GuidePhase::Burn2;
-          next_call_ = t_ig_ + c_.t_g;
-        }
+      if (n.engine_on) {  // re-ignition: t_pred_ is the pre-ignition solution's cutoff
+        phase_ = GuidePhase::Burn2;
+        next_call_ = t_ig_ + c_.t_g;
+        freeze_check(n);  // a burn shorter than T_freeze flies the pre-ignition solution
       }
       break;
     default:
       break;
+  }
+}
+
+void Guidance::freeze_check(const Nav& n) {
+  const double tgo = t_pred_ - n.t;
+  if (!(tgo <= c_.t_freeze)) return;
+  if (phase_ == GuidePhase::Burn1) {
+    phase_ = GuidePhase::Frozen1;
+    st_.t_freeze1 = n.t;
+    st_.tgo_freeze1 = tgo;
+  } else if (phase_ == GuidePhase::Burn2) {
+    phase_ = GuidePhase::Frozen2;
+    st_.t_freeze2 = n.t;
+    st_.tgo_freeze2 = tgo;
   }
 }
 
@@ -374,7 +405,13 @@ double Guidance::after_cutoff(const Nav& n) {
   const bool first = phase_ == GuidePhase::Burn1 || phase_ == GuidePhase::Frozen1;
   if (first) {
     st_.t_cut1 = n.t;
-    st_.cut_stage1 = final_stage_;
+    st_.cut_stage1 = peg_final_;
+    if (peg_final_ < final_stage_) {
+      ++st_.reductions;
+      st_.notes.push_back("stage reduction: the guidance cut stage " + std::to_string(peg_final_ + 1));
+    }
+    // fixed from now on: the next burn (if any) is on the stage that remains (SPEC 5.2 rev. 1)
+    final_stage_ = n.stage;
   } else {
     st_.t_cut2 = n.t;
   }

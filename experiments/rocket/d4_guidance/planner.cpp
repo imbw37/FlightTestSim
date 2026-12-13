@@ -267,8 +267,8 @@ PlanFlight Sim::run(const PlanStart* start) {
       const bool need_q = !g_.peg_active();
       const Nav n = nav(t, y, need_q);
       g_.update(n);
-      if (g_.stats().failures > 0) {
-        out.fail = "PEG convergence failure";
+      if (g_.stats().failed()) {
+        out.fail = g_.stats().failures > 0 ? "PEG convergence failure" : "guidance failure (cutoff condition)";
         break;
       }
     }
@@ -314,7 +314,8 @@ PlanFlight Sim::run(const PlanStart* start) {
     Y y1 = h > 0 ? step(y, t, h) : y;
     // condition events inside the step
     const Nav n0 = nav(t, y, false);
-    const bool armed = g_.cutoff_armed(n0);
+    const int arm_state = g_.cutoff_state(n0);
+    const bool armed = arm_state >= 1;
     auto ev = [&](int k, double tt, const Y& s) -> double {
       const Vec3 vair = s.v - cross(Vec3{0, 0, c::OMEGA_EARTH}, s.r);
       switch (k) {
@@ -368,6 +369,11 @@ PlanFlight Sim::run(const PlanStart* start) {
         }
       }
     }
+    if (arm_state == 2) {  // armed with the condition already past its target: cut here (late)
+      which = 3;
+      tau_best = 0;
+      y_best = y;
+    }
     // accumulate burn time (V8)
     const double h_used = which >= 0 ? tau_best : h;
     if (engine_on_) burn_time_[stage_] += h_used;
@@ -416,7 +422,7 @@ PlanFlight Sim::run(const PlanStart* start) {
             out.t_cut2 = t;
             out.f_resid2 = fres;
           }
-          if (stage_ < last && stage_ == g_.final_stage()) separate(t, y);
+          if (stage_ < last) separate(t, y);  // a reduced plan cut an earlier stage: drop it
           const double t_ig = g_.after_cutoff(nav(t, y, false));
           if (t_ig > 0) {
             for (int k = 0; k < 3; ++k) {}  // propellant unchanged in the coast
@@ -502,9 +508,8 @@ PlanFlight Sim::run(const PlanStart* start) {
   }
   if (out.fail.empty() && g_.stats().failures > 0) out.fail = "PEG convergence failure";
   if (out.fail.empty() && !g_.stats().coast_ok) out.fail = "apogee not found";
-  // [가정] a decrease of the cutoff function is reported (GuidanceStats), not a planner failure:
-  // the two-body apoapsis radius of the first burn falls while the osculating orbit is still
-  // below circular speed (see the phase report).
+  if (out.fail.empty() && !g_.stats().monotonic) out.fail = "cutoff condition decreased while armed";
+  if (out.fail.empty() && g_.stats().cutoff_late) out.fail = "cutoff late";
   out.ok = out.fail.empty() && seg_ == Seg::Done && out.t_cut1 > 0 && (!g_.two_burn() || out.t_cut2 > 0);
   if (out.fail.empty() && !out.ok) out.fail = "planned events missing";
   out.remaining = y.prop[last];

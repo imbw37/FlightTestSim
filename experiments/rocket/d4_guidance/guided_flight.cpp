@@ -129,17 +129,20 @@ double GuidedFlight::coast_frame_length(const Flight& f) {
 bool GuidedFlight::cutoff(const Flight& f, const State& y0, const State& y1, double len, State* y_cut) {
   Nav n0 = nav(f, y0, false);
   n0.engine_on = true;
-  if (!g_.cutoff_armed(n0)) return false;
+  const int arm = g_.cutoff_state(n0);
+  if (arm == 0) return false;
   const double f0 = g_.cutoff_value(y0.r, y0.v), f1 = g_.cutoff_value(y1.r, y1.v);
-  g_.note_cutoff_step(f0, f1, y0.t);
-  if (!(f1 >= 0)) return false;
   const bool first = g_.phase() == GuidePhase::Frozen1 || g_.phase() == GuidePhase::Burn1;
-  if (f0 >= 0) {  // already past the target when armed
+  if (arm == 2) {  // already past the target when armed: cut at the frame start (late, a failure)
     *y_cut = y0;
     if (first) st_.f_resid1 = std::fabs(f0), st_.cut_len1 = 0;
     else st_.f_resid2 = std::fabs(f0), st_.cut_len2 = 0;
+    cut_prop_ = y0.prop[f.configuration().bottom];
+    cut_sep_pending_ = true;
     return true;
   }
+  g_.note_cutoff_step(f0, f1, y0.t);
+  if (!(f1 >= 0)) return false;
   // Illinois on the frame length (S8: |f - target| <= cutoff_tol)
   const double tol = g_.config().cutoff_tol;
   double a = 0, b = len, fa = f0, fb = f1, ell = len, fm = f1;

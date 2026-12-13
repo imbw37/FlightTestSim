@@ -320,7 +320,9 @@ void Flight::control(const Diag& /*d*/, double frame_len) {
   bool sat = false;
   rcs_torque_ = thruster_torque(e, edot, {mp.ix, mp.it, mp.it}, cfg_.ctl.rcs_wn, cfg_.ctl.rcs_zeta, tmax,
                                 true, !engine_on_, &sat);
-  rcs_sat_run_ = sat ? rcs_sat_run_ + cfg_.control_dt : 0.0;
+  // D4 guided coast: frames may be longer than control_dt (D3 flights: always control_dt)
+  const double frame_inc = (guide_ && seg_ == Seg::GuidedCoast) ? frame_len : cfg_.control_dt;
+  rcs_sat_run_ = sat ? rcs_sat_run_ + frame_inc : 0.0;
   m_.max_rcs_sat_episode = std::max(m_.max_rcs_sat_episode, rcs_sat_run_);
 }
 

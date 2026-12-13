@@ -77,7 +77,8 @@ struct GuidanceStats {
   int pre_iterations = 0;                   // passes of the first pre-iteration
   bool pre_converged = false;
   double t_start = -1, q_start = 0, alt_start = 0;  // PEG activation
-  double t_freeze1 = -1, tgo_freeze1 = 0;
+  double t_freeze1 = -1, tgo_freeze1 = 0;  // tgo: predicted cutoff time of the last call - t at the freeze
+  double t_freeze2 = -1, tgo_freeze2 = -1;
   double t_cut_pred_first = -1;    // predicted cutoff time of the first converged solution
   double t_cut_pred_min = 1e300, t_cut_pred_max = -1e300;  // after the start, burn 1
   double t_cut1 = -1, t_cut2 = -1;
@@ -99,6 +100,9 @@ struct GuidanceStats {
   bool coast_ok = true;             // apogee found
   std::vector<PegCall> log;         // every call
   std::vector<std::string> notes;
+  // SPEC 10.2 (revision 1): a PEG convergence failure (incl. the end of a pre-iteration), f
+  // decreasing while armed, a late cutoff, no apogee
+  bool failed() const { return failures > 0 || !monotonic || cutoff_late || !coast_ok; }
 };
 
 class Guidance {
@@ -111,7 +115,10 @@ class Guidance {
   double v_d1() const { return v_d1_; }
   // Target of the cutoff condition and its value (f - target), SPEC 5.3 / 6.1.
   double cutoff_value(const Vec3& r, const Vec3& v) const;
-  bool cutoff_armed(const Nav& n) const;
+  // Cutoff check at a frame / step start (SPEC 6.1 revision 1): 0 not armed, 1 armed,
+  // 2 armed now with f already at or past the target ("cutoff late": cut here, a failure).
+  // The first burn of two is armed only with a > |r|.
+  int cutoff_state(const Nav& n);
   // Called by the integrator after every armed step with the f values at both ends.
   void note_cutoff_step(double f0, double f1, double t = 0);
 
@@ -131,6 +138,7 @@ class Guidance {
 
   GuidePhase phase() const { return phase_; }
   int final_stage() const { return final_stage_; }
+  int peg_final_stage() const { return peg_final_; }
   const GuidanceStats& stats() const { return st_; }
   const GuidanceConfig& config() const { return c_; }
   const Peg& peg() const { return peg_; }
@@ -159,7 +167,12 @@ class Guidance {
   GuidePhase phase_ = GuidePhase::Waiting;
   bool two_burn_ = false;
   double r_d1_ = 0, v_d1_ = 0, a_star_ = 0, f_target1_ = 0;
-  int final_stage_ = 0;
+  int final_stage_ = 0;   // last stage that can burn (lowered only after a guidance cut)
+  int peg_final_ = 0;     // final stage of the last first-burn call
+  int armed_ = 0;         // burn (1, 2) whose cutoff condition is armed
+  double t_pred_ = 1e300; // predicted cutoff time of the last call
+  double t_ign_start_ = -1;  // ignition of the PEG start stage
+  void freeze_check(const Nav& n);
   Vec3 i_y_;
   bool plane_set_ = false;
   double next_call_ = 1e300;

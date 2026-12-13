@@ -19,10 +19,25 @@ namespace {
 constexpr double kDeg = std::numbers::pi / 180.0;
 }
 
-Mission mission_by_name(const std::string& name) {
+Mission mission_by_name(const std::string& full) {
   Mission m;
-  m.name = name;
-  if (name == "A500") {
+  m.name = full;
+  const auto at = full.find('@');
+  const std::string name = full.substr(0, at);
+  if (name == "R400" || name == "RGTO") {
+    m.rocket = "B", m.payload = 500, m.test_rocket = true;
+    if (name == "R400") {
+      m.target.h_c = 400e3, m.target.inc = 51.6 * kDeg;
+    } else {
+      m.target.elliptic = true;
+      m.target.h_p = 250e3, m.target.h_a = 35786e3, m.target.inc = 6.0 * kDeg;
+      m.site_lat_deg = 5.0;
+    }
+  } else if (name == "A800x1500") {
+    m.rocket = "A", m.payload = 300;
+    m.target.elliptic = true;
+    m.target.h_p = 800e3, m.target.h_a = 1500e3, m.target.inc = 51.6 * kDeg;
+  } else if (name == "A500") {
     m.rocket = "A", m.payload = 300;
     m.target.h_c = 500e3, m.target.inc = 51.6 * kDeg;
   } else if (name == "A1200") {
@@ -39,6 +54,7 @@ Mission mission_by_name(const std::string& name) {
   } else {
     throw std::invalid_argument("unknown mission " + name);
   }
+  if (at != std::string::npos) m.payload = std::strtod(full.substr(at + 1).c_str(), nullptr);
   return m;
 }
 
@@ -59,6 +75,7 @@ void apply_run_setting(RunSettings& s, const std::string& kv) {
   else if (k == "grav") s.gravity = static_cast<int>(x);
   else if (k == "tfreeze") s.t_freeze = x;
   else if (k == "fknown") s.fairing_known = x != 0;
+  else if (k == "pegstage") s.peg_start_stage = static_cast<int>(x);
   else if (k == "h1") s.h1 = x * 1e3;
   else if (k == "hdir") s.h_dir = x * 1e3;
   else if (k == "sixdof") s.sixdof = x != 0;
@@ -86,6 +103,7 @@ const fts::d3::World& world_for(double lat_deg) {
 }
 
 fts::d3::VehicleSpec mission_vehicle(const Mission& m) {
+  if (m.test_rocket) return test_rocket(m.payload);
   fts::d3::VehicleSpec v = fts::d3::rocket_by_name(m.rocket);
   v.payload_mass = m.payload;
   return v;
@@ -112,7 +130,7 @@ PlanConfig plan_config(const Mission& m, const RunSettings& s) {
   g.t_freeze = s.t_freeze;
   g.fairing_known = s.fairing_known;
   g.peg.gravity = s.gravity == 1 ? GravityPrediction::NumericJ2 : GravityPrediction::Kepler;
-  g.peg_start_stage = 1;
+  g.peg_start_stage = s.peg_start_stage - 1;
   c.h_plan = s.h_plan;
   c.south = s.south;
   return c;
@@ -159,6 +177,13 @@ void put_guidance(MetricMap& o, const std::string& p, const GuidanceStats& g) {
   o[p + "pre2_conv"] = g.pre2_converged;
   o[p + "cut_late"] = g.cutoff_late;
   o[p + "monotonic"] = g.monotonic;
+  o[p + "failed"] = g.failed();
+  o[p + "calls_reduced"] = g.calls_reduced;
+  o[p + "cut_stage1"] = g.cut_stage1;
+  o[p + "t_armed1"] = g.t_armed1;
+  o[p + "tgo_freeze1"] = g.tgo_freeze1;
+  o[p + "t_freeze2"] = g.t_freeze2;
+  o[p + "tgo_freeze2"] = g.tgo_freeze2;
   o[p + "decreases"] = g.decreases;
   o[p + "t_last_decrease"] = g.t_last_decrease;
   o[p + "f_last_decrease"] = g.f_last_decrease;

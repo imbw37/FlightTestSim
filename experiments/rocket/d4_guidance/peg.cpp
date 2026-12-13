@@ -14,11 +14,8 @@ bool finite(const Vec3& a) { return std::isfinite(a.x) && std::isfinite(a.y) && 
 
 Vec3 Peg::direction(double t) const { return normalized(lambda_ + lambda_dot_ * (t - t_lambda_)); }
 
-void Peg::gravity_arc(const Vec3& r, const Vec3& v, double tgo, Vec3* rc2, Vec3* vc2) const {
-  if (s_.gravity == GravityPrediction::Kepler) {
-    kepler_propagate(r, v, tgo, kMu, rc2, vc2);
-    return;
-  }
+bool Peg::gravity_arc(const Vec3& r, const Vec3& v, double tgo, Vec3* rc2, Vec3* vc2) const {
+  if (s_.gravity == GravityPrediction::Kepler) return kepler_propagate(r, v, tgo, kMu, rc2, vc2);
   // numerical J2 (R§1.6 item 7): RK4, step <= j2_max_step, at least 4 steps
   const int n = std::max(4, static_cast<int>(std::ceil(tgo / s_.j2_max_step)));
   const double h = tgo / n;
@@ -34,9 +31,10 @@ void Peg::gravity_arc(const Vec3& r, const Vec3& v, double tgo, Vec3* rc2, Vec3*
   }
   *rc2 = x;
   *vc2 = u;
+  return true;
 }
 
-PegCall Peg::call(double t, const Vec3& r, const Vec3& v, std::vector<Phase> phases, const PegTarget& tg,
+PegCall Peg::call(double t, const Vec3& r, const Vec3& v, const std::vector<Phase>& all_phases, const PegTarget& tg,
                   int max_iter, const Vec3& dv_sensed) {
   PegCall out;
   out.t = t;
@@ -61,7 +59,9 @@ PegCall Peg::call(double t, const Vec3& r, const Vec3& v, std::vector<Phase> pha
     tgo_ -= t - t_call_;      // t_go expected from the last call
   }
   t_call_ = t;
+  bool kepler_failed = false;
   for (int it = 0; it < max_iter; ++it) {
+    std::vector<Phase> phases = all_phases;  // the reduction is decided again in every pass
     // step 2: t_go from the phases (the last one is the open-length final burn)
     auto fixed_dv = [&] {
       double s = 0;
@@ -81,6 +81,7 @@ PegCall Peg::call(double t, const Vec3& r, const Vec3& v, std::vector<Phase> pha
     if (!(Ln > 0)) Ln = 1e-6;  // nothing to gain: a vanishing final burn
     phases.back().length = burn_time(phases.back(), Ln);
     out.final_stage = phases.back().stage;
+    if (it == 0) out.first_pass_final_stage = out.final_stage;
     // step 3: thrust integrals
     const ThrustIntegrals I = thrust_integrals(phases);
     const double tgo = I.tgo;
@@ -115,7 +116,7 @@ PegCall Peg::call(double t, const Vec3& r, const Vec3& v, std::vector<Phase> pha
     const Vec3 rc1 = r - 0.1 * rthr - (tgo / 30.0) * vthr;
     const Vec3 vc1 = v + (1.2 / tgo) * rthr - 0.1 * vthr;
     Vec3 rc2, vc2;
-    gravity_arc(rc1, vc1, tgo, &rc2, &vc2);
+    if (!gravity_arc(rc1, vc1, tgo, &rc2, &vc2)) kepler_failed = true;
     const Vec3 vgrav = vc2 - vc1;
     rgrav_ = rc2 - rc1 - vc1 * tgo;
     // step 8: predicted cutoff, desired state
@@ -141,7 +142,7 @@ PegCall Peg::call(double t, const Vec3& r, const Vec3& v, std::vector<Phase> pha
     if (!finite(vgo_) || !std::isfinite(tgo)) break;
     if (out.converged) break;
   }
-  out.failed = !finite(vgo_) || !std::isfinite(out.tgo) || !(out.rho <= std::max(s_.fail_abs, s_.fail_rel * out.vgo));
+  out.failed = kepler_failed || !finite(vgo_) || !std::isfinite(out.tgo) || !(out.rho <= std::max(s_.fail_abs, s_.fail_rel * out.vgo));
   return out;
 }
 
