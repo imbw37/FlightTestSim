@@ -282,15 +282,20 @@ bool test_a1(const std::filesystem::path& dir) {
 
 // ------------------------------------------------------------------ A2
 bool test_a2(const std::filesystem::path& dir) {
-  say("== A2: viscous-crossflow pitch damping Cmq,visc (alpha 1, 2, 5 deg) vs the derived formula ==");
+  say("== A2: viscous-crossflow pitch damping Cmq,visc (alpha 1, 2, 5 deg) (SPEC 4.3, 10) ==");
+  say("Criteria: (a) the model equals the q-derivative of the SPEC 4.2 term within 1e-6 relative; (b) with the "
+      "figure-1-only Cdn (crossflow_reynolds_effect = false) the model equals the R§2.3 formula x cos^2(alpha) within "
+      "2 %% for every row. Reported, not judged: model / R§2.3 for the reference option (Cdn depends on the crossflow "
+      "Reynolds number).");
   say("Exact derivative of this model's term: Cmq,visc = -(2 f'(alpha) cos(alpha) / (S D^2)) int r (s - "
       "x_m)^2 ds, f = eta(M sin a) Cdn(M sin a, Re_L (D/L) sin a) sin^2 a (f' by central difference "
       "of the decision-0005 functions, the integral by an independent midpoint rule). R§2.3 form: "
       "-(4 eta Cdn sin(alpha) / (S D^2)) int r (s - x_m)^2 ds (eta, Cdn constant, no cos^2).");
   Csv csv(dir / "a2_viscous_damping.csv",
           "case,option,mach,reynolds_L,alpha_deg,cmq_visc_model,cmq_visc_exact_formula,rel_diff,"
-          "cmq_visc_r23,ratio_model_to_r23,eta,cdn,cmq_slender_sum");
-  double worst = 0;
+          "cmq_visc_r23,ratio_model_to_r23,eta,cdn,cmq_slender_sum,ratio_model_to_r23_cos2");
+  double worst = 0, worst_b = 0;
+  double ref_lo[3] = {1e9, 1e9, 1e9}, ref_hi[3] = {0, 0, 0};  // reference option: model / R§2.3 per alpha
   AeroTerms tv;
   tv.potential = false;
   tv.added_mass = false;
@@ -334,24 +339,34 @@ bool test_a2(const std::filesystem::path& dir) {
             const double r23 = -(4.0 * eta * cdn * std::sin(al) / (S * D * D)) * bi.i2;
             const double rd = rel(cmq, exact);
             worst = std::max(worst, rd);
+            const double r23c = cmq / (r23 * std::cos(al) * std::cos(al));
+            if (opt == 1) worst_b = std::max(worst_b, std::fabs(r23c - 1.0));
+            if (opt == 0) {
+              const int ai = ad == 1.0 ? 0 : (ad == 2.0 ? 1 : 2);
+              ref_lo[ai] = std::min(ref_lo[ai], cmq / r23);
+              ref_hi[ai] = std::max(ref_hi[ai], cmq / r23);
+            }
             say("  %s %-8s %-6s M %.1f alpha %.0f: Cmq,visc model %.4f, exact formula %.4f (rel %.1e), "
-                "R§2.3 %.4f (model/R§2.3 %.3f; eta %.3f, Cdn %.3f) | slender Cmq+Cmad %.2f",
+                "R§2.3 %.4f (model/R§2.3 %.3f, model/(R§2.3 cos^2) %.4f; eta %.3f, Cdn %.3f) | slender Cmq+Cmad %.2f",
                 v.name.c_str(), st == 0 ? "lift-off" : "burnout", opt == 0 ? "Re-eff" : "fig1", M, ad, cmq, exact,
-                rd, r23, cmq / r23, eta, cdn, slender.cmq + slender.cmad);
+                rd, r23, cmq / r23, r23c, eta, cdn, slender.cmq + slender.cmad);
             csv.row({static_cast<double>(opt), M, reL, ad, cmq, exact, rd, r23, cmq / r23, eta, cdn,
-                     slender.cmq + slender.cmad},
+                     slender.cmq + slender.cmad, r23c},
                     v.name + (st == 0 ? "_liftoff" : "_burnout"));
           }
         }
       }
     }
   }
-  const bool ok = worst <= 1e-6;
-  say("A2: model vs exact derivative of its own term: max rel diff %.1e (criterion 1e-6). NOTE: SPEC 10 names the "
-      "R§2.3 derived formula as the criterion; the ratio model/R§2.3 is printed above (it differs where Cdn varies "
-      "with the local crossflow Reynolds number, which SPEC 4.2 requires). The verdict below is the own-derivative "
-      "check; the R§2.3 criterion is reported to the coordinator for a decision and not judged here.",
-      worst);
+  const bool ok_a = worst <= 1e-6, ok_b = worst_b <= 0.02;
+  const bool ok = ok_a && ok_b;
+  say("A2 (a): model vs the q-derivative of the SPEC 4.2 term: max rel diff %.1e (criterion 1e-6) -> %s", worst,
+      verdict(ok_a));
+  say("A2 (b): figure-1-only Cdn, model vs R§2.3 x cos^2(alpha): max |ratio - 1| %.2e (criterion 0.02) -> %s",
+      worst_b, verdict(ok_b));
+  say("A2 reported: reference option (Cdn with the crossflow Reynolds effect), model / R§2.3 at alpha 1 deg "
+      "%.3f-%.3f, 2 deg %.3f-%.3f, 5 deg %.3f-%.3f",
+      ref_lo[0], ref_hi[0], ref_lo[1], ref_hi[1], ref_lo[2], ref_hi[2]);
   say("A2 %s", verdict(ok));
   say("");
   return ok;
