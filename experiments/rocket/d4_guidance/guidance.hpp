@@ -93,6 +93,9 @@ struct GuidanceStats {
   double t_last_decrease = -1;      // start of the last such step
   double f_last_decrease = 0;       // f at that step start [m]
   int reductions = 0;               // stage reductions (R§1.3 (e))
+  int calls_reduced = 0;            // calls whose last pass dropped the final stage(s)
+  int cut_stage1 = -1;              // stage cut at the first cutoff
+  double t_armed1 = -1;             // first-burn cutoff condition armed
   bool coast_ok = true;             // apogee found
   std::vector<PegCall> log;         // every call
   std::vector<std::string> notes;
@@ -132,6 +135,9 @@ class Guidance {
   const GuidanceConfig& config() const { return c_; }
   const Peg& peg() const { return peg_; }
   Vec3 gravity(double t, const Vec3& r) const { return env_->gravity(t, r); }
+
+  // Phase list of the first burn for a navigation state (tests).
+  std::vector<Phase> phase_list(const Nav& n) const { return phases_burn1(n); }
 
   // Coast propagation with the planner's model (gravity only: no aerodynamics after the
   // fairing, SPEC 3.2), DOP853. Propagates (t, r, v) to t1.

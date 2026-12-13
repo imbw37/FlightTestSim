@@ -454,6 +454,11 @@ int main(int argc, char** argv) {
     guarded("V5", [&] { return test_v5(resid); });
     guarded("V7", [] { return test_v7(); });
     guarded("V8", [&] { return test_v8(mass); });
+    guarded("R1", [] { return test_r1(); });
+    guarded("R2", [] { return test_r2(); });
+    guarded("R3", [] { return test_r3(); });
+    guarded("R4", [] { return test_r4(); });
+    guarded("R5", [] { return test_r5(); });
     guarded("REF", [&] { return step_ref(dir, extra, false); });
     guarded("V10", [&] { return step_ref(dir, extra, true); });
     say("== Verdicts ==");

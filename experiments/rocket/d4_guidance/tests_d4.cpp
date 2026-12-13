@@ -148,7 +148,8 @@ bool test_v2() {
     Vec3 r, v;
     elements_to_state(el, kMu, &r, &v);
     const TwoBody tb = two_body(r, v);
-    const double da = rel(tb.a, el.a), de = el.e > 0 ? rel(tb.e, el.e) : tb.e, di = rel(tb.i, el.i);
+    // SPEC 11 revision 1: a, r_apo, i relative; e absolute
+    const double da = rel(tb.a, el.a), de = std::fabs(tb.e - el.e), di = rel(tb.i, el.i);
     const double dra = rel(tb.r_apo, el.a * (1 + el.e));
     // independent conversion: plan-1 elements (true anomaly -> mean anomaly)
     const double E = 2 * std::atan(std::sqrt((1 - el.e) / (1 + el.e)) * std::tan(el.nu / 2));
@@ -158,11 +159,12 @@ bool test_v2() {
     const double dpos = norm(s6.r - r) / norm(r), dvel = norm(s6.v - v) / norm(v);
     const double mx = max_keep_nan({da, de, di, dra, dpos, dvel});
     worst = max_keep_nan(worst, mx);
-    say("  a %.0f e %.4f i %.1f: rel. diff a %.1e e %.1e (absolute %.1e) i %.1e r_apo %.1e; vs plan-1 r %.1e v %.1e",
-        el.a, el.e, el.i / kDeg, da, de, std::fabs(tb.e - el.e), di, dra, dpos, dvel);
+    say("  a %.0f e %.4f i %.1f: rel. diff a %.1e, e absolute %.1e (relative %.1e), i %.1e, r_apo %.1e; vs plan-1 r "
+        "%.1e v %.1e",
+        el.a, el.e, el.i / kDeg, da, de, el.e > 0 ? de / el.e : 0.0, di, dra, dpos, dvel);
   }
   const bool ok = worst <= 1e-12;
-  say("  largest relative difference %.2e (criterion 1e-12): %s", worst, verdict(ok));
+  say("  largest difference (a, r_apo, i relative; e absolute) %.2e (criterion 1e-12): %s", worst, verdict(ok));
   // added check: Kepler propagation (universal variables) vs the element propagation
   double wk = 0;
   for (const Classical& el : cases) {
@@ -244,7 +246,7 @@ bool test_v3(std::vector<double>* resid, std::vector<double>* mass_checks) {
     const bool pass = f.ok && std::fabs(dr) <= 10 && std::fabs(dv) <= 0.01 && std::fabs(dg) <= 0.001 &&
                       std::fabs(di) <= 0.001;
     ok = ok && pass;
-    resid->push_back(f.f_resid1);
+    resid->push_back(std::fabs(fts::rv_to_elements({f.r_end, f.v_end}, kMu).a - (kRref + 200e3)));
     mass_checks->push_back(f.mass_check / f.mass_end);
     say("  %s: %s dr %+.4f m, dv %+.6f m/s, gamma %+.7f deg, di %+.7f deg; pre-iteration %d passes (%s), calls %d, "
         "flags %d, max rho %.3g m/s, remaining %.2f kg: %s",
@@ -259,35 +261,57 @@ bool test_v3(std::vector<double>* resid, std::vector<double>* mass_checks) {
 
 bool test_v4(std::vector<double>* resid, std::vector<double>* mass_checks) {
   say("== V4: multi-stage PEG with a coast (B stage 2 remainder + 2 s + stage 3), ideal conditions ==");
+  say("  (a) first converged prediction vs actual cutoff <= 0.5 %% of the first t_go; (b) predicted cutoff of the last "
+      "call before stage-2 burnout vs the first call after stage-3 ignition <= 0.1 s");
   AnalyticConfig ac;
   ac.rotating = false;
   const AnalyticEnvironment env(ac);
   fts::d3::VehicleSpec v = fts::d3::rocket_b();
   v.fairing_length = 0;
   v.fairing_mass = 0;
-  const std::vector<IdealCase> cases = {{"b1", 100e3, 3000, 15, 30, 40}, {"b2", 80e3, 2800, 20, 30, 45}};
-  bool ok = true;
+  const std::vector<IdealCase> cases = {{"b1", 100e3, 3000, 15, 30, 40}, {"b2", 80e3, 2800, 20, 30, 45},
+                                        {"b3", 120e3, 3200, 10, 30, 42}, {"b4", 90e3, 2600, 25, 30, 44},
+                                        {"b5", 110e3, 3400, 12, 30, 41}, {"b6", 70e3, 2500, 22, 30, 46},
+                                        {"b7", 130e3, 3000, 8, 30, 43},  {"b8", 95e3, 3100, 18, 30, 40}};
+  bool ok_a = true, ok_b = true, ok_f = true;
   for (const IdealCase& ic : cases) {
     PlanConfig c;
     const PlanFlight f = ideal_flight(v, 1, {0, 20000, 6000}, ic, 250e3, env, &c);
     const double diff = f.t_cut1 - f.gs.t_cut_pred_first;
-    const bool pass = f.ok && f.gs.t_cut_pred_first > 0 && std::fabs(diff) <= 1.0;
-    ok = ok && pass;
-    resid->push_back(f.f_resid1);
+    // first converged call: its t_go
+    double tgo_first = std::nan("");
+    for (const PegCall& pc : f.gs.log)
+      if (pc.converged) {
+        tgo_first = pc.tgo;
+        break;
+      }
+    // (b) last call with stage 2 burning, first call with stage 3 burning
+    double pb = std::nan(""), pa = std::nan("");
+    for (const PegCall& pc : f.gs.log) {
+      if (pc.stage == 1 && pc.burning) pb = pc.t + pc.tgo;
+      if (pc.stage == 2 && pc.burning && std::isnan(pa)) pa = pc.t + pc.tgo;
+    }
+    const double lim_a = 0.005 * tgo_first;
+    const bool pass_a = f.ok && std::fabs(diff) <= lim_a;
+    const bool pass_b = std::fabs(pa - pb) <= 0.1;
+    ok_a = ok_a && pass_a;
+    ok_b = ok_b && pass_b;
+    ok_f = ok_f && f.ok;
+    resid->push_back(std::fabs(fts::rv_to_elements({f.r_end, f.v_end}, kMu).a - (kRref + 250e3)));
     mass_checks->push_back(f.mass_check / f.mass_end);
-    const double rd = kRref + 250e3;
-    say("  %s: %s first converged prediction %.3f s, actual cutoff %.3f s, difference %+.4f s; stage-3 ignition %.3f s; "
-        "dr %+.3f m; pre-iteration %d passes; flags %d: %s",
-        ic.name, f.ok ? "ok" : f.fail.c_str(), f.gs.t_cut_pred_first, f.t_cut1, diff, f.t_ign3,
-        norm(f.r_end) - rd, f.gs.pre_iterations, f.gs.flags, verdict(pass));
+    say("  %s (%.0f km, %.0f m/s, %.0f deg): %s first converged prediction %.3f s (t_go %.1f s), actual %.3f s, "
+        "difference %+.4f s (limit %.3f): %s; across the staging %.3f -> %.3f s, step %+.4f s: %s",
+        ic.name, ic.alt / 1e3, ic.speed, ic.gamma_deg, f.ok ? "ok" : f.fail.c_str(), f.gs.t_cut_pred_first,
+        tgo_first, f.t_cut1, diff, lim_a, verdict(pass_a), pb, pa, pa - pb, verdict(pass_b));
   }
-  say("  criterion: difference <= 1 s: %s", verdict(ok));
+  const bool ok = ok_a && ok_b && ok_f;
+  say("  (a) %s, (b) %s: %s", verdict(ok_a), verdict(ok_b), verdict(ok));
   say("");
   return ok;
 }
 
 bool test_v5(const std::vector<double>& resid) {
-  say("== V5: engine-cutoff root finding, |f - target| at t_f (planner flights of V3, V4) ==");
+  say("== V5: engine cutoff, |f - target| at the cutoff state from the plan-1 elements (planner flights of V3, V4) ==");
   double worst = 0;
   for (double r : resid) worst = max_keep_nan(worst, r);
   const bool ok = !resid.empty() && worst <= 0.1;
@@ -404,10 +428,206 @@ bool test_v8(const std::vector<double>& mass_checks) {
         wm = max_keep_nan(wm, std::fabs(m - mmass) / mmass);
       }
   }
-  const bool ok = !mass_checks.empty() && worst <= 1e-12 && wm <= 1e-12;
+  const bool ok = !mass_checks.empty() && worst <= 1e-9 && wm <= 1e-9;
   say("  planner flights (V3, V4): largest |m_f - (m_0 - burned - dropped)| / m_f %.2e; mass sum vs D3 mass model %.2e "
-      "(criterion 1e-12): %s (the 6DOF check is in REF)",
+      "(criterion 1e-9, revision 1): %s (the REF flights are in REF)",
       worst, wm, verdict(ok));
+  say("");
+  return ok;
+}
+
+}  // namespace fts::d4
+
+namespace fts::d4 {
+
+namespace {
+// Ideal flight (vacuum, inverse square, instant steering) with a free guidance setup.
+PlanFlight ideal_run(const fts::d3::VehicleSpec& v, int stage, const PropArray& prop, const IdealCase& ic,
+                     const std::function<void(GuidanceConfig&)>& setup) {
+  AnalyticConfig ac;
+  ac.rotating = false;
+  const AnalyticEnvironment env(ac);
+  PlanConfig c;
+  c.vehicle = v;
+  c.vehicle.fairing_length = 0;
+  c.vehicle.fairing_mass = 0;
+  c.instant_steering = true;
+  c.h_plan = 0.1;
+  c.record_table = false;
+  c.guidance.peg_start_stage = stage;
+  c.psi = 0;
+  setup(c.guidance);
+  PlanStart s;
+  const double lat = ic.lat_deg * kDeg, R = kRref + ic.alt;
+  s.r = {R * std::cos(lat), 0, R * std::sin(lat)};
+  const Vec3 up = normalized(s.r), east{0, 1, 0}, north = cross(up, east);
+  const double hd = ic.heading_deg * kDeg, g = ic.gamma_deg * kDeg;
+  s.v = ic.speed * (std::sin(g) * up + std::cos(g) * (std::cos(hd) * north + std::sin(hd) * east));
+  s.prop = prop;
+  s.stage = stage;
+  s.fairing = false;
+  return fly_plan(c, env, &s);
+}
+double elem_err_a(const PlanFlight& f, double a_star) {
+  return fts::rv_to_elements({f.r_end, f.v_end}, kMu).a - a_star;
+}
+}  // namespace
+
+// R1 (review finding 1): two-burn mission with a stage reduction; the second burn is the first
+// ignition of the next stage and must be cut by the condition (SPEC 5.2 revision 1).
+bool test_r1() {
+  say("== R1: stage reduction, second burn on the next stage (test rocket, ideal conditions) ==");
+  const fts::d3::VehicleSpec v = test_rocket(500);
+  bool ok = true;
+  {
+    const IdealCase ic{"circ400", 100e3, 3000, 15, 30, 40};
+    const PlanFlight f = ideal_run(v, 1, {0, 30000, 500}, ic, [](GuidanceConfig& g) {
+      g.target.h_c = 400e3;
+      g.target.inc = 51.6 * kDeg;
+    });
+    const double da = elem_err_a(f, kRref + 400e3);
+    const bool pass = f.ok && f.t_cut2 > 0 && f.t_sep2 < 0 && std::fabs(da) <= 1000 && f.gs.cut_stage1 == 1;
+    ok = ok && pass;
+    say("  400 km two burns: %s; cut 1 %.2f s (stage %d), re-ignition %.2f s, cut 2 %.2f s, da %+.3f m, remaining "
+        "(stage 3) %.2f kg: %s",
+        f.ok ? "ok" : f.fail.c_str(), f.t_cut1, f.gs.cut_stage1 + 1, f.t_ig, f.t_cut2, da, f.remaining, verdict(pass));
+  }
+  {
+    const IdealCase ic{"gto", 120e3, 4200, 8, 30, 40};
+    const PlanFlight f = ideal_run(v, 1, {0, 30000, 500}, ic, [](GuidanceConfig& g) {
+      g.target.elliptic = true;
+      g.target.h_p = 250e3;
+      g.target.h_a = 35786e3;
+      g.target.inc = 31 * kDeg;
+    });
+    const double da = elem_err_a(f, 0.5 * (2 * kRref + 250e3 + 35786e3));
+    const bool pass = f.ok && f.t_cut2 < 0 && std::fabs(da) <= 1000 && f.gs.cut_stage1 == 1;
+    ok = ok && pass;
+    say("  GTO one burn: %s; cut %.2f s (stage %d), da %+.3f m: %s", f.ok ? "ok" : f.fail.c_str(), f.t_cut1,
+        f.gs.cut_stage1 + 1, da, verdict(pass));
+  }
+  say("  R1: %s", verdict(ok));
+  say("");
+  return ok;
+}
+
+// R2 (finding 2): a reduction is decided again in every pass; a transient reduction of the first
+// passes (crude v_go) must not stay. Start speeds around the point where stage 2 just suffices.
+bool test_r2() {
+  say("== R2: stage reduction decided per pass (test rocket, one burn, start speed scan) ==");
+  const fts::d3::VehicleSpec v = test_rocket(500);
+  bool ok = true;
+  int n_red = 0, n_full = 0, n_trans = 0;
+  for (double sp = 3000; sp <= 4600; sp += 100) {
+    const IdealCase ic{"s", 120e3, sp, 8, 30, 40};
+    const PlanFlight f = ideal_run(v, 1, {0, 30000, 500}, ic, [](GuidanceConfig& g) {
+      g.target.elliptic = true;
+      g.target.h_p = 250e3;
+      g.target.h_a = 35786e3;
+      g.target.inc = 31 * kDeg;
+    });
+    const double da = elem_err_a(f, 0.5 * (2 * kRref + 250e3 + 35786e3));
+    int first_pass_stage = -1;
+    if (!f.gs.log.empty()) first_pass_stage = f.gs.log.front().final_stage;
+    const bool reached = f.ok && std::fabs(da) <= 1000;
+    const bool pass = f.ok && (reached || f.remaining < 0);  // a real shortage (stage 3 used up) is allowed
+    if (f.gs.cut_stage1 == 1) ++n_red;
+    else ++n_full;
+    if (f.gs.calls_reduced > 0 && f.gs.cut_stage1 == 2) ++n_trans;
+    ok = ok && pass;
+    say("  start %.0f m/s: %s cut stage %d, calls ending reduced %d of %d, da %+.2f m, remaining (stage 3) %.1f kg: %s",
+        sp, f.ok ? "ok" : f.fail.c_str(), f.gs.cut_stage1 + 1, f.gs.calls_reduced, f.gs.calls, da, f.remaining,
+        verdict(pass));
+    (void)first_pass_stage;
+  }
+  say("  cut on stage 2: %d, on stage 3: %d; flights with a transient reduction that ended on stage 3: %d", n_red,
+      n_full, n_trans);
+  say("  R2: %s", verdict(ok));
+  say("");
+  return ok;
+}
+
+// R3 (finding 3a): freeze when "predicted cutoff of the last call - now" < T_freeze, every step.
+bool test_r3() {
+  say("== R3: freeze timing with T_g 2 s (ideal, V3 cases) ==");
+  fts::d3::VehicleSpec v = fts::d3::rocket_a();
+  bool ok = true;
+  for (double tf : {2.0, 1.0}) {
+    for (const IdealCase& ic : {IdealCase{"c1", 90e3, 3200, 30, 30, 40}, IdealCase{"c3", 100e3, 3600, 8, 30, 50},
+                                IdealCase{"c6", 90e3, 3400, 20, 30, 37}}) {
+      const PlanFlight f = ideal_run(v, 1, {0, 2600, 0}, ic, [tf](GuidanceConfig& g) {
+        g.target.h_c = 200e3;
+        g.target.inc = 51.6 * kDeg;
+        g.h_dir = 1e9;
+        g.t_g = 2.0;
+        g.t_freeze = tf;
+      });
+      const double tg = f.gs.tgo_freeze1;
+      const bool pass = f.ok && tg > tf - 0.1 && tg <= tf && !f.gs.cutoff_late;
+      ok = ok && pass;
+      say("  T_freeze %.0f s, %s: %s t_go at the freeze %.4f s, late %d, da %+.3f m: %s", tf, ic.name,
+          f.ok ? "ok" : f.fail.c_str(), tg, f.gs.cutoff_late ? 1 : 0, elem_err_a(f, kRref + 200e3), verdict(pass));
+    }
+  }
+  say("  R3: %s", verdict(ok));
+  say("");
+  return ok;
+}
+
+// R4 (finding 3b/c): the first-burn condition is armed only with a > |r|; f must not decrease
+// while armed (planner verdict). A500 reference planner flight.
+bool test_r4() {
+  say("== R4: arming of the apoapsis condition and monotonic f (A500 planner, theta 2.7927 deg) ==");
+  const Mission m = mission_by_name("A500");
+  RunSettings rs;
+  PlanConfig c = plan_config(m, rs);
+  c.theta_k = 2.7927 * kDeg;
+  c.guidance.apogee_bias = -3384.7;
+  c.record_table = false;
+  const WorldEnvironment env(world_for(m.site_lat_deg));
+  const PlanFlight f = fly_plan(c, env);
+  const bool pass = f.ok && f.gs.decreases == 0 && f.gs.monotonic && !f.gs.cutoff_late;
+  say("  %s; f decreases while armed %d (last at %.3f s), late %d, armed at %.3f s, cut %.3f s: %s",
+      f.ok ? "ok" : f.fail.c_str(), f.gs.decreases, f.gs.t_last_decrease, f.gs.cutoff_late ? 1 : 0, f.gs.t_armed1,
+      f.t_cut1, verdict(pass));
+  say("");
+  return pass;
+}
+
+// R5 (finding 4): "the PEG does not know the fairing": the burning stage with the current mass,
+// later stages with their ignition mass without the fairing.
+bool test_r5() {
+  say("== R5: phase masses with the fairing attached (B, stage 2 burning) ==");
+  const fts::d3::VehicleSpec v = fts::d3::rocket_b();
+  AnalyticConfig ac;
+  const AnalyticEnvironment env(ac);
+  GuidanceConfig gc;
+  gc.target.h_c = 400e3;
+  gc.target.inc = 51.6 * kDeg;
+  Nav n;
+  n.stage = 1;
+  n.engine_on = true;
+  n.fairing = true;
+  n.prop = {0, 20000, 6000};
+  n.mass = v.payload_mass + v.fairing_mass + v.stages[1].dry_mass + 20000 + v.stages[2].dry_mass + 6000;
+  bool ok = true;
+  for (bool known : {false, true}) {
+    gc.fairing_known = known;
+    gc.t_fairing_plan = known ? 30.0 : -1;
+    const Guidance g(gc, v, env);
+    const std::vector<Phase> ph = g.phase_list(n);
+    const double m3 = ph.back().m0, want3 = v.payload_mass + v.stages[2].dry_mass + v.stages[2].prop_mass;
+    const double m2 = ph.front().m0;
+    bool pass = std::fabs(m3 - want3) < 1e-9 && std::fabs(m2 - n.mass) < 1e-9;
+    if (known) {  // stage 2 split at 30 s, the second part without the fairing
+      pass = pass && ph.size() == 4 && std::fabs(ph[0].length - 30.0) < 1e-12 &&
+             std::fabs(ph[1].m0 - (n.mass - 30.0 * ph[0].mdot - v.fairing_mass)) < 1e-9;
+    }
+    ok = ok && pass;
+    say("  fairing %s: %zu phases, stage-2 start mass %.1f kg (current %.1f), stage-3 start mass %.1f kg (want %.1f): %s",
+        known ? "known (t 30 s)" : "unknown", ph.size(), m2, n.mass, m3, want3, verdict(pass));
+  }
+  say("  R5: %s", verdict(ok));
   say("");
   return ok;
 }

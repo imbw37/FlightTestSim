@@ -11,5 +11,11 @@ bool test_v4(std::vector<double>* cutoff_residuals, std::vector<double>* mass_ch
 bool test_v5(const std::vector<double>& cutoff_residuals);
 bool test_v7();
 bool test_v8(const std::vector<double>& mass_checks);
+// regression tests of the phase-1 review findings (SPEC revision 1)
+bool test_r1();
+bool test_r2();
+bool test_r3();
+bool test_r4();
+bool test_r5();
 
 }  // namespace fts::d4

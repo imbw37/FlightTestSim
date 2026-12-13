@@ -184,7 +184,9 @@ void Guidance::do_call(const Nav& n, int max_iter, bool pre) {
     ph = phases_burn1(n);
   }
   const double tgo_expected = peg_.initialized() ? peg_.tgo() - (n.t - t_prev_) : -1;
-  const PegCall c = peg_.call(n.t, n.r, n.v, ph, tg, max_iter, dv);
+  PegCall c = peg_.call(n.t, n.r, n.v, ph, tg, max_iter, dv);
+  c.stage = n.stage;
+  c.burning = n.engine_on;
   st_.log.push_back(c);
   ++st_.calls;
   st_.max_rho = std::max(st_.max_rho, c.rho);
@@ -370,8 +372,12 @@ bool Guidance::find_apogee(double t0, const Vec3& r0, const Vec3& v0, double* t_
 
 double Guidance::after_cutoff(const Nav& n) {
   const bool first = phase_ == GuidePhase::Burn1 || phase_ == GuidePhase::Frozen1;
-  if (first) st_.t_cut1 = n.t;
-  else st_.t_cut2 = n.t;
+  if (first) {
+    st_.t_cut1 = n.t;
+    st_.cut_stage1 = final_stage_;
+  } else {
+    st_.t_cut2 = n.t;
+  }
   if (!two_burn_ || !first) {
     phase_ = GuidePhase::Done;
     return -1;

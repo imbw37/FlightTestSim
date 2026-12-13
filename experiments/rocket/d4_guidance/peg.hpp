@@ -54,6 +54,9 @@ struct PegCall {
   bool converged = false, failed = false;
   double lambda_dot = 0; // |lambda-dot| [1/s]
   int final_stage = -1;  // stage of the final (open-length) burn phase used
+  // filled by the guidance (bookkeeping)
+  int stage = -1;        // bottom stage at the call
+  bool burning = false;  // engine on at the call
 };
 
 class Peg {

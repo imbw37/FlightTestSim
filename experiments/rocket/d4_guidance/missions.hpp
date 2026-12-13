@@ -47,6 +47,9 @@ const fts::d3::World& world_for(double site_lat_deg);
 
 PlanConfig plan_config(const Mission& m, const RunSettings& s);
 fts::d3::VehicleSpec mission_vehicle(const Mission& m);
+// Test rocket of V13 (SPEC 11, revision 1): B with stage 3 cut to 500 kg propellant and 300 kg
+// dry mass (test only). Name "B": the 6DOF uses the decision-0006 values of B.
+fts::d3::VehicleSpec test_rocket(double payload);
 
 using MetricMap = std::map<std::string, double>;
 // Plans and (if s.sixdof) flies one ascent; metrics with keys p_* (planner) and f_* (6DOF).

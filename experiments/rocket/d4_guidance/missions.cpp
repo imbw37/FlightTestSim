@@ -91,6 +91,14 @@ fts::d3::VehicleSpec mission_vehicle(const Mission& m) {
   return v;
 }
 
+fts::d3::VehicleSpec test_rocket(double payload) {
+  fts::d3::VehicleSpec v = fts::d3::rocket_b();
+  v.stages[2].prop_mass = 500;
+  v.stages[2].dry_mass = 300;
+  v.payload_mass = payload;
+  return v;
+}
+
 PlanConfig plan_config(const Mission& m, const RunSettings& s) {
   PlanConfig c;
   c.vehicle = mission_vehicle(m);
