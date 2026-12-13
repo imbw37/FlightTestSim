@@ -331,7 +331,7 @@ I·ω̇ = M_ext − ω×(I·ω) − İ·ω − ṁ·r_e×(ω×r_e),  ṁ > 0 = �
   - "the quasi steady-state values of α and δ are zero if K_θ = 0, regardless of the gust magnitudes. The condition K_θ = 0 is called the Load Minimum(4) condition."
   - 식 (18) θ_ss = −(ż/V + α_w), 식 (19) z̈/V = ((T_T−D)/mV)(ż/V + α_w).
   - "This indicates that the vehicle will turn into the wind and the lateral drift will be opposite to the direction of wind velocity. The motion is unstable, since B₀ < 0. However, this may not be objectionable for short periods".
-  - 표 1(max q 대표값): μ_α = 3.75, μ_c = 4.54, K_A = 2, K_R = 0.4 s⁻¹, V = 1320 ft/s.
+  - 표 1(max q 대표값): μ_α = 3.75, μ_c = 4.54, K_A = 2, K_R = 0.4, V = 1320 ft/s. K_R의 단위는 원문 표에 "sec⁻¹"로 인쇄되어 있다(PDF p.20, 진행자가 직접 확인). 그러나 식 (5)에서 K_R θ̇가 각도여야 하므로 차원은 s이고, 이 문서의 계산은 0.4 s로 쓴다.
   - 원문 p.15 / PDF p.21: 0.10 rad 계단 돌풍 아날로그 모의에서 회전 과도는 "damp out in less then 2 seconds". 자세 제어(K_α=1)는 결국 ż = V_w = 132 ft/s로 drift.
 - **Greensite의 설계 상충** — CR-826 원문 p.7 / PDF p.13, **직접 읽음**: "the induced angle of attack in response to winds ... must be limited, to avoid loss of control. ... On the other hand, it is necessary to minimize deviations from the nominal trajectory, since excessive guidance corrections result in payload penalty. These are conflicting requirements." 제어 능력 조건 T_c δ_max ℓ_c > L_α α_max ℓ_α와 "reduce α_max by 30-50 percent"는 7.7절 참조.
 - **현대 표기와 세 번째 조건** — Orr & Russell 2022 원문 p.2–4 / PDF p.2–4, **직접 읽음**.
@@ -743,7 +743,7 @@ I·ω̇ = M_ext − ω×(I·ω) − İ·ω − ṁ·r_e×(ω×r_e),  ṁ > 0 = �
   - 2단 "approximately 0.15 Hz", 3단 "between 0.2 and 0.5 Hz".
   - 그림 7 [TN D-5869 p.11]: 1단 피치/요 제어 주파수는 0 근처 띠, 1차 굽힘은 약 1 Hz, 추력 벡터 제어계는 약 4 Hz다.
 - **"Saturn class" 최대 동압 예** — TM X-53036 p.7 (pdf 15) 그림 1a, **직접 읽음**: "Control Frequency = .25 cps, Control Damping Ratio = .6".
-- **Greensite 대표 기체(최대 동압)** — CR-826 p.14 (pdf 20) 표 1, **직접 읽음**: μ_α = 3.75 s⁻², μ_c = 4.54 s⁻², K_A = 2, K_R = 0.4 s. (5.3절의 같은 표 1 인용은 K_R 단위를 s⁻¹로 적고 V = 1320 ft/s를 더한다.)
+- **Greensite 대표 기체(최대 동압)** — CR-826 p.14 (pdf 20) 표 1, **직접 읽음**: μ_α = 3.75 s⁻², μ_c = 4.54 s⁻², K_A = 2, K_R = 0.4 s. (원문 표는 K_R의 단위를 "sec⁻¹"로 인쇄했지만 식 (5)의 차원으로는 s다. 5.3절 참조. 5.3절의 인용에는 V = 1320 ft/s도 있다.)
   - **유도** (구동기 무시, 식 56에서 K_c→∞):
     - ω_n² = K_A μ_c − μ_α = 9.08 − 3.75 = 5.33 → ω_n = 2.31 rad/s.
     - 2ζω_n = K_A K_R μ_c = 3.63 → ζ = 0.79.
