@@ -83,8 +83,8 @@ const Decided& decided(const std::string& rocket) {
     d.angle_combo = {4, 8, 90, 90};   // M300 at 8 km, crosswind, misalignment 90 deg
     d.rate_combo = {2, 8, 90, 180};   // C300 at 8 km, crosswind, misalignment 180 deg
     d.sites = {{4, 8, {180, 90, 0, 270}}, {2, 8, {180, 90, 0, 270}}};
-    d.gimbal_deg = 1e9;
-    d.gimbal_rate_dps = 1e9;
+    d.gimbal_deg = 4.6;         // 1.5 x 3.0289 deg (U)
+    d.gimbal_rate_dps = 9.8;    // 1.5 x 6.4799 deg/s (U)
     d.rcs_py = {0.0, 108.5, 0.0};  // stage-1 pitch/yaw thrusters are never used
     d.rcs_roll = {276.5, 25.5, 0.0};
     return d;
@@ -97,8 +97,8 @@ const Decided& decided(const std::string& rocket) {
     d.angle_combo = {4, 6, 90, 90};   // M300 at 6 km, crosswind, misalignment 90 deg
     d.rate_combo = {0, 4, 90, 0};     // C60 at 4 km, crosswind, misalignment 0 deg (W at kappa 2)
     d.sites = {{4, 6, {180, 90, 0, 270}}, {0, 4, {180, 90, 0, 270}}};
-    d.gimbal_deg = 1e9;
-    d.gimbal_rate_dps = 1e9;
+    d.gimbal_deg = 2.2;         // 1.5 x 1.4444 deg (U)
+    d.gimbal_rate_dps = 4.1;    // 1.5 x 2.6983 deg/s (U)
     d.rcs_py = {0.0, 13465.3, 2073.6};
     d.rcs_roll = {11556.1, 1597.5, 378.8};
     return d;
