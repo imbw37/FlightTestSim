@@ -1,0 +1,41 @@
+== check 1: coast-only conservation
+  J2=0 h=10.0 s  6000 s:  max|dE/E| = 4.25e-11   max|dh|/|h| = 1.92e-11   max|dhz/hz| = 1.92e-11
+  J2=0 h= 5.0 s  6000 s:  max|dE/E| = 2.06e-12   max|dh|/|h| = 5.99e-13   max|dhz/hz| = 5.99e-13
+  J2=0 h= 2.5 s  6000 s:  max|dE/E| = 1.09e-13   max|dh|/|h| = 1.81e-14   max|dhz/hz| = 1.50e-14
+  J2=1 h=10.0 s  6000 s:  max|dE/E| = 4.29e-11   max|dh|/|h| = 5.12e-03   max|dhz/hz| = 1.93e-11
+  J2=1 h= 5.0 s  6000 s:  max|dE/E| = 2.07e-12   max|dh|/|h| = 5.12e-03   max|dhz/hz| = 6.06e-13
+  J2=1 h= 2.5 s  6000 s:  max|dE/E| = 1.10e-13   max|dh|/|h| = 5.12e-03   max|dhz/hz| = 1.52e-14
+== check 2: vacuum, no gravity, single stage -> rocket equation
+  h=1.00  burn 274.893 s  m_end 560.000000 kg  dv 5854.420307  rocket eq 5854.420306  diff 5.721e-07 m/s (integral of F/m: 5.721e-07)
+  h=0.50  burn 274.893 s  m_end 560.000000 kg  dv 5854.420306  rocket eq 5854.420306  diff 3.565e-08 m/s (integral of F/m: 3.565e-08)
+  h=0.25  burn 274.893 s  m_end 560.000000 kg  dv 5854.420306  rocket eq 5854.420306  diff 2.799e-09 m/s (integral of F/m: 2.804e-09)
+== thrust integrals vs numerical quadrature (2 burns + coast + final burn)
+  L closed 5.500809272e+03  quadrature 5.500800793e+03  rel diff 1.54e-06
+  J closed 9.713037946e+05  quadrature 9.713025363e+05  rel diff 1.30e-06
+  H closed 2.150361491e+08  quadrature 2.150359515e+08  rel diff 9.19e-07
+  S closed 6.846192961e+05  quadrature 6.846180018e+05  rel diff 1.89e-06
+  Q closed 7.735798816e+07  quadrature 7.735780703e+07  rel diff 2.34e-06
+  P closed 1.263579502e+10  quadrature 1.263576830e+10  rel diff 2.11e-06
+  identity H = tgo*J - Q : rel diff 2.77e-16
+== check 3: PEG alone, vacuum, inverse-square gravity, single stage (A stage 2, m0 = 3160 kg)
+  c1 steep           closed-loop                plane off 16.74 deg | first call:  52 it (17 to 1 m/s, ratio 0.88) tgo 270.32 | burn 270.68 s | dr -0.003 m dv +0.00016 m/s dgam -0.000000 deg dplane 0.000001 deg | rem 39.89 kg | nonconv 92 
+  c1 steep           open-loop(first solution)  plane off 16.74 deg | first call:  52 it (17 to 1 m/s, ratio 0.88) tgo 270.32 | burn 270.32 s | dr -9566.652 m dv -344.17404 m/s dgam +0.376745 deg dplane 4.301401 deg | rem 43.24 kg | nonconv 0 
+  c1 steep           closed-loop no r_bias      plane off 16.74 deg | first call:   6 it (4 to 1 m/s, ratio 0.04) tgo 268.32 | burn 270.66 s | dr -0.004 m dv +0.00031 m/s dgam +0.000000 deg dplane 0.000001 deg | rem 39.99 kg | nonconv 0 
+  c2 medium          closed-loop                plane off 11.74 deg | first call:  39 it (11 to 1 m/s, ratio 0.84) tgo 259.51 | burn 259.89 s | dr +0.001 m dv +0.00020 m/s dgam -0.000001 deg dplane 0.000000 deg | rem 141.94 kg | nonconv 76 
+  c2 medium          open-loop(first solution)  plane off 11.74 deg | first call:  39 it (11 to 1 m/s, ratio 0.84) tgo 259.51 | burn 259.51 s | dr -3797.917 m dv -179.73289 m/s dgam -2.079438 deg dplane 2.562501 deg | rem 145.51 kg | nonconv 0 
+  c2 medium          closed-loop no r_bias      plane off 11.74 deg | first call:   6 it (5 to 1 m/s, ratio 0.07) tgo 257.74 | burn 259.89 s | dr +0.001 m dv +0.00038 m/s dgam +0.000000 deg dplane 0.000000 deg | rem 141.89 kg | nonconv 0 
+  c3 shallow         closed-loop                plane off 6.74 deg | first call:  85 it (13 to 1 m/s, ratio 0.94) tgo 250.56 | burn 251.57 s | dr +0.004 m dv +0.00016 m/s dgam -0.000001 deg dplane 0.000000 deg | rem 220.61 kg | nonconv 112 
+  c3 shallow         open-loop(first solution)  plane off 6.74 deg | first call:  85 it (13 to 1 m/s, ratio 0.94) tgo 250.56 | burn 250.56 s | dr -12440.073 m dv -552.31779 m/s dgam -7.002481 deg dplane 3.329039 deg | rem 230.18 kg | nonconv 0 
+  c3 shallow         closed-loop no r_bias      plane off 6.74 deg | first call:   7 it (5 to 1 m/s, ratio 0.04) tgo 247.12 | burn 251.56 s | dr +0.008 m dv +0.00046 m/s dgam +0.000000 deg dplane 0.000000 deg | rem 220.70 kg | nonconv 0 
+  c4 ellipse         closed-loop                plane off 6.74 deg | first call:  18 it (11 to 1 m/s, ratio 0.51) tgo 255.10 | burn 255.17 s | dr -0.000 m dv +0.00002 m/s dgam -0.000000 deg dplane 0.000000 deg | rem 186.56 kg | nonconv 0 
+  c4 ellipse         open-loop(first solution)  plane off 6.74 deg | first call:  18 it (11 to 1 m/s, ratio 0.51) tgo 255.10 | burn 255.10 s | dr -983.783 m dv -10.08314 m/s dgam -0.239334 deg dplane 0.276086 deg | rem 187.23 kg | nonconv 0 
+  c4 ellipse         closed-loop no r_bias      plane off 6.74 deg | first call:   6 it (5 to 1 m/s, ratio 0.05) tgo 254.85 | burn 255.17 s | dr -0.000 m dv +0.00002 m/s dgam -0.000000 deg dplane 0.000000 deg | rem 186.54 kg | nonconv 0 
+  c5 gamma_d=1deg    closed-loop                plane off 6.74 deg | first call:  26 it (14 to 1 m/s, ratio 0.67) tgo 255.84 | burn 255.95 s | dr -0.001 m dv +0.00012 m/s dgam -0.000000 deg dplane 0.000000 deg | rem 179.16 kg | nonconv 1 
+  c5 gamma_d=1deg    open-loop(first solution)  plane off 6.74 deg | first call:  26 it (14 to 1 m/s, ratio 0.67) tgo 255.84 | burn 255.84 s | dr -620.657 m dv -36.60907 m/s dgam -0.844497 deg dplane 0.587255 deg | rem 180.18 kg | nonconv 0 
+  c5 gamma_d=1deg    closed-loop no r_bias      plane off 6.74 deg | first call:   6 it (5 to 1 m/s, ratio 0.08) tgo 255.15 | burn 255.96 s | dr -0.003 m dv +0.00018 m/s dgam -0.000000 deg dplane 0.000000 deg | rem 179.09 kg | nonconv 0 
+  c6 plane 3deg off  closed-loop                plane off 1.74 deg | first call:  12 it (9 to 1 m/s, ratio 0.25) tgo 249.95 | burn 250.00 s | dr -0.000 m dv +0.00000 m/s dgam -0.000000 deg dplane 0.000001 deg | rem 235.41 kg | nonconv 0 
+  c6 plane 3deg off  open-loop(first solution)  plane off 1.74 deg | first call:  12 it (9 to 1 m/s, ratio 0.25) tgo 249.95 | burn 249.95 s | dr -375.530 m dv -1.60592 m/s dgam -0.048222 deg dplane 0.011874 deg | rem 235.88 kg | nonconv 0 
+  c6 plane 3deg off  closed-loop no r_bias      plane off 1.74 deg | first call:   6 it (4 to 1 m/s, ratio 0.05) tgo 249.93 | burn 250.00 s | dr -0.000 m dv +0.00000 m/s dgam +0.000000 deg dplane 0.000000 deg | rem 235.41 kg | nonconv 0 
+  c7 high start      closed-loop                plane off 8.74 deg | first call:  17 it (8 to 1 m/s, ratio 0.59) tgo 264.17 | burn 264.23 s | dr -0.002 m dv +0.00003 m/s dgam -0.000000 deg dplane 0.000000 deg | rem 100.85 kg | nonconv 0 
+  c7 high start      open-loop(first solution)  plane off 8.74 deg | first call:  17 it (8 to 1 m/s, ratio 0.59) tgo 264.17 | burn 264.17 s | dr -4604.104 m dv -34.35979 m/s dgam +0.148332 deg dplane 0.483552 deg | rem 101.38 kg | nonconv 0 
+  c7 high start      closed-loop no r_bias      plane off 8.74 deg | first call:   5 it (4 to 1 m/s, ratio nan) tgo 263.82 | burn 264.23 s | dr -0.002 m dv +0.00003 m/s dgam +0.000000 deg dplane 0.000000 deg | rem 100.85 kg | nonconv 0 

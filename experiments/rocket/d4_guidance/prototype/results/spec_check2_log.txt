@@ -1,0 +1,14 @@
+A 500 km 51.6  north az guess   47.283 opt   46.994 match   46.046 | rem guess   191.88 opt   191.92 match   191.44 (loss 0.48 kg; guess loss 0.04) | theta 2.850 vs 2.853 | guess 1.20 / optimum 0.92 deg plane offset at PEG start | 108 flights
+A 500 km 51.6  south az guess  132.717 opt  132.071 match  133.125 | rem guess   193.07 opt   193.28 match   192.73 (loss 0.55 kg; guess loss 0.21) | theta 2.875 vs 2.877 | guess 0.38 / optimum 0.98 deg plane offset at PEG start | 48 flights
+A 500 km 97.6  north az guess  348.012 opt  347.640 match  346.015 | rem guess   113.24 opt   113.30 match   112.21 (loss 1.09 kg; guess loss 0.06) | theta 2.595 vs 2.600 | guess 2.04 / optimum 1.66 deg plane offset at PEG start | 138 flights
+A 500 km 97.6  south az guess  191.988 opt  191.276 match  192.982 | rem guess   114.84 opt   115.04 match   113.90 (loss 1.15 kg; guess loss 0.20) | theta 2.627 vs 2.632 | guess 0.99 / optimum 1.70 deg plane offset at PEG start | 78 flights
+B 400 km 51.6  north az guess   47.276 opt   47.270 match   45.216 | rem guess  1368.35 opt  1368.35 match  1358.02 (loss 10.33 kg; guess loss 0.00) | theta 2.301 vs 2.304 | guess 1.95 / optimum 1.94 deg plane offset at PEG start | 156 flights
+B 400 km 51.6  south az guess  132.724 opt  131.833 match  134.038 | rem guess  1384.07 opt  1385.90 match  1374.72 (loss 11.17 kg; guess loss 1.83) | theta 2.317 vs 2.319 | guess 1.20 / optimum 2.02 deg plane offset at PEG start | 96 flights
+B GTO          north az guess   86.469 opt   86.432 match   86.199 | rem guess  1042.68 opt  1042.69 match  1042.63 (loss 0.05 kg; guess loss 0.00) | theta 2.838 vs 2.838 | guess 0.25 / optimum 0.22 deg plane offset at PEG start | 60 flights
+B GTO          south az guess   93.531 opt   93.447 match   93.709 | rem guess  1042.83 opt  1042.83 match  1042.77 (loss 0.06 kg; guess loss 0.01) | theta 2.839 vs 2.839 | guess 0.16 / optimum 0.23 deg plane offset at PEG start | 48 flights
+A 500 km 35.0  north az guess   86.008 opt   85.601 match   85.555 | rem guess   215.59 opt   215.75 match   215.74 (loss 0.00 kg; guess loss 0.15) | theta 2.935 vs 2.935 | guess 0.55 / optimum 0.06 deg plane offset at PEG start | 72 flights
+A 500 km 35.0  south az guess   93.992 opt   93.497 match   93.655 | rem guess   215.80 opt   215.89 match   215.88 (loss 0.01 kg; guess loss 0.09) | theta 2.937 vs 2.937 | guess 0.25 / optimum 0.12 deg plane offset at PEG start | 72 flights
+
+real	0m27.099s
+user	1m35.532s
+sys	0m0.167s

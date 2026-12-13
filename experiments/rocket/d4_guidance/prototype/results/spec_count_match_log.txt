@@ -1,0 +1,10 @@
+A 500 km 51.6  north root 46.0455 (csv 46.0459) flights for one solve 9, total in theta_k search 108, offset at match 1.2074182697257333e-06
+A 500 km 51.6  south root 133.1256 (csv 133.1253) flights for one solve 4, total in theta_k search 48, offset at match 2.0965315445691513e-05
+A 500 km 97.6  north root 346.0141 (csv 346.0150) flights for one solve 11, total in theta_k search 138, offset at match 1.2074182697257333e-06
+A 500 km 97.6  south root 192.9833 (csv 192.9821) flights for one solve 6, total in theta_k search 78, offset at match 2.831646840510158e-06
+B 400 km 51.6  north root 45.2157 (csv 45.2161) flights for one solve 13, total in theta_k search 156, offset at match 2.2749503328951236e-05
+B 400 km 51.6  south root 134.0385 (csv 134.0383) flights for one solve 8, total in theta_k search 96, offset at match 0.0
+B GTO          north root 86.1986 (csv 86.1986) flights for one solve 5, total in theta_k search 60, offset at match 4.182619578303747e-06
+B GTO          south root 93.7089 (csv 93.7089) flights for one solve 4, total in theta_k search 48, offset at match 1.9090959104164224e-06
+A 500 km 35.0  north root 85.5551 (csv 85.5551) flights for one solve 6, total in theta_k search 72, offset at match 0.0
+A 500 km 35.0  south root 93.6547 (csv 93.6547) flights for one solve 6, total in theta_k search 72, offset at match 0.0

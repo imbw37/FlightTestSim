@@ -1,0 +1,24 @@
+A_LEO500  baseline (1 deg/s, 40 m/s)   theta_k   2.853 deg rem    191.92 kg (  -0.00) maxq  38036 Pa | s1 burnout alt   71.9 km fpa 17.60 q    317 | kick at 9.39 s, gravity turn from 15.66 s | evals 19
+A_LEO500  kick rate 2 deg/s            theta_k   2.393 deg rem    191.90 kg (  -0.02) maxq  38035 Pa | s1 burnout alt   71.9 km fpa 17.60 q    317 | kick at 9.39 s, gravity turn from 14.44 s | evals 26
+A_LEO500  kick rate 4 deg/s            theta_k   2.226 deg rem    191.88 kg (  -0.04) maxq  38036 Pa | s1 burnout alt   71.9 km fpa 17.60 q    317 | kick at 9.39 s, gravity turn from 13.97 s | evals 26
+A_LEO500  kick rate 0.5 deg/s          theta_k   6.876 deg rem    191.61 kg (  -0.31) maxq  38008 Pa | s1 burnout alt   72.1 km fpa 17.67 q    309 | kick at 9.39 s, gravity turn from 23.93 s | evals 30
+A_LEO500  v_vert 20 m/s                theta_k   0.541 deg rem    187.37 kg (  -4.55) maxq  38073 Pa | s1 burnout alt   71.7 km fpa 17.53 q    328 | kick at 4.88 s, gravity turn from 7.41 s | evals 36
+A_LEO500  v_vert 30 m/s                theta_k   1.414 deg rem    191.49 kg (  -0.43) maxq  38042 Pa | s1 burnout alt   71.9 km fpa 17.59 q    319 | kick at 7.18 s, gravity turn from 11.36 s | evals 36
+A_LEO500  v_vert 60 m/s                theta_k   8.057 deg rem    191.44 kg (  -0.48) maxq  38033 Pa | s1 burnout alt   71.9 km fpa 17.61 q    315 | kick at 13.58 s, gravity turn from 25.93 s | evals 37
+A_LEO500  v_vert 80 m/s                theta_k  17.734 deg rem    190.54 kg (  -1.38) maxq  37931 Pa | s1 burnout alt   72.0 km fpa 17.66 q    313 | kick at 17.51 s, gravity turn from 39.91 s | evals 34
+B_LEO400  baseline (1 deg/s, 40 m/s)   theta_k   2.304 deg rem   1368.35 kg (  -0.00) maxq  38317 Pa | s1 burnout alt   59.6 km fpa 17.58 q   1032 | kick at 10.51 s, gravity turn from 16.35 s | evals 18
+B_LEO400  kick rate 2 deg/s            theta_k   2.000 deg rem   1368.27 kg (  -0.08) maxq  38319 Pa | s1 burnout alt   59.5 km fpa 17.57 q   1033 | kick at 10.51 s, gravity turn from 15.42 s | evals 26
+B_LEO400  kick rate 4 deg/s            theta_k   1.883 deg rem   1368.18 kg (  -0.17) maxq  38314 Pa | s1 burnout alt   59.6 km fpa 17.58 q   1031 | kick at 10.51 s, gravity turn from 15.04 s | evals 26
+B_LEO400  kick rate 0.5 deg/s          theta_k   3.773 deg rem   1367.51 kg (  -0.84) maxq  38307 Pa | s1 burnout alt   59.6 km fpa 17.60 q   1026 | kick at 10.51 s, gravity turn from 20.15 s | evals 28
+B_LEO400  v_vert 20 m/s                theta_k   0.386 deg rem   1323.28 kg ( -45.07) maxq  38436 Pa | s1 burnout alt   59.1 km fpa 17.37 q   1096 | kick at 5.50 s, gravity turn from 7.96 s | evals 36
+B_LEO400  v_vert 30 m/s                theta_k   1.085 deg rem   1364.59 kg (  -3.76) maxq  38338 Pa | s1 burnout alt   59.5 km fpa 17.55 q   1044 | kick at 8.06 s, gravity turn from 12.01 s | evals 36
+B_LEO400  v_vert 60 m/s                theta_k   6.998 deg rem   1364.77 kg (  -3.57) maxq  38307 Pa | s1 burnout alt   59.6 km fpa 17.59 q   1026 | kick at 15.11 s, gravity turn from 26.52 s | evals 36
+B_LEO400  v_vert 80 m/s                theta_k  16.468 deg rem   1357.45 kg ( -10.90) maxq  38204 Pa | s1 burnout alt   59.6 km fpa 17.66 q   1019 | kick at 19.36 s, gravity turn from 40.45 s | evals 34
+B_GTO     baseline (1 deg/s, 40 m/s)   theta_k   2.838 deg rem   1042.69 kg (  -0.00) maxq  39712 Pa | s1 burnout alt   64.1 km fpa 17.87 q    644 | kick at 9.82 s, gravity turn from 16.14 s | evals 19
+B_GTO     kick rate 2 deg/s            theta_k   2.389 deg rem   1042.70 kg (  +0.01) maxq  39714 Pa | s1 burnout alt   64.1 km fpa 17.87 q    645 | kick at 9.82 s, gravity turn from 14.93 s | evals 26
+B_GTO     kick rate 4 deg/s            theta_k   2.226 deg rem   1042.70 kg (  +0.02) maxq  39709 Pa | s1 burnout alt   64.2 km fpa 17.87 q    644 | kick at 9.82 s, gravity turn from 14.47 s | evals 26
+B_GTO     kick rate 0.5 deg/s          theta_k  10.879 deg rem   1042.61 kg (  -0.08) maxq  39698 Pa | s1 burnout alt   64.2 km fpa 17.90 q    640 | kick at 9.82 s, gravity turn from 31.57 s | evals 29
+B_GTO     v_vert 20 m/s                theta_k   0.526 deg rem   1042.60 kg (  -0.08) maxq  39709 Pa | s1 burnout alt   64.2 km fpa 17.88 q    643 | kick at 5.12 s, gravity turn from 7.72 s | evals 36
+B_GTO     v_vert 30 m/s                theta_k   1.388 deg rem   1042.72 kg (  +0.03) maxq  39714 Pa | s1 burnout alt   64.1 km fpa 17.86 q    645 | kick at 7.51 s, gravity turn from 11.75 s | evals 36
+B_GTO     v_vert 60 m/s                theta_k   8.270 deg rem   1042.19 kg (  -0.50) maxq  39708 Pa | s1 burnout alt   64.2 km fpa 17.89 q    644 | kick at 14.16 s, gravity turn from 26.71 s | evals 37
+B_GTO     v_vert 80 m/s                theta_k  18.830 deg rem   1039.80 kg (  -2.89) maxq  39540 Pa | s1 burnout alt   64.2 km fpa 17.99 q    636 | kick at 18.20 s, gravity turn from 41.59 s | evals 34

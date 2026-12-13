@@ -1,0 +1,93 @@
+== F burn 2 with the apogee bias: vel_a vs std
+A_300_51.6   vel_a  eps_steer 5 | rem  217.43 | da    +0.01 m de +8.831e-10 di +0.000002 | burn dv 29.69 dur 0.725 | calls 1 it1 2 nonconv 0 rate 0.000
+A_300_51.6   vel_a  eps_steer 1 | rem  217.43 | da    +0.01 m de +3.080e-10 di +0.000002 | burn dv 29.69 dur 0.725 | calls 1 it1 2 nonconv 0 rate 0.000
+A_300_51.6   std    eps_steer 5 | rem  217.43 | da    +7.96 m de +1.191e-06 di +0.000009 | burn dv 29.72 dur 0.725 | calls 1 it1 6 nonconv 0 rate 0.000
+A_300_51.6   std    eps_steer 1 | rem  217.42 | da   +11.72 m de +1.797e-06 di +0.000135 | burn dv 29.75 dur 0.726 | calls 1 it1 4 nonconv 0 rate 0.000
+A_300_97.6   vel_a  eps_steer 5 | rem  136.32 | da    +0.00 m de +4.174e-10 di -0.000000 | burn dv 30.92 dur 0.676 | calls 1 it1 2 nonconv 0 rate 0.000
+A_300_97.6   vel_a  eps_steer 1 | rem  136.32 | da    +0.00 m de +9.299e-10 di -0.000000 | burn dv 30.92 dur 0.676 | calls 1 it1 2 nonconv 0 rate 0.000
+A_300_97.6   std    eps_steer 5 | rem  136.32 | da    -2.97 m de +4.597e-06 di -0.000227 | burn dv 30.93 dur 0.676 | calls 1 it1 3 nonconv 0 rate 0.000
+A_300_97.6   std    eps_steer 1 | rem  136.32 | da    -2.79 m de +4.150e-06 di -0.000231 | burn dv 30.93 dur 0.676 | calls 1 it1 3 nonconv 0 rate 0.000
+A_500_51.6   vel_a  eps_steer 5 | rem  191.92 | da    -0.00 m de +3.266e-10 di +0.000002 | burn dv 86.07 dur 2.048 | calls 3 it1 2 nonconv 0 rate 0.000
+A_500_51.6   vel_a  eps_steer 1 | rem  191.92 | da    -0.00 m de +1.363e-09 di +0.000002 | burn dv 86.07 dur 2.048 | calls 3 it1 2 nonconv 0 rate 0.000
+A_500_51.6   std    eps_steer 5 | rem  191.91 | da    +3.65 m de +5.766e-06 di +0.000162 | burn dv 86.09 dur 2.049 | calls 3 it1 4 nonconv 0 rate 0.000
+A_500_51.6   std    eps_steer 1 | rem  191.69 | da   -52.92 m de +8.861e-06 di +0.000107 | burn dv 87.08 dur 2.072 | calls 3 it1 4 nonconv 1 rate 80.108
+A_500_97.6   vel_a  eps_steer 5 | rem  113.30 | da    +0.00 m de +4.632e-10 di -0.000001 | burn dv 87.84 dur 1.872 | calls 2 it1 2 nonconv 0 rate 0.000
+A_500_97.6   vel_a  eps_steer 1 | rem  113.30 | da    +0.00 m de +1.561e-10 di -0.000001 | burn dv 87.84 dur 1.872 | calls 2 it1 2 nonconv 0 rate 0.000
+A_500_97.6   std    eps_steer 5 | rem  113.29 | da    -1.29 m de +1.046e-05 di -0.000075 | burn dv 87.85 dur 1.873 | calls 2 it1 3 nonconv 0 rate 0.000
+A_500_97.6   std    eps_steer 1 | rem  113.27 | da    +4.16 m de +1.886e-06 di +0.000004 | burn dv 87.96 dur 1.875 | calls 2 it1 3 nonconv 0 rate 9.696
+A_800_51.6   vel_a  eps_steer 5 | rem  157.19 | da    -0.00 m de +8.714e-10 di +0.000005 | burn dv 165.04 dur 3.791 | calls 4 it1 2 nonconv 0 rate 0.000
+A_800_51.6   vel_a  eps_steer 1 | rem  157.19 | da    -0.00 m de +1.151e-09 di +0.000005 | burn dv 165.04 dur 3.791 | calls 4 it1 2 nonconv 0 rate 0.000
+A_800_51.6   std    eps_steer 5 | rem  157.19 | da    +3.54 m de +3.326e-06 di +0.000102 | burn dv 165.05 dur 3.791 | calls 4 it1 5 nonconv 0 rate 0.000
+A_800_51.6   std    eps_steer 1 | rem  157.17 | da    +3.94 m de +9.083e-07 di +0.000001 | burn dv 165.14 dur 3.793 | calls 4 it1 4 nonconv 0 rate 9.267
+A_800_97.6   vel_a  eps_steer 5 | rem   82.12 | da    -0.00 m de +1.142e-09 di -0.000001 | burn dv 166.86 dur 3.432 | calls 4 it1 2 nonconv 0 rate 0.000
+A_800_97.6   vel_a  eps_steer 1 | rem   82.12 | da    +0.00 m de +4.406e-10 di -0.000001 | burn dv 166.86 dur 3.432 | calls 4 it1 2 nonconv 0 rate 0.000
+A_800_97.6   std    eps_steer 5 | rem   82.12 | da    +3.05 m de +1.268e-05 di -0.000036 | burn dv 166.88 dur 3.433 | calls 4 it1 3 nonconv 0 rate 0.000
+A_800_97.6   std    eps_steer 1 | rem   81.97 | da  -259.41 m de +5.738e-05 di -0.000085 | burn dv 167.66 dur 3.448 | calls 4 it1 3 nonconv 0 rate 32.142
+A_1200_51.6  vel_a  eps_steer 5 | rem  116.42 | da    +0.00 m de +1.572e-09 di +0.000009 | burn dv 261.49 dur 5.747 | calls 6 it1 2 nonconv 0 rate 0.000
+A_1200_51.6  vel_a  eps_steer 1 | rem  116.42 | da    -0.00 m de +1.379e-09 di +0.000009 | burn dv 261.49 dur 5.747 | calls 6 it1 2 nonconv 0 rate 0.000
+A_1200_51.6  std    eps_steer 5 | rem  116.42 | da    +2.10 m de +2.386e-06 di +0.000162 | burn dv 261.50 dur 5.747 | calls 6 it1 3 nonconv 0 rate 1.593
+A_1200_51.6  std    eps_steer 1 | rem  116.31 | da   -89.54 m de +2.335e-05 di +0.000068 | burn dv 262.03 dur 5.758 | calls 6 it1 3 nonconv 0 rate 17.746
+A_1200_97.6  vel_a  eps_steer 5 | rem   45.55 | da    +0.00 m de +1.967e-09 di -0.000001 | burn dv 263.25 dur 5.181 | calls 6 it1 2 nonconv 0 rate 0.000
+A_1200_97.6  vel_a  eps_steer 1 | rem   45.55 | da    -0.00 m de +1.980e-11 di -0.000001 | burn dv 263.25 dur 5.181 | calls 6 it1 2 nonconv 0 rate 0.000
+A_1200_97.6  std    eps_steer 5 | rem   45.55 | da    +4.85 m de +4.883e-06 di -0.000026 | burn dv 263.26 dur 5.181 | calls 6 it1 3 nonconv 0 rate 0.624
+A_1200_97.6  std    eps_steer 1 | rem   45.52 | da    +1.26 m de +7.550e-07 di -0.000001 | burn dv 263.43 dur 5.184 | calls 6 it1 3 nonconv 0 rate 11.192
+B_400_51.6   vel_a  eps_steer 5 | rem 1368.32 | da    +0.00 m de +3.342e-09 di +0.000010 | burn dv 59.03 dur 5.262 | calls 6 it1 2 nonconv 0 rate 0.000
+B_400_51.6   vel_a  eps_steer 1 | rem 1368.32 | da    +0.00 m de +2.777e-09 di +0.000010 | burn dv 59.03 dur 5.262 | calls 6 it1 2 nonconv 0 rate 0.000
+B_400_51.6   std    eps_steer 5 | rem 1368.30 | da    +0.12 m de +2.007e-08 di +0.000000 | burn dv 59.04 dur 5.262 | calls 6 it1 9 nonconv 0 rate 0.712
+B_400_51.6   std    eps_steer 1 | rem 1368.30 | da    +0.12 m de +1.757e-08 di +0.000000 | burn dv 59.04 dur 5.262 | calls 6 it1 9 nonconv 0 rate 0.713
+== G 0.5 deg out of plane with energy cutoff
+A_300_51.6   +0.5 | di -0.00107 deg da +0.00 m de -1.12e-13 rem -0.002 kg
+A_300_51.6   -0.5 | di +0.00107 deg da +0.00 m de +7.62e-14 rem +0.001 kg
+A_300_97.6   +0.5 | di -0.00138 deg da +0.00 m de -2.43e-13 rem +0.000 kg
+A_300_97.6   -0.5 | di +0.00138 deg da -0.00 m de -1.37e-14 rem -0.001 kg
+A_500_51.6   +0.5 | di -0.00298 deg da -0.00 m de -6.62e-13 rem -0.001 kg
+A_500_51.6   -0.5 | di +0.00298 deg da -0.00 m de +2.06e-14 rem -0.000 kg
+A_500_97.6   +0.5 | di -0.00397 deg da -0.00 m de -2.45e-13 rem -0.000 kg
+A_500_97.6   -0.5 | di +0.00397 deg da -0.00 m de +9.83e-12 rem -0.001 kg
+A_800_51.6   +0.5 | di -0.00573 deg da +0.00 m de -4.42e-12 rem -0.002 kg
+A_800_51.6   -0.5 | di +0.00573 deg da +0.00 m de -1.57e-12 rem -0.001 kg
+A_800_97.6   +0.5 | di -0.00766 deg da +0.00 m de -1.03e-11 rem -0.001 kg
+A_800_97.6   -0.5 | di +0.00766 deg da +0.00 m de -1.06e-11 rem -0.001 kg
+A_1200_51.6  +0.5 | di -0.00767 deg da -0.00 m de -1.03e-11 rem -0.002 kg
+A_1200_51.6  -0.5 | di +0.00767 deg da -0.00 m de -3.78e-12 rem -0.001 kg
+A_1200_97.6  +0.5 | di -0.01002 deg da +0.00 m de -5.22e-12 rem -0.001 kg
+A_1200_97.6  -0.5 | di +0.01002 deg da -0.00 m de -5.61e-12 rem -0.001 kg
+B_400_51.6   +0.5 | di -0.00125 deg da +0.00 m de -3.99e-12 rem -0.009 kg
+B_400_51.6   -0.5 | di +0.00125 deg da +0.00 m de +1.24e-12 rem +0.003 kg
+== H burn-2 cutoff time error
+A_300_51.6   dt -0.010 s | da   -710.77 m (analytic   -711.59) de +1.06e-04 | acc 41.16
+A_300_51.6   dt -0.001 s | da    -71.09 m (analytic    -71.16) de +1.07e-05 | acc 41.16
+A_300_51.6   dt +0.001 s | da    +71.09 m (analytic    +71.16) de -1.07e-05 | acc 41.16
+A_300_51.6   dt +0.010 s | da   +711.04 m (analytic   +711.59) de -1.07e-04 | acc 41.16
+A_300_97.6   dt -0.010 s | da   -792.76 m (analytic   -794.51) de +1.19e-04 | acc 45.96
+A_300_97.6   dt -0.001 s | da    -79.29 m (analytic    -79.45) de +1.19e-05 | acc 45.96
+A_300_97.6   dt +0.001 s | da    +79.30 m (analytic    +79.45) de -1.19e-05 | acc 45.96
+A_300_97.6   dt +0.010 s | da   +793.11 m (analytic   +794.51) de -1.19e-04 | acc 45.96
+A_500_51.6   dt -0.010 s | da   -768.36 m (analytic   -769.03) de +1.12e-04 | acc 42.56
+A_500_51.6   dt -0.001 s | da    -76.85 m (analytic    -76.90) de +1.12e-05 | acc 42.56
+A_500_51.6   dt +0.001 s | da    +76.85 m (analytic    +76.90) de -1.12e-05 | acc 42.56
+A_500_51.6   dt +0.010 s | da   +768.67 m (analytic   +769.03) de -1.12e-04 | acc 42.56
+A_500_97.6   dt -0.010 s | da   -857.04 m (analytic   -858.84) de +1.25e-04 | acc 47.53
+A_500_97.6   dt -0.001 s | da    -85.72 m (analytic    -85.88) de +1.25e-05 | acc 47.53
+A_500_97.6   dt +0.001 s | da    +85.73 m (analytic    +85.88) de -1.25e-05 | acc 47.53
+A_500_97.6   dt +0.010 s | da   +857.43 m (analytic   +858.84) de -1.25e-04 | acc 47.53
+A_800_51.6   dt -0.010 s | da   -858.84 m (analytic   -859.59) de +1.20e-04 | acc 44.62
+A_800_51.6   dt -0.001 s | da    -85.90 m (analytic    -85.96) de +1.20e-05 | acc 44.62
+A_800_51.6   dt +0.001 s | da    +85.90 m (analytic    +85.96) de -1.20e-05 | acc 44.62
+A_800_51.6   dt +0.010 s | da   +859.21 m (analytic   +859.59) de -1.20e-04 | acc 44.62
+A_800_97.6   dt -0.010 s | da   -958.13 m (analytic   -960.09) de +1.34e-04 | acc 49.83
+A_800_97.6   dt -0.001 s | da    -95.83 m (analytic    -96.01) de +1.34e-05 | acc 49.83
+A_800_97.6   dt +0.001 s | da    +95.84 m (analytic    +96.01) de -1.34e-05 | acc 49.83
+A_800_97.6   dt +0.010 s | da   +958.60 m (analytic   +960.09) de -1.34e-04 | acc 49.83
+A_1200_51.6  dt -0.010 s | da   -987.76 m (analytic   -988.63) de +1.30e-04 | acc 47.31
+A_1200_51.6  dt -0.001 s | da    -98.80 m (analytic    -98.86) de +1.30e-05 | acc 47.31
+A_1200_51.6  dt +0.001 s | da    +98.80 m (analytic    +98.86) de -1.30e-05 | acc 47.31
+A_1200_51.6  dt +0.010 s | da   +988.22 m (analytic   +988.63) de -1.30e-04 | acc 47.31
+A_1200_97.6  dt -0.010 s | da  -1102.13 m (analytic  -1104.33) de +1.46e-04 | acc 52.84
+A_1200_97.6  dt -0.001 s | da   -110.24 m (analytic   -110.43) de +1.46e-05 | acc 52.84
+A_1200_97.6  dt +0.001 s | da   +110.24 m (analytic   +110.43) de -1.46e-05 | acc 52.84
+A_1200_97.6  dt +0.010 s | da  +1102.71 m (analytic  +1104.33) de -1.46e-04 | acc 52.84
+B_400_51.6   dt -0.010 s | da   -199.79 m (analytic   -200.08) de +2.95e-05 | acc 11.32
+B_400_51.6   dt -0.001 s | da    -19.98 m (analytic    -20.01) de +2.95e-06 | acc 11.32
+B_400_51.6   dt +0.001 s | da    +19.98 m (analytic    +20.01) de -2.95e-06 | acc 11.32
+B_400_51.6   dt +0.010 s | da   +199.81 m (analytic   +200.08) de -2.95e-05 | acc 11.32

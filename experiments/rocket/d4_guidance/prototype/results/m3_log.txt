@@ -1,0 +1,48 @@
+A 500km i51.6 north                i 51.600 | az inertial 49.167, first guess 47.283 (with geodetic lat 47.434) | at guess: theta 2.853 rem 191.88 | optimum: az 46.995 (-0.288) theta 2.853 rem 191.92 | gain 0.04 kg = 0.20 m/s | rounds +0.045 +0.000 +0.000 | evals 87
+      at guess  : plane change at PEG start 1.198 deg, steering loss 16.6 m/s, max rate 0.173, nonconv 0, final di +0.00000 deg, clamped False
+      at optimum: plane change at PEG start 0.919 deg, steering loss 16.4 m/s, max rate 0.173, nonconv 0, final di +0.00000 deg, clamped False  
+      scan +-12 deg: local maxima 1, propellant left for azimuth 35.0..59.0; loss at -4/-2/-1/+1/+2/+4 deg: -8.5 -2.1 -0.5 -0.5 -2.2 -8.7
+A 500km i51.6 south                i 51.600 | az inertial 130.833, first guess 132.717 (with geodetic lat 132.566) | at guess: theta 2.876 rem 193.07 | optimum: az 132.070 (-0.647) theta 2.877 rem 193.28 | gain 0.21 kg = 0.93 m/s | rounds +0.207 +0.000 +0.000 | evals 87
+      at guess  : plane change at PEG start 0.378 deg, steering loss 20.0 m/s, max rate 0.172, nonconv 0, final di -0.00000 deg, clamped False
+      at optimum: plane change at PEG start 0.978 deg, steering loss 19.0 m/s, max rate 0.173, nonconv 0, final di -0.00000 deg, clamped False  
+      scan +-12 deg: local maxima 1, propellant left for azimuth 120.1..144.1; loss at -4/-2/-1/+1/+2/+4 deg: -8.0 -2.0 -0.5 -0.5 -2.0 -7.8
+A 500km i97.6 north                i 97.600 | az inertial 350.729, first guess 348.012 (with geodetic lat 347.992) | at guess: theta 2.600 rem 113.24 | optimum: az 347.642 (-0.371) theta 2.600 rem 113.30 | gain 0.06 kg = 0.29 m/s | rounds +0.057 +0.000 +0.000 | evals 87
+      at guess  : plane change at PEG start 2.038 deg, steering loss 18.4 m/s, max rate 0.163, nonconv 0, final di -0.00000 deg, clamped False
+      at optimum: plane change at PEG start 1.660 deg, steering loss 18.3 m/s, max rate 0.162, nonconv 0, final di -0.00000 deg, clamped False  
+      scan +-12 deg: local maxima 1, propellant left for azimuth 335.6..359.6; loss at -4/-2/-1/+1/+2/+4 deg: -6.5 -1.6 -0.4 -0.4 -1.7 -6.7
+A 500km i97.6 south                i 97.600 | az inertial 189.271, first guess 191.988 (with geodetic lat 192.008) | at guess: theta 2.631 rem 114.84 | optimum: az 191.278 (-0.710) theta 2.632 rem 115.04 | gain 0.20 kg = 1.00 m/s | rounds +0.200 +0.000 +0.000 | evals 87
+      at guess  : plane change at PEG start 0.992 deg, steering loss 22.9 m/s, max rate 0.161, nonconv 0, final di -0.00000 deg, clamped False
+      at optimum: plane change at PEG start 1.699 deg, steering loss 21.8 m/s, max rate 0.162, nonconv 0, final di -0.00000 deg, clamped False  
+      scan +-12 deg: local maxima 1, propellant left for azimuth 179.3..203.3; loss at -4/-2/-1/+1/+2/+4 deg: -6.4 -1.6 -0.4 -0.4 -1.6 -6.3
+A 500km i35.0 north branch         i 35.000 | az inertial 86.201, first guess 86.008 (with geodetic lat 90.000) | at guess: theta 2.934 rem 215.59 | optimum: az 93.496 (+7.488) theta 2.937 rem 215.89 | gain 0.30 kg = 1.32 m/s | rounds +0.302 +0.000 +0.000 | evals 88
+      at guess  : plane change at PEG start 0.552 deg, steering loss 15.6 m/s, max rate 0.222, nonconv 0, final di -0.00001 deg, clamped False
+      at optimum: plane change at PEG start 0.120 deg, steering loss 15.3 m/s, max rate 0.225, nonconv 0, final di -0.00000 deg, clamped False  
+      scan +-12 deg: local maxima 2, propellant left for azimuth 81.5..105.5; loss at -4/-2/-1/+1/+2/+4 deg: -5.5 -1.4 -0.4 -0.4 -1.5 -6.0
+A 500km i35.0 south branch         i 35.000 | az inertial 93.799, first guess 93.992 (with geodetic lat 90.000) | at guess: theta 2.937 rem 215.80 | optimum: az 93.496 (-0.496) theta 2.937 rem 215.89 | gain 0.09 kg = 0.39 m/s | rounds +0.090 +0.000 +0.000 | evals 87
+      at guess  : plane change at PEG start 0.255 deg, steering loss 15.7 m/s, max rate 0.225, nonconv 0, final di -0.00000 deg, clamped False
+      at optimum: plane change at PEG start 0.120 deg, steering loss 15.3 m/s, max rate 0.225, nonconv 0, final di -0.00000 deg, clamped False  
+      scan +-12 deg: local maxima 2, propellant left for azimuth 81.5..105.5; loss at -4/-2/-1/+1/+2/+4 deg: -5.5 -1.4 -0.4 -0.4 -1.5 -6.0
+A 500km i=geocentric lat (34.819)  i 34.819 | az inertial 90.000, first guess 90.000 (with geodetic lat nan) | at guess: theta 2.937 rem 216.03 | optimum: az 89.798 (-0.202) theta 2.937 rem 216.03 | gain 0.00 kg = 0.01 m/s | rounds +0.003 +0.000 +0.000 | evals 89
+      at guess  : plane change at PEG start 0.118 deg, steering loss 15.2 m/s, max rate 0.225, nonconv 0, final di -0.00001 deg, clamped False
+      at optimum: plane change at PEG start 0.088 deg, steering loss 15.2 m/s, max rate 0.225, nonconv 0, final di -0.00001 deg, clamped False  
+      scan +-12 deg: local maxima 1, propellant left for azimuth 77.8..101.8; loss at -4/-2/-1/+1/+2/+4 deg: -7.5 -1.0 -0.1 -0.1 -0.5 -2.8
+A 500km i34.0 (below latitude)     i 34.000 | az inertial nan, first guess 90.000 (with geodetic lat nan) | at guess: theta 3.124 rem 50.05 | optimum: az 95.404 (+5.404) theta 2.977 rem 76.62 | gain 26.57 kg = 144.23 m/s | rounds +26.518 +0.052 +0.000 | evals 89
+      at guess  : plane change at PEG start 1.298 deg, steering loss 49.2 m/s, max rate 0.395, nonconv 25, final di -0.07259 deg, clamped True
+      at optimum: plane change at PEG start 6.314 deg, steering loss 127.7 m/s, max rate 0.237, nonconv 34, final di -0.03815 deg, clamped True  no azimuth solution (inclination below the geocentric latitude): first guess set to due east
+      scan +-12 deg: local maxima 1, propellant left for azimuth 83.4..106.4; loss at -4/-2/-1/+1/+2/+4 deg: -13.6 -3.1 -0.8 -0.7 -2.8 -10.9
+B 400km i51.6 north                i 51.600 | az inertial 49.167, first guess 47.276 (with geodetic lat 47.427) | at guess: theta 2.304 rem 1368.35 | optimum: az 47.271 (-0.005) theta 2.304 rem 1368.35 | gain 0.00 kg = 0.00 m/s | rounds +0.000 +0.000 +0.000 | evals 86
+      at guess  : plane change at PEG start 1.949 deg, steering loss 42.5 m/s, max rate 0.174, nonconv 1, final di +0.00001 deg, clamped False
+      at optimum: plane change at PEG start 1.945 deg, steering loss 42.5 m/s, max rate 0.174, nonconv 1, final di +0.00001 deg, clamped False  
+      scan +-12 deg: local maxima 1, propellant left for azimuth 35.3..59.3; loss at -4/-2/-1/+1/+2/+4 deg: -39.0 -9.8 -2.5 -2.5 -9.8 -39.1
+B 400km i51.6 south                i 51.600 | az inertial 130.833, first guess 132.724 (with geodetic lat 132.573) | at guess: theta 2.319 rem 1384.07 | optimum: az 131.833 (-0.891) theta 2.319 rem 1385.90 | gain 1.83 kg = 0.87 m/s | rounds +1.829 +0.000 +0.000 | evals 87
+      at guess  : plane change at PEG start 1.202 deg, steering loss 46.3 m/s, max rate 0.173, nonconv 1, final di -0.00000 deg, clamped False
+      at optimum: plane change at PEG start 2.016 deg, steering loss 45.2 m/s, max rate 0.179, nonconv 1, final di -0.00000 deg, clamped False  
+      scan +-12 deg: local maxima 1, propellant left for azimuth 119.8..143.8; loss at -4/-2/-1/+1/+2/+4 deg: -36.7 -9.2 -2.3 -2.3 -9.2 -36.6
+B GTO i6 lat5 north branch         i 6.000 | az inertial 86.629, first guess 86.469 (with geodetic lat 86.521) | at guess: theta 2.838 rem 1042.68 | optimum: az 86.432 (-0.037) theta 2.838 rem 1042.69 | gain 0.00 kg = 0.00 m/s | rounds +0.001 +0.000 +0.000 | evals 87
+      at guess  : plane change at PEG start 0.250 deg, steering loss 144.0 m/s, max rate 0.232, nonconv 162, final di +0.00000 deg, clamped False
+      at optimum: plane change at PEG start 0.216 deg, steering loss 144.0 m/s, max rate 0.232, nonconv 162, final di +0.00000 deg, clamped False  
+      scan +-12 deg: local maxima 2, propellant left for azimuth 74.4..98.4; loss at -4/-2/-1/+1/+2/+4 deg: -15.7 -3.9 -1.0 -1.0 -3.9 -7.9
+B GTO i6 lat5 south branch         i 6.000 | az inertial 93.371, first guess 93.531 (with geodetic lat 93.479) | at guess: theta 2.838 rem 1042.83 | optimum: az 93.447 (-0.084) theta 2.839 rem 1042.83 | gain 0.01 kg = 0.01 m/s | rounds +0.006 +0.000 +0.000 | evals 87
+      at guess  : plane change at PEG start 0.155 deg, steering loss 144.1 m/s, max rate 0.232, nonconv 162, final di +0.00000 deg, clamped False
+      at optimum: plane change at PEG start 0.228 deg, steering loss 144.1 m/s, max rate 0.232, nonconv 162, final di +0.00000 deg, clamped False  
+      scan +-12 deg: local maxima 2, propellant left for azimuth 81.4..105.4; loss at -4/-2/-1/+1/+2/+4 deg: -9.0 -3.5 -0.9 -0.9 -3.5 -14.1

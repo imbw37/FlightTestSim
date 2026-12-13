@@ -1,0 +1,24 @@
+A_500_51.6  kepler Tg 0.1 no hold | last call t_go 0.0343 s lamdot 1.544e+04 1/s iters 10 | t_co shift since freeze +58.44 ms | cut1 da +4231.61 m
+A_500_51.6  kepler Tg 0.1 hold    | last call t_go 0.0768 s lamdot 0.002841 1/s iters 1 | t_co shift since freeze +0.95 ms | cut1 da +0.63 m
+A_500_51.6  kepler Tg 0.5 no hold | last call t_go 0.0987 s lamdot 176 1/s iters 8 | t_co shift since freeze +22.80 ms | cut1 da +1608.12 m
+A_500_51.6  kepler Tg 0.5 hold    | last call t_go 0.0767 s lamdot 0.002821 1/s iters 1 | t_co shift since freeze +0.86 ms | cut1 da -5.18 m
+A_500_51.6  kepler Tg 1.0 no hold | last call t_go 0.5770 s lamdot 0.1761 1/s iters 2 | t_co shift since freeze +1.03 ms | cut1 da +13.11 m
+A_500_51.6  kepler Tg 1.0 hold    | last call t_go 0.5767 s lamdot 0.002809 1/s iters 2 | t_co shift since freeze +0.77 ms | cut1 da -6.16 m
+A_500_51.6  j2     Tg 0.1 no hold | last call t_go 0.0768 s lamdot 0.395 1/s iters 1 | t_co shift since freeze -0.00 ms | cut1 da +0.01 m
+A_500_51.6  j2     Tg 0.1 hold    | last call t_go 0.0768 s lamdot 0.002945 1/s iters 1 | t_co shift since freeze -0.00 ms | cut1 da -0.00 m
+A_500_51.6  j2     Tg 0.5 no hold | last call t_go 0.0768 s lamdot 0.384 1/s iters 1 | t_co shift since freeze -0.01 ms | cut1 da -0.00 m
+A_500_51.6  j2     Tg 0.5 hold    | last call t_go 0.0768 s lamdot 0.002938 1/s iters 1 | t_co shift since freeze -0.01 ms | cut1 da +0.00 m
+A_500_51.6  j2     Tg 1.0 no hold | last call t_go 0.5768 s lamdot 0.001656 1/s iters 1 | t_co shift since freeze -0.03 ms | cut1 da +0.09 m
+A_500_51.6  j2     Tg 1.0 hold    | last call t_go 0.5768 s lamdot 0.00293 1/s iters 1 | t_co shift since freeze -0.03 ms | cut1 da +0.09 m
+B_GTO       kepler Tg 0.1 no hold | last call t_go 0.0794 s lamdot 2310 1/s iters 10 | t_co shift since freeze +25.60 ms | cut1 da +17760.71 m
+B_GTO       kepler Tg 0.1 hold    | last call t_go 0.0528 s lamdot 0.003388 1/s iters 1 | t_co shift since freeze -1.06 ms | cut1 da -735.89 m
+B_GTO       kepler Tg 0.5 no hold | last call t_go 0.1877 s lamdot 47.57 1/s iters 10 | t_co shift since freeze +34.10 ms | cut1 da +23670.44 m
+B_GTO       kepler Tg 0.5 hold    | last call t_go 0.1526 s lamdot 0.003504 1/s iters 1 | t_co shift since freeze -1.03 ms | cut1 da -708.70 m
+B_GTO       kepler Tg 1.0 no hold | last call t_go 0.6529 s lamdot 0.2412 1/s iters 2 | t_co shift since freeze -0.21 ms | cut1 da -146.27 m
+B_GTO       kepler Tg 1.0 hold    | last call t_go 0.6522 s lamdot 0.003586 1/s iters 2 | t_co shift since freeze -0.92 ms | cut1 da -640.54 m
+B_GTO       j2     Tg 0.1 no hold | last call t_go 0.0513 s lamdot 2.86 1/s iters 1 | t_co shift since freeze -0.00 ms | cut1 da +0.95 m
+B_GTO       j2     Tg 0.1 hold    | last call t_go 0.0513 s lamdot 0.002606 1/s iters 1 | t_co shift since freeze -0.00 ms | cut1 da -0.25 m
+B_GTO       j2     Tg 0.5 no hold | last call t_go 0.1510 s lamdot 0.06472 1/s iters 1 | t_co shift since freeze -0.01 ms | cut1 da -1.02 m
+B_GTO       j2     Tg 0.5 hold    | last call t_go 0.1510 s lamdot 0.002596 1/s iters 1 | t_co shift since freeze -0.01 ms | cut1 da -0.98 m
+B_GTO       j2     Tg 1.0 no hold | last call t_go 0.6506 s lamdot 0.001956 1/s iters 1 | t_co shift since freeze -0.02 ms | cut1 da -1.56 m
+B_GTO       j2     Tg 1.0 hold    | last call t_go 0.6506 s lamdot 0.002584 1/s iters 1 | t_co shift since freeze -0.02 ms | cut1 da -1.53 m
