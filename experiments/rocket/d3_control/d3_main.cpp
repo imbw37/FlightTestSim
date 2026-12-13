@@ -2,7 +2,7 @@
 //
 //   d3_control [results_dir] [--only NAME[,NAME...]] [--jobs N] [--cache FILE]
 //
-// NAME: tests M1 J1 J1b J2 A0 A1 A2 W0 C2 G1, decision steps K Q W D U R, final check F,
+// NAME: tests M1 J1 J1b J2 A0 A1 A2 W0 C2 G1 S1, decision steps K Q W D U R, final check F,
 // reported variants V, tests C1 N1 (BX only on request). Without --only every step runs in
 // that order (summary.txt); see RESULTS.md. --cache FILE keeps flight results between runs
 // (development only; the committed results come from a run without it).
@@ -148,6 +148,7 @@ int main(int argc, char** argv) {
     run("W0", test_w0);
     run("C2", test_c2);
     run("G1", test_g1);
+    run("S1", test_s1);
     run("K", step_kick);
     run("Q", step_nominal);
     run("W", step_scan);

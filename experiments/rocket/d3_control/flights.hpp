@@ -36,6 +36,9 @@ bool step_flights(const std::filesystem::path& dir);
 bool step_variants(const std::filesystem::path& dir);
 bool test_c1(const std::filesystem::path& dir);
 bool test_n1(const std::filesystem::path& dir);
+// S1: in every sensitivity case the controller schedules its gains from the reference model
+// and only the plant side (and the margins) see the case (SPEC 8, 9.3).
+bool test_s1(const std::filesystem::path& dir);
 // BX: self-test of the bisection bracket confirmation.
 bool test_bracket_check(const std::filesystem::path& dir);
 

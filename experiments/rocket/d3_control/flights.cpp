@@ -1438,6 +1438,73 @@ bool test_n1(const std::filesystem::path& dir) {
   return ok;
 }
 
+// ------------------------------------------------------------------ S1: gains from the reference model
+bool test_s1(const std::filesystem::path& dir) {
+  say("== S1: sensitivity split (SPEC 8, 9.3): the case changes only the real vehicle; the controller designs its gains "
+      "from the reference model ==");
+  say("Method: the reference flight of each rocket (reference disturbances, angle combination) is flown to a point; "
+      "its state is copied into a fresh flight of every case, and one control frame is computed. The scheduled plant "
+      "coefficients and gains (what the controller uses) must be bit-identical to the reference flight's; the "
+      "case-side coefficients used by the margins must differ where the case changes the vehicle at that state. Points: "
+      "max q, and 20 s before stage-1 burnout.");
+  Csv csv(dir / "s1_gain_source.csv",
+          "rocket,case,t_s,ctl_m_alpha,ctl_c,ctl_kp,ctl_kd,ctl_ki,ctl_p3,case_m_alpha,case_c,case_tau,ref_m_alpha,ref_c,"
+          "gains_identical,case_differs,phase_margin_deg,gain_reduction_db");
+  bool ok = true;
+  for (const std::string rk : kRockets) {
+    std::vector<std::string> base = disturbance_settings();
+    add(base, combo_settings(decided(rk).angle_combo));
+    FlightConfig rc = job_config({rk, base, ""});
+    rc.log_dt = -1;
+    Flight ref(rc, shared_world());
+    const double t_sep = rk == "A" ? 155.12 : 147.10;
+    for (double tp : {decided(rk).t_max_q, t_sep - 20.0}) {
+      while (ref.state().t < tp - 1e-9) ref.step_frame();
+      Flight r1 = ref;
+      r1.force_schedule_update();
+      r1.step_frame();
+      const PlantCoefficients pr = r1.plant_coefficients();
+      const PitchGains gr = r1.gains();
+      for (const CaseDef& c : flight_cases()) {
+        std::vector<std::string> st = base;
+        add(st, c.settings);
+        FlightConfig cc = job_config({rk, st, ""});
+        cc.log_dt = -1;
+        Flight f(cc, shared_world());
+        f.mutable_state() = ref.state();
+        f.force_schedule_update();
+        f.step_frame();
+        const PlantCoefficients p = f.plant_coefficients(), q = f.case_plant();
+        const PitchGains g = f.gains();
+        const bool same = p.m_alpha == pr.m_alpha && p.c_damp == pr.c_damp && p.it == pr.it &&
+                          p.m_delta == pr.m_delta && g.kp == gr.kp && g.kd == gr.kd && g.ki == gr.ki && g.p3 == gr.p3;
+        const bool differs = q.m_alpha != pr.m_alpha || q.c_damp != pr.c_damp || cc.gimbal.tau != rc.gimbal.tau;
+        // expected: the reference case's plant equals the controller's; aero-coefficient cases at alpha ~ 0 change
+        // M_alpha (potential term) or the damping; the crossflow (Cdn) cases act only through sin^2(alpha) terms
+        // and may leave both unchanged at this state
+        const bool cdn_case = c.name.rfind("cdn_", 0) == 0;
+        const bool expect_diff = !c.reference() && !cdn_case;
+        const bool pass = same && (c.reference() ? !differs : (expect_diff ? differs : true));
+        ok = ok && pass;
+        const LoopMargins& lm = f.margins();
+        say("  %s t %.2f %-18s controller M_alpha %.6g c %.6g kp %.6g kd %.6g (%s) | case M_alpha %.6g c %.6g tau %.3f "
+            "(%s) | margins %.1f deg, %s dB -> %s",
+            rk.c_str(), tp, c.name.c_str(), p.m_alpha, p.c_damp, g.kp, g.kd, same ? "= reference" : "DIFFERS",
+            q.m_alpha, q.c_damp, cc.gimbal.tau, differs ? "differs" : "same as reference", lm.phase_deg,
+            db(lm.gain_reduction_db).c_str(), verdict(pass));
+        csv.row({tp, p.m_alpha, p.c_damp, g.kp, g.kd, g.ki, g.p3, q.m_alpha, q.c_damp, cc.gimbal.tau, pr.m_alpha,
+                 pr.c_damp, same ? 1.0 : 0.0, differs ? 1.0 : 0.0, lm.phase_deg, lm.gain_reduction_db},
+                rk + "," + c.name);
+      }
+    }
+  }
+  say("S1 %s (controller coefficients and gains bit-identical to the reference in every case; the case side differs "
+      "wherever the case changes the vehicle at that state)",
+      verdict(ok));
+  say("");
+  return ok;
+}
+
 // ------------------------------------------------------------------ BX: bracket-check self-test
 bool test_bracket_check(const std::filesystem::path& dir) {
   say("== BX: bisection bracket confirmation (one iteration; a correct and a deliberately wrong bracket) ==");
