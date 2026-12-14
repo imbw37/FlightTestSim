@@ -1,0 +1,25 @@
+A1200 plan: ok theta_k 2.5197 deg, psi -11.9263 deg (Sigma_I -9.2708), remaining 44.768 kg, bias -11726.6 m, 18 flights, 59.2 s
+    scan theta 1.500: ok -22.115 kg 
+    scan theta 2.000: ok 27.227 kg 
+    scan theta 2.500: ok 44.758 kg 
+    scan theta 3.000: ok 29.035 kg 
+    scan theta 3.500: ok -43.416 kg 
+    search theta 2.30902: ok 41.8989 kg 
+    search theta 2.69098: ok 42.7890 kg 
+    search theta 2.51761: ok 44.7760 kg 
+    search theta 2.51561: ok 44.7746 kg 
+    search theta 2.58383: ok 44.5130 kg 
+    search theta 2.53355: ok 44.7676 kg 
+    search theta 2.52174: ok 44.7785 kg 
+    search theta 2.52625: ok 44.7760 kg 
+    search theta 2.52374: ok 44.7760 kg 
+    search theta 2.51974: ok 44.7786 kg 
+A1200 6DOF: reached da -0.001 m, de 1.452e-06, di 0.000020 deg, remaining 44.768 kg, cpu 198.5 s
+    t      0.000  lift-off
+    t    155.123  stage 1 burnout and separation
+    t    157.123  stage 2 ignition
+    t    198.340  fairing separation
+    t    422.109  guidance cutoff (stage 2)
+    t   3370.342  last stage re-ignition
+    t   3375.516  guidance cutoff (stage 2)
+    t   3375.516  final shutdown

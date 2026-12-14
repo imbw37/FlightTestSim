@@ -44,12 +44,12 @@ ThrustIntegrals thrust_integrals(const std::vector<Phase>& phases) {
       //   L_i = I_0, J_i = I_1, S_i = B_0, Q_i = T B_0 + B_1, P_i = T^2 B_0 + 2 T B_1 + B_2
       double I0 = 0, I1 = 0, B0 = 0, B1 = 0, B2 = 0, xn = 1.0;  // xn = x^n
       for (int n = 0; n < 60; ++n) {
-        const double c = xn / tau;  // tb^n / tau^(n+1)
-        I0 += c * tb / (n + 1.0);
-        I1 += c * tb * tb / (n + 2.0);
-        B0 += c * tb * tb / ((n + 1.0) * (n + 2.0));
-        B1 += c * tb * tb * tb / ((n + 2.0) * (n + 3.0));
-        B2 += c * tb * tb * tb * tb / ((n + 3.0) * (n + 4.0));
+        const double cn = xn / tau;  // tb^n / tau^(n+1)
+        I0 += cn * tb / (n + 1.0);
+        I1 += cn * tb * tb / (n + 2.0);
+        B0 += cn * tb * tb / ((n + 1.0) * (n + 2.0));
+        B1 += cn * tb * tb * tb / ((n + 2.0) * (n + 3.0));
+        B2 += cn * tb * tb * tb * tb / ((n + 3.0) * (n + 4.0));
         xn *= x;
         if (xn < 1e-18) break;
       }

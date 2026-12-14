@@ -1,0 +1,11 @@
+RGTO@316.0 plan: ok theta_k 2.8000 deg, psi 86.4691 deg (Sigma_I 86.6295), remaining 502.784 kg, bias 0.0 m, 1 flights, 3.9 s
+    note: stage reduction: the guidance cut stage 2
+RGTO@316.0 6DOF: reached da -0.054 m, de 8.825e-09, di -0.000034 deg, remaining 502.669 kg, cpu 33.1 s
+    t      0.000  lift-off
+    t    147.100  stage 1 burnout and separation
+    t    149.100  stage 2 ignition
+    t    162.947  fairing separation
+    t    360.537  guidance cutoff (stage 2)
+    t    360.537  stage 2 burnout and separation
+    t    360.537  final shutdown
+    note: stage reduction: the guidance cut stage 2

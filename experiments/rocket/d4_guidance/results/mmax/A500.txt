@@ -1,0 +1,5 @@
+  payload 300.000 kg: J 190.9773 kg
+  payload 512.197 kg: J -0.6601 kg
+  payload 511.466 kg: J 0.0060 kg
+  payload 510.000 kg: J 1.3419 kg
+METRICS m_max=510 j_at_mmax=1.3419390251667493 p_zero=511.46606018578672 plans=4

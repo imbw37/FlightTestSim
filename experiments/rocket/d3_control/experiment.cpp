@@ -89,6 +89,7 @@ std::string config_key(const FlightConfig& c) {
     << g.duration << ',' << g.peak << '|' << c.restart_test << ',' << c.restart_fraction << ',' << c.restart_coast
     << ',' << c.restart_burn << ',' << c.stage_coast << '|' << c.dt << ',' << c.control_dt << ',' << c.schedule_dt
     << ',' << c.log_dt << ',' << c.t_max << ',' << c.window;
+  if (c.keep_integrator_restart) o << "|kir";  // only when set: the D3 keys stay as they were
   return o.str();
 }
 

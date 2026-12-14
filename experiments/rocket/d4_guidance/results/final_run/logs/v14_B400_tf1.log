@@ -1,0 +1,21 @@
+B400 plan: ok theta_k 2.1910 deg, psi 47.2758 deg (Sigma_I 49.1667), remaining 1365.472 kg, bias -5702.5 m, 12 flights, 47.4 s
+    scan theta 1.500: ok 1113.385 kg 
+    scan theta 2.000: ok 1346.071 kg 
+    scan theta 2.500: ok 1298.257 kg 
+    scan theta 3.000: fail 6000.000 kg ground
+    scan theta 3.500: fail 6000.000 kg ground
+    search theta 1.80902: ok 1287.2792 kg 
+    search theta 2.19098: ok 1365.4975 kg 
+    search theta 2.18898: ok 1365.4918 kg 
+    search theta 2.19298: ok 1365.4972 kg 
+B400 6DOF: reached da -0.000 m, de 2.378e-06, di -0.000095 deg, remaining 1365.389 kg, cpu 202.2 s
+    t      0.000  lift-off
+    t    147.100  stage 1 burnout and separation
+    t    149.100  stage 2 ignition
+    t    221.501  fairing separation
+    t    360.556  stage 2 burnout and separation
+    t    362.556  stage 3 ignition
+    t    553.300  guidance cutoff (stage 3)
+    t   3239.150  last stage re-ignition
+    t   3244.409  guidance cutoff (stage 3)
+    t   3244.409  final shutdown

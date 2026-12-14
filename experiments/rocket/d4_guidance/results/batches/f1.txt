@@ -1,0 +1,21 @@
+# F1 (SPEC 9.0): 10 targets x 2 launch-direction solutions, no disturbance; hplan=0.05 hcoast=0.05
+F1_A300-51.6_N A300-51.6 hplan=0.05 hcoast=0.05 south=0
+F1_A300-51.6_S A300-51.6 hplan=0.05 hcoast=0.05 south=1
+F1_A500-51.6_N A500-51.6 hplan=0.05 hcoast=0.05 south=0
+F1_A500-51.6_S A500-51.6 hplan=0.05 hcoast=0.05 south=1
+F1_A800-51.6_N A800-51.6 hplan=0.05 hcoast=0.05 south=0
+F1_A800-51.6_S A800-51.6 hplan=0.05 hcoast=0.05 south=1
+F1_A1200-51.6_N A1200-51.6 hplan=0.05 hcoast=0.05 south=0
+F1_A1200-51.6_S A1200-51.6 hplan=0.05 hcoast=0.05 south=1
+F1_A300-97.6_N A300-97.6 hplan=0.05 hcoast=0.05 south=0
+F1_A300-97.6_S A300-97.6 hplan=0.05 hcoast=0.05 south=1
+F1_A500-97.6_N A500-97.6 hplan=0.05 hcoast=0.05 south=0
+F1_A500-97.6_S A500-97.6 hplan=0.05 hcoast=0.05 south=1
+F1_A800-97.6_N A800-97.6 hplan=0.05 hcoast=0.05 south=0
+F1_A800-97.6_S A800-97.6 hplan=0.05 hcoast=0.05 south=1
+F1_A1200-97.6_N A1200-97.6 hplan=0.05 hcoast=0.05 south=0
+F1_A1200-97.6_S A1200-97.6 hplan=0.05 hcoast=0.05 south=1
+F1_B400_N B400 hplan=0.05 hcoast=0.05 south=0
+F1_B400_S B400 hplan=0.05 hcoast=0.05 south=1
+F1_BGTO_N BGTO hplan=0.05 hcoast=0.05 south=0
+F1_BGTO_S BGTO hplan=0.05 hcoast=0.05 south=1

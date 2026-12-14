@@ -53,6 +53,9 @@ struct FlightConfig {
   // [가정] the gimbal integrator is reset to 0 at every engine shutdown (stage coast, restart
   // coast); true keeps it across the coast (reported variant)
   bool keep_integrator = false;
+  // D4 variant "재점화 적분 유지": keep (frozen) the gimbal integrator only across a coast after which
+  // the SAME engine restarts (guided coast, restart-test coast); a stage separation still resets
+  bool keep_integrator_restart = false;
   CommandParams cmd;
   ControlDesign ctl;
   GimbalLimits gimbal;

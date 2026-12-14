@@ -1,0 +1,70 @@
+# step 2: amended decision 0006 (A: keepig=1 d3.wn_min=2.5; B: keepig=1); hplan=0.05 hcoast=0.05
+F1_A300-51.6_N A300-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=0
+F1_A300-51.6_S A300-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=1
+F1_A500-51.6_N A500-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=0
+F1_A500-51.6_S A500-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=1
+F1_A800-51.6_N A800-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=0
+F1_A800-51.6_S A800-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=1
+F1_A1200-51.6_N A1200-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=0
+F1_A1200-51.6_S A1200-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=1
+F1_A300-97.6_N A300-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=0
+F1_A300-97.6_S A300-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=1
+F1_A500-97.6_N A500-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=0
+F1_A500-97.6_S A500-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=1
+F1_A800-97.6_N A800-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=0
+F1_A800-97.6_S A800-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=1
+F1_A1200-97.6_N A1200-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=0
+F1_A1200-97.6_S A1200-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 south=1
+F1_B400_N B400 hplan=0.05 hcoast=0.05 keepig=1 south=0
+F1_B400_S B400 hplan=0.05 hcoast=0.05 keepig=1 south=1
+F1_BGTO_N BGTO hplan=0.05 hcoast=0.05 keepig=1 south=0
+F1_BGTO_S BGTO hplan=0.05 hcoast=0.05 keepig=1 south=1
+F3_A500_mis0 A500 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=0
+F3_A500_mis90 A500 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=90
+F3_A500_mis180 A500 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=180
+F3_A500_mis270 A500 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=270
+F3_A500_gust A500 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.gust_shape=4 d3.gust_hb_km=8 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90
+F3_A500_sep A500 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.sep_p=2 d3.sep_y=-2
+F3_A1200_mis0 A1200 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=0
+F3_A1200_mis90 A1200 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=90
+F3_A1200_mis180 A1200 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=180
+F3_A1200_mis270 A1200 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=270
+F3_A1200_gust A1200 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.gust_shape=4 d3.gust_hb_km=8 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90
+F3_A1200_sep A1200 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.sep_p=2 d3.sep_y=-2
+F3_B400_mis0 B400 hplan=0.05 hcoast=0.05 keepig=1 d3.misalign=0.4 d3.misalign_az=0
+F3_B400_mis90 B400 hplan=0.05 hcoast=0.05 keepig=1 d3.misalign=0.4 d3.misalign_az=90
+F3_B400_mis180 B400 hplan=0.05 hcoast=0.05 keepig=1 d3.misalign=0.4 d3.misalign_az=180
+F3_B400_mis270 B400 hplan=0.05 hcoast=0.05 keepig=1 d3.misalign=0.4 d3.misalign_az=270
+F3_B400_gust B400 hplan=0.05 hcoast=0.05 keepig=1 d3.gust_shape=4 d3.gust_hb_km=6 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90
+F3_B400_sep B400 hplan=0.05 hcoast=0.05 keepig=1 d3.sep_p=-2 d3.sep_y=2
+F3_BGTO_mis0 BGTO hplan=0.05 hcoast=0.05 keepig=1 d3.misalign=0.4 d3.misalign_az=0
+F3_BGTO_mis90 BGTO hplan=0.05 hcoast=0.05 keepig=1 d3.misalign=0.4 d3.misalign_az=90
+F3_BGTO_mis180 BGTO hplan=0.05 hcoast=0.05 keepig=1 d3.misalign=0.4 d3.misalign_az=180
+F3_BGTO_mis270 BGTO hplan=0.05 hcoast=0.05 keepig=1 d3.misalign=0.4 d3.misalign_az=270
+F3_BGTO_gust BGTO hplan=0.05 hcoast=0.05 keepig=1 d3.gust_shape=4 d3.gust_hb_km=6 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90
+F3_BGTO_sep BGTO hplan=0.05 hcoast=0.05 keepig=1 d3.sep_p=-2 d3.sep_y=2
+F3Bw25_B400_mis0 B400 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=0
+F3Bw25_B400_mis90 B400 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=90
+F3Bw25_B400_mis180 B400 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=180
+F3Bw25_B400_mis270 B400 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=270
+F3Bw25_B400_gust B400 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.gust_shape=4 d3.gust_hb_km=6 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90
+F3Bw25_B400_sep B400 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.sep_p=-2 d3.sep_y=2
+F3Bw25_BGTO_mis0 BGTO hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=0
+F3Bw25_BGTO_mis90 BGTO hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=90
+F3Bw25_BGTO_mis180 BGTO hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=180
+F3Bw25_BGTO_mis270 BGTO hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.misalign=0.4 d3.misalign_az=270
+F3Bw25_BGTO_gust BGTO hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.gust_shape=4 d3.gust_hb_km=6 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90
+F3Bw25_BGTO_sep BGTO hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 d3.sep_p=-2 d3.sep_y=2
+X01_lat0_A1200-97.6 A1200-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 lat=0
+X02_lat0_A1200-97.6_mis90 A1200-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 lat=0 d3.misalign=0.4 d3.misalign_az=90
+X03_lat0_A1200-97.6_mis270 A1200-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 lat=0 d3.misalign=0.4 d3.misalign_az=270
+X04_lat-35_A500-51.6_mirror A500-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 lat=-35 south=1
+X05_lat60_A500-97.6 A500-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 lat=60
+X06_lat35_A500_due_east A500-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 east=1
+X07_A200-51.6 A200-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5
+X08_A250-51.6 A250-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5
+X09_A260-51.6 A260-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5
+X10_A300x1000-51.6 A300x1000-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5
+X11_A800x1500-51.6 A800x1500-51.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5
+X12_A1200-97.6_Mmax345 A1200-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 payload=345
+X13_A1200-97.6_1.1Mmax A1200-97.6 hplan=0.05 hcoast=0.05 keepig=1 d3.wn_min=2.5 payload=379.5

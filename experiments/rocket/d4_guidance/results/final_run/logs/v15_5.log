@@ -1,0 +1,36 @@
+B400 plan: ok theta_k 1.7392 deg, psi 47.2758 deg (Sigma_I 49.1667), remaining 1074.361 kg, bias -5794.3 m, 27 flights, 114.7 s
+    scan theta 1.500: fail 2524.098 kg PEG convergence failure
+    scan theta 1.550: ok 333.063 kg 
+    scan theta 1.600: ok 633.912 kg 
+    scan theta 1.650: ok 877.972 kg 
+    scan theta 1.700: ok 1034.653 kg 
+    scan theta 1.750: ok 1070.294 kg 
+    scan theta 1.800: ok 962.766 kg 
+    scan theta 1.850: ok 705.525 kg 
+    scan theta 1.900: fail 1720.148 kg PEG convergence failure
+    scan theta 1.950: fail 1341.818 kg PEG convergence failure
+    scan theta 2.000: fail 797.969 kg PEG convergence failure
+    scan theta 2.050: fail 277.766 kg PEG convergence failure
+    scan theta 2.100: fail -242.437 kg PEG convergence failure
+    scan theta 2.150: fail -809.931 kg PEG convergence failure
+    scan theta 2.200: fail -1448.362 kg PEG convergence failure
+    scan theta 2.250: fail -1992.211 kg PEG convergence failure
+    scan theta 2.300: fail 2145.768 kg PEG convergence failure
+    scan theta 2.350: fail 3446.276 kg PEG convergence failure
+    scan theta 2.400: fail 4131.998 kg PEG convergence failure
+    search theta 1.73090: ok 1071.6509 kg 
+    search theta 1.71910: ok 1061.8586 kg 
+    search theta 1.73923: ok 1074.5228 kg 
+    search theta 1.74123: ok 1074.4109 kg 
+    search theta 1.73723: ok 1072.6080 kg 
+B400 6DOF: reached da -0.000 m, de 4.376e-06, di -0.000171 deg, remaining 1074.058 kg, cpu 202.0 s
+    t      0.000  lift-off
+    t    147.100  stage 1 burnout and separation
+    t    149.100  stage 2 ignition
+    t    190.274  fairing separation
+    t    360.556  stage 2 burnout and separation
+    t    362.556  stage 3 ignition
+    t    565.835  guidance cutoff (stage 3)
+    t   3252.534  last stage re-ignition
+    t   3257.579  guidance cutoff (stage 3)
+    t   3257.579  final shutdown

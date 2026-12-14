@@ -1,0 +1,14 @@
+# X (SPEC 9.0): 13 wide-range flights; h_plan 0.05 s, h_coast 50 ms; north solution unless noted
+X01_lat0_A1200-97.6 A1200-97.6 hplan=0.05 hcoast=0.05 lat=0
+X02_lat0_A1200-97.6_mis90 A1200-97.6 hplan=0.05 hcoast=0.05 lat=0 d3.misalign=0.4 d3.misalign_az=90
+X03_lat0_A1200-97.6_mis270 A1200-97.6 hplan=0.05 hcoast=0.05 lat=0 d3.misalign=0.4 d3.misalign_az=270
+X04_lat-35_A500-51.6_mirror A500-51.6 hplan=0.05 hcoast=0.05 lat=-35 south=1
+X05_lat60_A500-97.6 A500-97.6 hplan=0.05 hcoast=0.05 lat=60
+X06_lat35_A500_due_east A500-51.6 hplan=0.05 hcoast=0.05 east=1
+X07_A200-51.6 A200-51.6 hplan=0.05 hcoast=0.05
+X08_A250-51.6 A250-51.6 hplan=0.05 hcoast=0.05
+X09_A260-51.6 A260-51.6 hplan=0.05 hcoast=0.05
+X10_A300x1000-51.6 A300x1000-51.6 hplan=0.05 hcoast=0.05
+X11_A800x1500-51.6 A800x1500-51.6 hplan=0.05 hcoast=0.05
+X12_A1200-97.6_Mmax345 A1200-97.6 hplan=0.05 hcoast=0.05 payload=345
+X13_A1200-97.6_1.1Mmax A1200-97.6 hplan=0.05 hcoast=0.05 payload=379.5

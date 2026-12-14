@@ -151,6 +151,7 @@ void apply_setting(FlightConfig& c, const std::string& kv) {
   else if (k == "sep_p") c.dist.sep_rate.y = x * kDeg;   // pitch only
   else if (k == "sep_y") c.dist.sep_rate.z = x * kDeg;   // yaw only
   else if (k == "keep_integ") c.keep_integrator = x != 0;
+  else if (k == "keep_integ_restart") c.keep_integrator_restart = x != 0;  // D4 amendment (same-engine restart only)
   else if (k == "sep_roll") c.dist.sep_rate.x = x * kDeg;
   else if (k == "roll0") c.dist.liftoff_roll_rate = x * kDeg;
   else if (k == "restart") c.restart_test = x != 0;

@@ -584,13 +584,35 @@ PlanResult plan_mission(const PlanConfig& c0, const Environment& env, const Sear
     if (log) log->push_back({th_deg, f.remaining, f.ok, f.fail});
     return f.ok ? f.remaining : -1e30;  // failure: outside the interval (SPEC 3.5)
   };
-  // coarse scan
-  double best = -1e30, best_th = -1;
-  for (double th = ss.scan_lo_deg; th <= ss.scan_hi_deg + 1e-9; th += ss.scan_step_deg) {
-    const double j = J(th, &res.scan);
-    if (res.cancelled) return cancelled_result();
-    if (j > best) best = j, best_th = th;
+  // coarse scan on the grid scan_lo, scan_lo + step, ... (built by the same accumulation as before)
+  std::vector<double> grid;
+  for (double th = ss.scan_lo_deg; th <= ss.scan_hi_deg + 1e-9; th += ss.scan_step_deg) grid.push_back(th);
+  std::vector<double> val(grid.size(), 0.0);
+  std::vector<bool> done(grid.size(), false);
+  auto eval = [&](std::size_t k) {
+    if (!done[k]) val[k] = J(grid[k], &res.scan), done[k] = true;
+  };
+  std::size_t lo = 0, hi = grid.size() - 1;
+  if (ss.adaptive) {
+    while (lo < hi && grid[lo] < ss.start_lo_deg - 1e-9) ++lo;
+    while (hi > lo && grid[hi] > ss.start_hi_deg + 1e-9) --hi;
   }
+  for (;;) {
+    for (std::size_t k = lo; k <= hi; ++k) eval(k);
+    if (res.cancelled) return cancelled_result();
+    std::size_t kb = lo;
+    for (std::size_t k = lo; k <= hi; ++k)
+      if (val[k] > val[kb]) kb = k;
+    const bool none = !(val[kb] > -1e29);
+    bool grew = false;
+    if ((none || kb == lo) && lo > 0) --lo, grew = true;
+    if ((none || kb == hi) && hi + 1 < grid.size()) ++hi, grew = true;
+    if (!grew) break;
+  }
+  // best over the evaluated points, first maximum in grid order (as the full scan)
+  double best = -1e30, best_th = -1;
+  for (std::size_t k = 0; k < grid.size(); ++k)
+    if (done[k] && val[k] > best) best = val[k], best_th = grid[k];
   if (best_th < 0) {
     res.fail = "no successful theta_k in the scan";
     res.cpu = std::chrono::duration<double>(std::chrono::steady_clock::now() - clk0).count();

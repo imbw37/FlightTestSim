@@ -95,6 +95,7 @@ void apply_run_setting(RunSettings& s, const std::string& kv) {
   else if (k == "lat") s.site_lat_deg = x;
   else if (k == "payload") s.payload = x;
   else if (k == "east") s.inc_due_east = x != 0;
+  else if (k == "keepig") s.keep_integrator_restart = x != 0;
   else if (k.rfind("d3.", 0) == 0) {  // D3 flight configuration (checked when applied)
     fts::d3::FlightConfig probe;
     fts::d3::apply_setting(probe, kv.substr(3));
@@ -111,6 +112,7 @@ void apply_run_setting(RunSettings& s, const std::string& kv) {
   else if (k == "scan_lo") s.search.scan_lo_deg = x;
   else if (k == "scan_hi") s.search.scan_hi_deg = x;
   else if (k == "tol") s.search.tol_deg = x;
+  else if (k == "adaptive") s.search.adaptive = x != 0;
   else throw std::invalid_argument("unknown setting " + k);
 }
 
@@ -355,6 +357,7 @@ MetricMap run_mission(const Mission& m0, const RunSettings& s, std::vector<std::
   const fts::d3::VehicleSpec v = mission_vehicle(m);
   fts::d3::FlightConfig fc = baseline_flight_config(v, pr, ascent_settings(s));
   for (const std::string& kv : s.d3_settings) fts::d3::apply_setting(fc, kv);
+  fc.keep_integrator_restart = s.keep_integrator_restart;
   GuidedFlight gf(flight_guidance_config(pc, pr), v, env, pf.table, s.h_coast);
   fts::d3::Flight fl(fc, w);
   connect_guidance(fl, gf, pr);
