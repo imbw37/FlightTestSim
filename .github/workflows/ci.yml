@@ -54,7 +54,7 @@ jobs:
   # under a virtual X server (Mesa software OpenGL).
   linux-app:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
@@ -70,6 +70,11 @@ jobs:
         run: cmake --build build-app -j
       - name: Test (app_fast)
         run: ctest --test-dir build-app -R app_fast --output-on-failure
+      - name: Test (app_slow, manual runs only)
+        # The full missions against the guidance experiment's reference digits (about 11 minutes
+        # on the development machine). Run by hand (workflow_dispatch), like the slow job.
+        if: github.event_name == 'workflow_dispatch'
+        run: ctest --test-dir build-app -R app_slow --output-on-failure --timeout 2700
       - name: Auto-demo screenshots (A and B, 1 day of orbit)
         run: |
           for r in A B; do
