@@ -280,7 +280,7 @@ void outcome_lines(AppState& app) {
   ImGui::PopTextWrapPos();
   if (ImGui::Button("결과 요약")) app.show_result = !app.show_result;
   ImGui::SameLine();
-  if (ImGui::Button("결과 저장")) save_result(app);
+  if (ImGui::Button("결과 저장")) request_save(app);
   if (!app.save_message.empty()) {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", app.save_message.c_str());

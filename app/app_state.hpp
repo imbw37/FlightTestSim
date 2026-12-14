@@ -85,20 +85,26 @@ struct AppState {
   std::string run_error;        // error of the last run, shown on the setup screen
   PlaybackState playback;       // reset with the result
   bool show_result = false;     // the result summary window (ui_panels.cpp)
-  std::string save_message;     // outcome of the last 결과 저장 (folder or error)
+  std::string save_message;     // 결과 저장: "저장하는 중입니다…", then the folder or the error
+  int save_countdown = 0;       // > 0: a 결과 저장 is pending; update() writes when it reaches 0
+  std::filesystem::path saved_dir;  // folder of the last successful 결과 저장 (empty: none)
 };
 
 // Starts the mission with the current inputs on the worker and shows the progress screen.
 void start_mission(AppState& app);
-// Once per frame: records the ascent's wall time and, when the worker has finished, takes the
-// result: an error or a cancel during the ascent returns to the setup screen, a cancel during
+// Once per frame: runs a pending 결과 저장 (request_save), records the ascent's wall time and,
+// when the worker has finished, takes the result: an error or a cancel during the ascent returns to the setup screen, a cancel during
 // the orbit run asks what to do, a finished mission goes to playback.
 void update(AppState& app);
 // The answer to the question after a cancel during the orbit run.
 void play_partial(AppState& app);
 void back_to_setup(AppState& app);
-// 결과 저장: the CSV files of the result into <exe_dir>/results/result_<local time>/;
-// save_message tells where (or why not).
+// 결과 저장 (the button): shows "저장하는 중입니다…" and lets update() write the files two frames
+// later, so the message is on screen while a large result is written (20 years of orbit:
+// about 140 MB, several seconds).
+void request_save(AppState& app);
+// Writes the CSV files of the result into <exe_dir>/results/result_<local time>/ now;
+// save_message tells where (or why not), saved_dir is set on success.
 void save_result(AppState& app);
 
 // Screens (ui_setup.cpp, ui_progress.cpp, ui_playback.cpp). `top` is the banner height [px].

@@ -6,6 +6,7 @@
 // --rocket and --days set the initial inputs (payload default of the rocket, orbit days).
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -20,6 +21,7 @@
 #include "fts/sim/app_logic.hpp"
 #include "fts/sim/playback.hpp"
 #include "fts/sim/input_check.hpp"
+#include "fts/sim/result_csv.hpp"
 #include "gl_check.hpp"
 #include "imgui.h"
 #include "implot.h"
@@ -125,7 +127,8 @@ std::string start_blocked(const AppState& app) {
 // of a shorter result) with the whole-Earth camera -> 04_orbit.png, and playing (not paused,
 // so the control bar shows the pause button) from a quarter of the orbit part with the
 // whole-Earth camera -> 05_playing.png, and the result summary window over the paused playback
-// -> 06_summary.png. Before all that, main() checks that the font has the
+// -> 06_summary.png, and at the end 결과 저장 as the button does it (the five CSV files must
+// be there, next to the exe). Before all that, main() checks that the font has the
 // screen text's glyphs (font_missing_glyphs) and fails the run when it does not.
 class AutoDemo {
  public:
@@ -196,8 +199,25 @@ class AutoDemo {
         }
         break;
       case Step::Summary:
-        if (capture) step_ = Step::Done;
+        if (!capture) break;
+        request_save(app);
+        step_ = Step::Save;
         break;
+      case Step::Save: {
+        if (app.save_countdown > 0) break;  // update() writes the files
+        if (app.saved_dir.empty()) return fail("result save failed: " + app.save_message);
+        std::uintmax_t total = 0;
+        for (const char* name : {sim::kCsvSummary, sim::kCsvEvents, sim::kCsvAscent, sim::kCsvOrbit, sim::kCsvDaily}) {
+          std::error_code ec;
+          const std::uintmax_t size = fs::file_size(app.saved_dir / name, ec);
+          if (ec || size == 0) return fail(std::string("result save: missing or empty ") + name);
+          total += size;
+        }
+        std::printf("saved results: %s (5 files, %ju bytes)\n", sim::path_utf8(app.saved_dir).c_str(), total);
+        std::fflush(stdout);
+        step_ = Step::Done;
+        break;
+      }
       case Step::Done:
         break;
     }
@@ -214,7 +234,7 @@ class AutoDemo {
   }
 
  private:
-  enum class Step { Setup, Progress, Wait, Ascent, Orbit, Playing, Summary, Done };
+  enum class Step { Setup, Progress, Wait, Ascent, Orbit, Playing, Summary, Save, Done };
   static constexpr int kSettleFrames = 5;
 
   const char* capture_name() const {

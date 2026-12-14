@@ -50,11 +50,14 @@ void start_mission(AppState& app) {
   app.playback = {};
   app.show_result = false;
   app.save_message.clear();
+  app.save_countdown = 0;
+  app.saved_dir.clear();
   app.runner.start(app.inputs, *app.data_dir);
   app.screen = Screen::Progress;
 }
 
 void update(AppState& app) {
+  if (app.save_countdown > 0 && --app.save_countdown == 0) save_result(app);
   if (!app.runner.active()) return;
   // ascent_end_time is set when the orbit stage starts (never after a cancel during the ascent)
   if (app.ascent_wall_s < 0 && app.runner.progress().ascent_end_time.load() > 0)
@@ -79,6 +82,11 @@ void play_partial(AppState& app) {
   app.screen = Screen::Playback;
 }
 
+void request_save(AppState& app) {
+  app.save_message = "저장하는 중입니다…";
+  app.save_countdown = 2;  // this frame and the next show the message, then update() writes
+}
+
 void save_result(AppState& app) {
   const std::time_t now = std::time(nullptr);
   std::tm tm{};
@@ -92,12 +100,15 @@ void save_result(AppState& app) {
                                                             tm.tm_min, tm.tm_sec);
   const std::string err = sim::write_result_csv(app.result, app.inputs, dir);
   app.save_message = err.empty() ? "저장했습니다: " + sim::path_utf8(dir) : err;
+  app.saved_dir = err.empty() ? dir : std::filesystem::path();
 }
 
 void back_to_setup(AppState& app) {
   app.ask_partial = false;
   app.show_result = false;
   app.save_message.clear();
+  app.save_countdown = 0;
+  app.saved_dir.clear();
   app.result = {};
   app.playback = {};
   app.screen = Screen::Setup;
