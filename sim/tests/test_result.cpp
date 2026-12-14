@@ -317,3 +317,24 @@ TEST_CASE("CSV export writes and re-reads (Hangul folder)") {
   CHECK(result_folder_name(2026, 12, 14, 9, 5, 7) == "result_20261214_090507");
   fs::remove_all(dir.parent_path(), ec);
 }
+
+TEST_CASE("summary: a difference that rounds to zero carries no sign") {
+  MissionResult r;
+  r.insertion.outcome = GuidanceOutcome::Reached;
+  r.insertion.da_m = -0.0004;
+  r.insertion.de = -4e-7;
+  r.insertion.di_deg = 4e-6;
+  std::vector<SummaryRow> rows = element_rows(r);
+  REQUIRE(rows.size() == 5);
+  CHECK(rows[0].diff == "0.000 m");
+  CHECK(rows[1].diff == "0.000000");
+  CHECK(rows[2].diff == "0.00000°");
+  // one unit in the last shown place keeps its sign
+  r.insertion.da_m = -0.0006;
+  r.insertion.de = 6e-7;
+  r.insertion.di_deg = -6e-6;
+  rows = element_rows(r);
+  CHECK(rows[0].diff == "-0.001 m");
+  CHECK(rows[1].diff == "+0.000001");
+  CHECK(rows[2].diff == "-0.00001°");
+}

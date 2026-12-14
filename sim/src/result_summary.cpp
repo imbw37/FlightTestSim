@@ -24,6 +24,14 @@ std::string km(double x) {
   return fmt("%.3f km", x);
 }
 
+// A signed difference with `digits` decimals and a unit. A value that rounds to zero at that
+// precision is shown as plain zero ("0.000 m"), not as "-0.000 m" or "+0.000 m".
+std::string signed_diff(double x, int digits, const char* unit) {
+  std::string s = fmt("%+.*f", digits, x);
+  if (s.find_first_not_of("+-0.") == std::string::npos) s = fmt("%.*f", digits, 0.0);
+  return s + unit;
+}
+
 const char* verdict(bool ok) { return ok ? "기준 안" : "기준 밖"; }
 }  // namespace
 
@@ -82,9 +90,9 @@ std::vector<SummaryRow> element_rows(const MissionResult& r) {
   const InsertionSummary& s = r.insertion;
   if (!has_orbit_state(s.outcome)) return {};
   return {
-      {"반장축", km(s.target_a_km), km(s.a_km), fmt("%+.3f m", s.da_m), verdict(s.a_ok)},
-      {"이심률", fmt("%.6f", s.target_e), fmt("%.6f", s.e), fmt("%+.6f", s.de), verdict(s.e_ok)},
-      {"경사각", fmt("%.4f°", s.target_incl_deg), fmt("%.4f°", s.incl_deg), fmt("%+.5f°", s.di_deg), verdict(s.i_ok)},
+      {"반장축", km(s.target_a_km), km(s.a_km), signed_diff(s.da_m, 3, " m"), verdict(s.a_ok)},
+      {"이심률", fmt("%.6f", s.target_e), fmt("%.6f", s.e), signed_diff(s.de, 6, ""), verdict(s.e_ok)},
+      {"경사각", fmt("%.4f°", s.target_incl_deg), fmt("%.4f°", s.incl_deg), signed_diff(s.di_deg, 5, "°"), verdict(s.i_ok)},
       {"근지점 고도(적도 반지름 기준)", km(s.target_perigee_km), km(s.perigee_km), "", ""},
       {"원지점 고도(적도 반지름 기준)", km(s.target_apogee_km), km(s.apogee_km), "", ""},
   };
