@@ -1,0 +1,6 @@
+complete default run (d4_guidance <dir> --jobs 3: V1-V5, V7, V8, R1-R6, V13, V14, V15, REF; V10 is not in the default run)
+commit c3acbe9, build directory made from git archive c3acbe9 (Release, FTS_BUILD_EXPERIMENTS=ON)
+start Mon Dec 14 12:27:20 UTC 2026
+end   Mon Dec 14 13:00:12 UTC 2026
+exit code 0; verdict line: V1 PASS, V2 PASS, V3 PASS, V4 PASS, V5 PASS, V7 PASS, V8 PASS, R1 PASS, R2 PASS, R3 PASS, R4 PASS, R5 PASS, R6 PASS, V13 PASS, V14 PASS, V15 PASS, REF PASS
+later commits up to the RESULTS.md commit change only RESULTS.md and results/

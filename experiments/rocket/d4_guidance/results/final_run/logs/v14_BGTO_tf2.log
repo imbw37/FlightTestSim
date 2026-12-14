@@ -1,0 +1,20 @@
+BGTO plan: ok theta_k 2.7683 deg, psi 86.4691 deg (Sigma_I 86.6295), remaining 1038.589 kg, bias 0.0 m, 11 flights, 47.1 s
+    scan theta 1.500: ok 795.197 kg 
+    scan theta 2.000: ok 952.432 kg 
+    scan theta 2.500: ok 1028.745 kg 
+    scan theta 3.000: ok 1031.522 kg 
+    scan theta 3.500: ok 955.253 kg 
+    search theta 2.80902: ok 1038.3667 kg 
+    search theta 2.69098: ok 1037.7979 kg 
+    search theta 2.76831: ok 1038.5886 kg 
+    search theta 2.76631: ok 1038.5857 kg 
+    search theta 2.77179: ok 1038.5868 kg 
+BGTO 6DOF: reached da -0.004 m, de 8.891e-09, di -0.000017 deg, remaining 1038.546 kg, cpu 42.4 s
+    t      0.000  lift-off
+    t    147.100  stage 1 burnout and separation
+    t    149.100  stage 2 ignition
+    t    204.222  fairing separation
+    t    360.556  stage 2 burnout and separation
+    t    362.556  stage 3 ignition
+    t    572.381  guidance cutoff (stage 3)
+    t    572.381  final shutdown

@@ -1,0 +1,21 @@
+A500 plan: ok theta_k 2.8182 deg, psi 132.7172 deg (Sigma_I 130.8333), remaining 192.196 kg, bias 5633.9 m, 14 flights, 42.5 s
+    scan theta 1.500: ok 44.490 kg 
+    scan theta 2.000: ok 134.735 kg 
+    scan theta 2.500: ok 183.822 kg 
+    scan theta 3.000: ok 189.580 kg 
+    scan theta 3.500: ok 151.522 kg 
+    search theta 2.80902: ok 192.1798 kg 
+    search theta 2.69098: ok 190.8402 kg 
+    search theta 2.82024: ok 192.1938 kg 
+    search theta 2.82263: ok 192.1932 kg 
+    search theta 2.81824: ok 192.1950 kg 
+    search theta 2.81472: ok 192.1902 kg 
+A500 6DOF: reached da -0.000 m, de 1.460e-06, di 0.000079 deg, remaining 192.198 kg, cpu 189.8 s
+    t      0.000  lift-off
+    t    155.123  stage 1 burnout and separation
+    t    157.123  stage 2 ignition
+    t    200.526  fairing separation
+    t    409.703  guidance cutoff (stage 2)
+    t   3176.428  last stage re-ignition
+    t   3178.420  guidance cutoff (stage 2)
+    t   3178.420  final shutdown

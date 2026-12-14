@@ -14,7 +14,7 @@ adaptive-scan identity check                  c3acbe9  2026-12-14 12:05-12:12 UT
 V9 (tests/v9_c3acbe9)                         c3acbe9  2026-12-14 12:12-12:17 UTC
 quiet timing (t_timing_quiet_c3acbe9_*)       c3acbe9  2026-12-14 12:20:10-12:25:53 UTC, --jobs 1, load average 1.00-1.07, no foreign process
 tests/ (earlier runs, kept for the record)    2a10b89 (V13-V15, REF), a0b34d0 (V1-V8, R1-R6, V10, V9)
-final complete default run (final_run/)       see final_run/run_info.txt
+final complete default run (final_run/)       c3acbe9  2026-12-14 12:27:20-13:00:12 UTC, exit code 0 (see final_run/run_info.txt)
 
 Code differences between these commits: settings keys (keepig, keep_integ_restart), an off-by-default D3 flag
 (keep_integrator_restart), the adaptive theta_k scan (bit-identical plans, adaptive_scan_check/), test verdict
