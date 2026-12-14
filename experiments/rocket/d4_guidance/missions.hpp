@@ -50,6 +50,7 @@ struct RunSettings {
   double payload = -1;          // >= 0: payload [kg]
   bool inc_due_east = false;    // inclination = geocentric latitude of the site (due east)
   std::vector<std::string> d3_settings;  // "key=value" of the D3 flight configuration (disturbances)
+  bool keep_integrator_restart = false;  // variant: gimbal integrator kept across the restart coast
 };
 void apply_run_setting(RunSettings& s, const std::string& kv);
 

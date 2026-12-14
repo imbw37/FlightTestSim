@@ -95,6 +95,7 @@ void apply_run_setting(RunSettings& s, const std::string& kv) {
   else if (k == "lat") s.site_lat_deg = x;
   else if (k == "payload") s.payload = x;
   else if (k == "east") s.inc_due_east = x != 0;
+  else if (k == "keepig") s.keep_integrator_restart = x != 0;
   else if (k.rfind("d3.", 0) == 0) {  // D3 flight configuration (checked when applied)
     fts::d3::FlightConfig probe;
     fts::d3::apply_setting(probe, kv.substr(3));
@@ -356,6 +357,7 @@ MetricMap run_mission(const Mission& m0, const RunSettings& s, std::vector<std::
   fc.dt = fc.control_dt = s.dt;
   fc.log_dt = s.log_dt;
   for (const std::string& kv : s.d3_settings) fts::d3::apply_setting(fc, kv);
+  fc.keep_integrator_restart = s.keep_integrator_restart;
   GuidanceConfig gc = pc.guidance;
   gc.apogee_bias = pr.apogee_bias;
   gc.t_fairing_plan = pf.t_fairing;

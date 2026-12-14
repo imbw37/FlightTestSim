@@ -312,7 +312,9 @@ void Flight::control(const Diag& /*d*/, double frame_len) {
     if (!hold(y_.gy, gy_cmd_, diy)) ui_y_ += diy;
   } else {
     gp_cmd_ = gy_cmd_ = 0.0;
-    if (!cfg_.keep_integrator) ui_p_ = ui_y_ = 0.0;  // [가정] reset for the next ignition
+    // [가정] reset for the next ignition; D4 variant: kept across a same-engine restart coast
+    const bool same_engine_coast = (seg_ == Seg::GuidedCoast && conf_.bottom == cut_stage_) || seg_ == Seg::RestartCoast;
+    if (!cfg_.keep_integrator && !(cfg_.keep_integrator_restart && same_engine_coast)) ui_p_ = ui_y_ = 0.0;
   }
   const MassProperties mp = mass_.properties(conf_, y_.prop);
   const int k = conf_.bottom;
