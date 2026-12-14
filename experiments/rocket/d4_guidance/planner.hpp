@@ -107,6 +107,11 @@ struct PlanResult {
 };
 struct SearchSettings {
   double scan_lo_deg = 0.5, scan_hi_deg = 6.0, scan_step_deg = 0.5;
+  // adaptive scan (coordinator rule for the computing time): start on [start_lo, start_hi] of the
+  // grid above; while the best valid point is at an edge of the evaluated window (or none is
+  // valid), extend that side by one grid step up to scan_lo / scan_hi; then Brent as before
+  bool adaptive = true;
+  double start_lo_deg = 1.5, start_hi_deg = 3.5;
   double tol_deg = 0.002;   // Brent stop [가정, provisional until stage P]
   int bias_iterations = 2;  // SPEC 6.2 (S10)
 };
