@@ -52,6 +52,21 @@ Mission mission_by_name(const std::string& full) {
     m.target.elliptic = true;
     m.target.h_p = 250e3, m.target.h_a = 35786e3, m.target.inc = 6.0 * kDeg;
     m.site_lat_deg = 5.0;
+  } else if (!name.empty() && (name[0] == 'A' || name[0] == 'B') && name.find('-') != std::string::npos) {
+    const auto dash = name.find('-');
+    const std::string alt = name.substr(1, dash - 1);
+    m.rocket = name.substr(0, 1);
+    m.target.inc = std::strtod(name.substr(dash + 1).c_str(), nullptr) * kDeg;
+    const auto x = alt.find('x');
+    if (x == std::string::npos) {
+      m.target.h_c = std::strtod(alt.c_str(), nullptr) * 1e3;
+    } else {
+      m.target.elliptic = true;
+      m.target.h_p = std::strtod(alt.substr(0, x).c_str(), nullptr) * 1e3;
+      m.target.h_a = std::strtod(alt.substr(x + 1).c_str(), nullptr) * 1e3;
+    }
+    m.payload = m.rocket == "A" ? 300 : (m.target.elliptic ? 1500 : 5000);
+    if (!(m.target.inc > 0) || !(m.target.h_lo() > 0)) throw std::invalid_argument("bad mission " + name);
   } else {
     throw std::invalid_argument("unknown mission " + name);
   }
@@ -77,6 +92,14 @@ void apply_run_setting(RunSettings& s, const std::string& kv) {
   else if (k == "tfreeze") s.t_freeze = x;
   else if (k == "fknown") s.fairing_known = x != 0;
   else if (k == "pegstage") s.peg_start_stage = static_cast<int>(x);
+  else if (k == "lat") s.site_lat_deg = x;
+  else if (k == "payload") s.payload = x;
+  else if (k == "east") s.inc_due_east = x != 0;
+  else if (k.rfind("d3.", 0) == 0) {  // D3 flight configuration (checked when applied)
+    fts::d3::FlightConfig probe;
+    fts::d3::apply_setting(probe, kv.substr(3));
+    s.d3_settings.push_back(kv.substr(3));
+  }
   else if (k == "h1") s.h1 = x * 1e3;
   else if (k == "hdir") s.h_dir = x * 1e3;
   else if (k == "sixdof") s.sixdof = x != 0;
@@ -215,8 +238,18 @@ void orbit_excursion(const Guidance& g, double t0, Vec3 r, Vec3 v, double* da, d
 }
 }  // namespace
 
-MetricMap run_mission(const Mission& m, const RunSettings& s, std::vector<std::string>* rep) {
+MetricMap run_mission(const Mission& m0, const RunSettings& s, std::vector<std::string>* rep) {
   MetricMap o;
+  Mission m = m0;
+  if (s.site_lat_deg < 1e299) m.site_lat_deg = s.site_lat_deg;
+  if (s.payload >= 0) m.payload = s.payload;
+  if (s.inc_due_east) {  // geocentric latitude of the pad
+    const Vec3 rs = world_for(m.site_lat_deg).site_position(0.0, 0.0);
+    m.target.inc = std::fabs(std::asin(rs.z / norm(rs)));
+  }
+  o["m_payload"] = m.payload;
+  o["m_lat"] = m.site_lat_deg;
+  o["m_inc_deg"] = m.target.inc / kDeg;
   auto line = [&](const char* fmt, auto... a) {
     if (!rep) return;
     char b[2048];
@@ -322,6 +355,7 @@ MetricMap run_mission(const Mission& m, const RunSettings& s, std::vector<std::s
   fc.azimuth_relative = pr.psi;
   fc.dt = fc.control_dt = s.dt;
   fc.log_dt = s.log_dt;
+  for (const std::string& kv : s.d3_settings) fts::d3::apply_setting(fc, kv);
   GuidanceConfig gc = pc.guidance;
   gc.apogee_bias = pr.apogee_bias;
   gc.t_fairing_plan = pf.t_fairing;
@@ -360,6 +394,14 @@ MetricMap run_mission(const Mission& m, const RunSettings& s, std::vector<std::s
   else put_flight_elements(o, "f_", m, y.r, y.v);
   put_guidance(o, "fg_", gs);
   o["f_t_end"] = y.t;
+  if (st.t_reign > 0) {
+    o["f_t_reign"] = st.t_reign;
+    o["f_rx_ig"] = st.r_reign.x, o["f_ry_ig"] = st.r_reign.y, o["f_rz_ig"] = st.r_reign.z;
+    o["f_vx_ig"] = st.v_reign.x, o["f_vy_ig"] = st.v_reign.y, o["f_vz_ig"] = st.v_reign.z;
+    o["f_qw_ig"] = st.q_reign.w, o["f_qx_ig"] = st.q_reign.x, o["f_qy_ig"] = st.q_reign.y,
+    o["f_qz_ig"] = st.q_reign.z;
+  }
+  o["f_err_coast_deg"] = st.max_err_coast / kDeg;
   if (gs.t_cut1 > 0) o["f_v5_1"] = v5(st.r_cut1, st.v_cut1, true);
   if (gs.t_cut2 > 0) o["f_v5_2"] = v5(st.r_cut2, st.v_cut2, false);
   {  // planned D4 events: the guidance cutoffs (1 or 2), a second ignition for two burns, finite state

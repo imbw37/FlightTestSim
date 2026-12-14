@@ -29,6 +29,11 @@ struct GuidedStats {
   bool depleted = false;          // the last stage ran out of propellant
   double t_peg_start = -1;
   Vec3 r_cut1, v_cut1, r_cut2, v_cut2;  // states at the guidance cutoffs (V5)
+  // state at the re-ignition (stage S: h_coast) and the largest attitude error in the guided coast
+  double t_reign = -1;
+  Vec3 r_reign, v_reign;
+  fts::d3::Quat q_reign;
+  double max_err_coast = 0;  // [rad]
   int cut_stage1 = -1;                  // stage burning at the first cutoff
   double cut_prop1 = 0;                 // its propellant at the cut [kg]
   long frames_coast = 0;
@@ -72,6 +77,7 @@ class GuidedFlight : public fts::d3::FlightGuidance {
   bool table_last_valid_ = false;
   double cut_prop_ = 0;
   bool cut_sep_pending_ = false;
+  bool was_gcoast_ = false;
 };
 
 }  // namespace fts::d4

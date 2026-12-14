@@ -587,7 +587,69 @@ int main(int argc, char** argv) {
   try {
     for (int i = 1; i < argc; ++i) {
       const std::string a = argv[i];
-      if ((a == "--run" || a == "--plan") && i + 1 < argc) {
+      if (a == "--mmax" && i + 1 < argc) {
+        // planner capability M_max (SPEC 9.9): payload with J = 0 (secant on the payload, each point
+        // a full plan with the theta_k search), rounded down to 5 kg (A) / 50 kg (B)
+        const Mission m = mission_by_name(argv[++i]);
+        RunSettings s;
+        s.sixdof = false;
+        for (int k = i + 1; k < argc; ++k)
+          if (std::string(argv[k]) == "--set" && k + 1 < argc) apply_run_setting(s, argv[++k]);
+        const double p_nom = s.payload >= 0 ? s.payload : m.payload, unit = m.rocket == "A" ? 5.0 : 50.0;
+        auto J = [&](double p) {
+          RunSettings t = s;
+          t.payload = p;
+          const MetricMap r = run_mission(m, t);
+          const double j = r.at("p_ok") == 1 ? r.at("p_remaining") : std::nan("");
+          std::printf("  payload %.3f kg: J %.4f kg\n", p, j);
+          std::fflush(stdout);
+          return j;
+        };
+        double p0 = p_nom, j0 = J(p0), p1 = p0 + j0 / 0.9, j1 = J(p1);
+        int n = 2;
+        for (; n < 8 && std::fabs(j1) > 0.2; ++n) {
+          const double p2 = p1 - j1 * (p1 - p0) / (j1 - j0);
+          p0 = p1, j0 = j1, p1 = p2, j1 = J(p1);
+        }
+        double mm = std::floor(p1 / unit) * unit, jm = J(mm);
+        ++n;
+        while (!(jm >= 0) && mm > 0) mm -= unit, jm = J(mm), ++n;
+        std::printf("METRICS m_max=%.17g j_at_mmax=%.17g p_zero=%.17g plans=%d\n", mm, jm, p1, n);
+        return 0;
+      } else if (a == "--batch" && i + 2 < argc) {
+        // generic batch: each line "label mission k=v ..." -> parallel ascents, CSV of all metrics
+        std::ifstream in(argv[++i]);
+        const fs::path out = argv[++i];
+        std::vector<Job> jobs;
+        std::vector<std::string> labels;
+        std::string line;
+        while (std::getline(in, line)) {
+          std::istringstream ss(line);
+          std::string label, mission, kv;
+          if (!(ss >> label >> mission) || label[0] == '#') continue;
+          Job j{mission, {}, (out.parent_path() / ("log_" + label + ".txt")).string()};
+          while (ss >> kv) j.settings.push_back(kv);
+          for (const auto& kvs : j.settings) {
+            RunSettings probe;
+            apply_run_setting(probe, kvs);
+          }
+          jobs.push_back(j);
+          labels.push_back(label);
+        }
+        for (int k = i + 1; k < argc; ++k)
+          if (std::string(argv[k]) == "--jobs" && k + 1 < argc) g_jobs = std::atoi(argv[++k]);
+        std::vector<MetricMap> r;
+        try {
+          r = run_parallel(jobs);
+        } catch (const std::exception& e) {
+          std::fprintf(stderr, "d4_guidance --batch: %s\n", e.what());
+          return 3;
+        }
+        write_csv(out, labels, r);
+        for (std::size_t k = 0; k < jobs.size(); ++k) flight_lines(labels[k] + " (" + jobs[k].mission + ")", r[k]);
+        std::ofstream(out.string() + ".txt") << fts::d3::summary_text();
+        return 0;
+      } else if ((a == "--run" || a == "--plan") && i + 1 < argc) {
         const Mission m = mission_by_name(argv[++i]);
         RunSettings s;
         if (a == "--plan") s.sixdof = false;

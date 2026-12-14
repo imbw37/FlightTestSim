@@ -114,7 +114,16 @@ fts::d3::Quat GuidedFlight::raw_command(const Flight& f) {
     table_last_ = dir;
     table_last_valid_ = true;
   }
-  if (f.in_guided_coast()) ++st_.frames_coast;
+  if (f.in_guided_coast()) {
+    ++st_.frames_coast;
+    st_.max_err_coast = std::max(st_.max_err_coast, f.attitude_error_now());
+  } else if (was_gcoast_ && f.engine_on() && st_.t_reign < 0) {
+    st_.t_reign = y.t;
+    st_.r_reign = y.r;
+    st_.v_reign = y.v;
+    st_.q_reign = y.q;
+  }
+  was_gcoast_ = f.in_guided_coast();
   return f.command().from_direction(dir);
 }
 

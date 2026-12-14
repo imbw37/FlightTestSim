@@ -21,6 +21,8 @@ struct Mission {
 };
 // A500, A1200, B400, BGTO (reference); R400, RGTO (V13 test rocket); A800x1500 (V15).
 // Optional suffix "@<payload kg>" overrides the payload, e.g. "R400@500".
+// Generic: <A|B><h km>-<inc deg> (circular) or <A|B><hp km>x<ha km>-<inc deg> (ellipse), site 35 N,
+// payload of decision 0004 (A 300 kg, B 5 t LEO / 1.5 t ellipse), e.g. "A800-97.6", "A300x1000-51.6".
 Mission mission_by_name(const std::string& name);
 std::vector<std::string> reference_missions();
 
@@ -43,6 +45,11 @@ struct RunSettings {
   double h_coast = 1e-3;  // guided-coast frame
   double log_dt = -1;
   bool orbit_check = true;  // one orbit after t_f (a, e excursions, reported)
+  // mission overrides (stage F / X)
+  double site_lat_deg = 1e300;  // < 1e299: geodetic site latitude
+  double payload = -1;          // >= 0: payload [kg]
+  bool inc_due_east = false;    // inclination = geocentric latitude of the site (due east)
+  std::vector<std::string> d3_settings;  // "key=value" of the D3 flight configuration (disturbances)
 };
 void apply_run_setting(RunSettings& s, const std::string& kv);
 
