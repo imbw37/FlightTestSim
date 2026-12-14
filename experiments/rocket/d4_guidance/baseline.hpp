@@ -12,17 +12,20 @@
 
 namespace fts::d4 {
 
-// The two calculation-time settings of SPEC 9.0 stage S. Stage S is choosing them; until its
-// result is decided these are the baseline values of the experiment (the only place to change).
-inline constexpr double kBaselinePlanStep = 0.01;   // h_plan: planner RK4 step [s]
-inline constexpr double kBaselineCoastFrame = 1e-3; // h_coast: guided-coast frame of the 6DOF [s]
+// The two calculation-time settings of SPEC 9.0 stage S, as the product uses them: stage S of
+// the D4 experiment chose these; pending the user's confirmation in decision 0007. The
+// experiment's own default (AscentSettings below, h_plan 0.01 s, h_coast 1 ms) stays the
+// reference of its runs; `d4_guidance --run M --set hplan=0.05 --set hcoast=0.05` flies the
+// product's configuration.
+inline constexpr double kProductPlanStep = 0.05;    // h_plan: planner RK4 step [s]
+inline constexpr double kProductCoastFrame = 0.05;  // h_coast: guided-coast frame of the 6DOF [s]
 
-// The settings of one ascent that the experiment varies; the defaults are the baseline
-// (SPEC 9.0: q_PEG 1 kPa, T_g 1 s, N_it 10, gravity prediction K, T_freeze 5 s, fairing time
+// The settings of one ascent that the experiment varies; the defaults are the experiment's
+// baseline (SPEC 9.0: q_PEG 1 kPa, T_g 1 s, N_it 10, gravity prediction K, T_freeze 5 s, fairing time
 // not known, H1 200 km, H_dir 250 km, PEG from stage-2 ignition, 1 ms 6DOF step).
 struct AscentSettings {
   // planner
-  double h_plan = kBaselinePlanStep;
+  double h_plan = 0.01;
   bool south = false;  // launch-direction solution (SPEC 3.4)
   SearchSettings search;
   // guidance
@@ -33,9 +36,12 @@ struct AscentSettings {
   int peg_start_stage = 2;  // 1-based stage whose ignition starts the PEG
   // 6DOF
   double dt = 1e-3;                       // integration and control step [s]
-  double h_coast = kBaselineCoastFrame;   // guided-coast frame [s]
+  double h_coast = 1e-3;                  // guided-coast frame [s]
   double log_dt = -1;                     // time-history rows [s]; <= 0: none
 };
+
+// The product's settings: the baseline above with the stage-S calculation-time settings.
+AscentSettings product_settings();
 
 // Vehicle of an example rocket ("A" or "B") with the decision-0006 values and a payload [kg].
 fts::d3::VehicleSpec example_vehicle(const std::string& rocket, double payload_kg);

@@ -18,7 +18,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr const char* kBanner = "시연판 — 자세 제어 값 잠정, 유도는 임시(D4에서 교체)";
+constexpr const char* kBanner = "개발 중인 판 — 결과를 검증된 값으로 쓰지 마십시오";
 constexpr const char* kNrlmsiseNotice =
     "미국 정부가 작성한 자료(NRLMSISE-00)가 포함되어 있으며, 이 자료는 저작권 보호 대상이 아님";
 

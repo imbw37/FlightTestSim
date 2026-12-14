@@ -143,8 +143,27 @@ fts::d3::VehicleSpec test_rocket(double payload) {
   return v;
 }
 
+namespace {
+// The experiment's settings of the ascent as baseline.hpp takes them (every AscentSettings field).
+AscentSettings ascent_settings(const RunSettings& s) {
+  AscentSettings a;
+  a.h_plan = s.h_plan;
+  a.south = s.south;
+  a.search = s.search;
+  a.q_peg = s.q_peg, a.t_g = s.t_g, a.t_freeze = s.t_freeze, a.h1 = s.h1, a.h_dir = s.h_dir;
+  a.n_it = s.n_it;
+  a.gravity = s.gravity;
+  a.fairing_known = s.fairing_known;
+  a.peg_start_stage = s.peg_start_stage;
+  a.dt = s.dt;
+  a.h_coast = s.h_coast;
+  a.log_dt = s.log_dt;
+  return a;
+}
+}  // namespace
+
 PlanConfig plan_config(const Mission& m, const RunSettings& s) {
-  return baseline_plan_config(mission_vehicle(m), m.target, s);
+  return baseline_plan_config(mission_vehicle(m), m.target, ascent_settings(s));
 }
 
 namespace {
@@ -334,7 +353,7 @@ MetricMap run_mission(const Mission& m0, const RunSettings& s, std::vector<std::
   if (!pr.ok || !s.sixdof) return o;
   // ---------------------------------------------------------------- 6DOF
   const fts::d3::VehicleSpec v = mission_vehicle(m);
-  fts::d3::FlightConfig fc = baseline_flight_config(v, pr, s);
+  fts::d3::FlightConfig fc = baseline_flight_config(v, pr, ascent_settings(s));
   for (const std::string& kv : s.d3_settings) fts::d3::apply_setting(fc, kv);
   GuidedFlight gf(flight_guidance_config(pc, pr), v, env, pf.table, s.h_coast);
   fts::d3::Flight fl(fc, w);

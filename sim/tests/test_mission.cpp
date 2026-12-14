@@ -334,63 +334,65 @@ TEST_CASE("mission cancel during planning stops quickly") {
 }
 
 TEST_SUITE("slow") {
-  // Reference values: `d4_guidance --run <NAME>` of the experiment build (FTS_BUILD_EXPERIMENTS)
-  // at this commit, METRICS line (%.17g). The product flies the experiment's configuration
-  // (baseline.hpp) in the same world, so every printed digit agrees.
+  // Reference values: `d4_guidance --run <NAME> --set hplan=0.05 --set hcoast=0.05` of the
+  // experiment build (FTS_BUILD_EXPERIMENTS) at this commit, METRICS line (%.17g): the
+  // experiment's baseline with the product's calculation-time settings (baseline.hpp
+  // product_settings). The product flies that configuration in the same world, so every
+  // printed digit agrees.
   TEST_CASE("A 500 km equals the experiment") {
     check_experiment("A500", {
-                                 {"f_da", "-0.00038757920265197754"},
-                                 {"f_de", "9.8958522086736892e-07"},
-                                 {"f_di_deg", "-7.991473548480863e-05"},
-                                 {"f_dr", "0.17979086004197598"},
-                                 {"f_fpa_deg", "5.6679187463031796e-05"},
-                                 {"f_hp_km", "499.99319310969861"},
-                                 {"f_ha_km", "500.00680611514298"},
-                                 {"f_t_end", "3135.7447537246362"},
-                                 {"f_remaining", "191.00398845826305"},
-                                 {"f_remaining_last", "191.00398845826305"},
-                                 {"p_theta_deg", "2.7927356182717338"},
+                                 {"f_da", "-0.00039015244692564011"},
+                                 {"f_de", "9.9811116913477627e-07"},
+                                 {"f_di_deg", "-7.9909811165578619e-05"},
+                                 {"f_dr", "0.90066708158701658"},
+                                 {"f_fpa_deg", "5.6692837540920737e-05"},
+                                 {"f_hp_km", "499.99313446448559"},
+                                 {"f_ha_km", "500.00686475520956"},
+                                 {"f_t_end", "3135.7474105176912"},
+                                 {"f_remaining", "190.99326427449842"},
+                                 {"f_remaining_last", "190.99326427449842"},
+                                 {"p_theta_deg", "2.7112668103569257"},
                                  {"p_psi_deg", "47.282793025716444"},
-                                 {"p_remaining", "191.00297439543425"},
-                                 {"p_flights", "23"},
+                                 {"p_remaining", "190.97728533931362"},
+                                 {"p_flights", "24"},
                              });
   }
 
   TEST_CASE("B 400 km equals the experiment") {
     check_experiment("B400", {
-                                 {"f_da", "-2.063065767288208e-05"},
-                                 {"f_de", "4.4804408736342708e-06"},
-                                 {"f_di_deg", "-0.00018002770364832941"},
-                                 {"f_dr", "-0.14827379211783409"},
-                                 {"f_fpa_deg", "0.00025670729354313338"},
-                                 {"f_hp_km", "399.96963093730716"},
-                                 {"f_ha_km", "400.03036902143157"},
-                                 {"f_t_end", "3244.8898565691893"},
-                                 {"f_remaining", "1365.3759576994944"},
-                                 {"f_remaining_last", "1365.3759576994944"},
-                                 {"p_theta_deg", "2.1909830056250525"},
+                                 {"f_da", "-2.6612542569637299e-05"},
+                                 {"f_de", "4.4807892816472127e-06"},
+                                 {"f_di_deg", "-0.00018000466744418807"},
+                                 {"f_dr", "0.022499938495457172"},
+                                 {"f_fpa_deg", "0.00025673024411007644"},
+                                 {"f_hp_km", "399.96962856976876"},
+                                 {"f_ha_km", "400.03037137700619"},
+                                 {"f_t_end", "3244.9090167877098"},
+                                 {"f_remaining", "1364.9731671231186"},
+                                 {"f_remaining_last", "1364.9731671231186"},
+                                 {"p_theta_deg", "2.0999389659228336"},
                                  {"p_psi_deg", "47.275757705931809"},
-                                 {"p_remaining", "1365.452385712837"},
-                                 {"p_flights", "19"},
+                                 {"p_remaining", "1364.9275697056237"},
+                                 {"p_flights", "25"},
                              });
   }
 
   TEST_CASE("B GTO equals the experiment") {
     check_experiment("BGTO", {
-                                 {"f_da", "-0.0034557580947875977"},
-                                 {"f_de", "8.8007081622265559e-09"},
-                                 {"f_di_deg", "-1.4335202974383621e-05"},
-                                 {"f_dr", "-0.21516872383654118"},
-                                 {"f_fpa_deg", "-0.00044455580889703872"},
-                                 {"f_hp_km", "249.99978435783089"},
-                                 {"f_ha_km", "35786.000208730649"},
-                                 {"f_t_end", "572.38182649995133"},
-                                 {"f_remaining", "1038.5353355839868"},
-                                 {"f_remaining_last", "1038.5353355839868"},
-                                 {"p_theta_deg", "2.7682168706321328"},
+                                 {"f_da", "-0.0054364204406738281"},
+                                 {"f_de", "8.795656536442209e-09"},
+                                 {"f_di_deg", "-1.4333449607740488e-05"},
+                                 {"f_dr", "-0.21558273863047361"},
+                                 {"f_fpa_deg", "-0.00044496415368027559"},
+                                 {"f_hp_km", "249.99978394294902"},
+                                 {"f_ha_km", "35786.000205184209"},
+                                 {"f_t_end", "572.38824965781714"},
+                                 {"f_remaining", "1038.3834562051004"},
+                                 {"f_remaining_last", "1038.3834562051004"},
+                                 {"p_theta_deg", "2.6909830056250525"},
                                  {"p_psi_deg", "86.469107874378835"},
-                                 {"p_remaining", "1038.5838677341062"},
-                                 {"p_flights", "18"},
+                                 {"p_remaining", "1038.3742292031923"},
+                                 {"p_flights", "19"},
                              });
   }
 
@@ -447,7 +449,9 @@ TEST_SUITE("slow") {
 
   TEST_CASE("propellant shortage: flown to depletion, orbit run from there") {
     MissionInputs in = experiment_inputs("A1200");
-    in.payload_kg = 0;  // SHORTAGE_PAYLOAD
+    // 1.1 x the planner capability M_max 345 kg of A 1,200 km 97.6 deg (D4 experiment, stage X
+    // case "1.1 M_max"); the plan must report the shortage itself (checked below)
+    in.payload_kg = 379.5;
     in.orbit_days = 1;
     MissionProgress p;
     std::atomic<bool> cancel{false};

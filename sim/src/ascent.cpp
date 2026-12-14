@@ -125,7 +125,7 @@ AscentRun run_ascent(const MissionInputs& in, const d3::World& world, const Asce
                      const std::atomic<bool>* cancel) {
   AscentRun out;
   const d4::WorldEnvironment env(world);
-  d4::AscentSettings s;  // baseline
+  d4::AscentSettings s = d4::product_settings();
   s.south = in.launch == LaunchSolution::South;
   s.log_dt = kPlaybackLogStep;
   const fts::d3::VehicleSpec v = d4::example_vehicle(in.rocket == RocketId::A ? "A" : "B", in.payload_kg);

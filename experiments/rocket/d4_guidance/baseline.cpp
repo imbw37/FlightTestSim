@@ -2,6 +2,13 @@
 
 namespace fts::d4 {
 
+AscentSettings product_settings() {
+  AscentSettings s;
+  s.h_plan = kProductPlanStep;
+  s.h_coast = kProductCoastFrame;
+  return s;
+}
+
 fts::d3::VehicleSpec example_vehicle(const std::string& rocket, double payload_kg) {
   fts::d3::VehicleSpec v = fts::d3::rocket_by_name(rocket);
   v.payload_mass = payload_kg;
