@@ -51,6 +51,9 @@ MissionInputs experiment_inputs(const std::string& name) {
   in.orbit_days = 0.1;
   if (name == "A500") {
     in.rocket = RocketId::A, in.payload_kg = 300, in.alt_km = 500, in.incl_deg = 51.6;
+  } else if (name == "A500S") {  // the descending (south) launch solution
+    in.rocket = RocketId::A, in.payload_kg = 300, in.alt_km = 500, in.incl_deg = 51.6;
+    in.launch = LaunchSolution::South;
   } else if (name == "B400") {
     in.rocket = RocketId::B, in.payload_kg = 5000, in.alt_km = 400, in.incl_deg = 51.6;
   } else if (name == "BGTO") {
@@ -359,6 +362,26 @@ TEST_SUITE("slow") {
                                  {"p_remaining", "190.97728533931362"},
                                  {"p_flights", "24"},
                              });
+  }
+
+  // `d4_guidance --run A500-51.6 --set south=1` with the same settings (results/decided/f1.csv, F1_A500-51.6_S)
+  TEST_CASE("A 500 km, south solution, equals the experiment") {
+    check_experiment("A500S", {
+                                  {"f_da", "-0.00038928911089897156"},
+                                  {"f_de", "1.4671466306231664e-06"},
+                                  {"f_di_deg", "7.8936925218534129e-05"},
+                                  {"f_dr", "-0.99317446444183588"},
+                                  {"f_fpa_deg", "-8.3653514072140359e-05"},
+                                  {"f_hp_km", "499.98990837518687"},
+                                  {"f_ha_km", "500.01009084623496"},
+                                  {"f_t_end", "3178.4242058090858"},
+                                  {"f_remaining", "192.14021885774702"},
+                                  {"f_remaining_last", "192.14021885774702"},
+                                  {"p_theta_deg", "2.7434367119459777"},
+                                  {"p_psi_deg", "132.71720697428358"},
+                                  {"p_remaining", "192.1244209449128"},
+                                  {"p_flights", "25"},
+                              });
   }
 
   TEST_CASE("B 400 km equals the experiment") {
