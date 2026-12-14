@@ -1,0 +1,21 @@
+B200-0.1 plan: ok theta_k 2.2917 deg, psi 89.8936 deg (Sigma_I 89.9000), remaining 2091.925 kg, bias 0.0 m, 20 flights, 16.7 s
+    scan theta 0.500: ok -1349.380 kg 
+    scan theta 1.000: ok -88.656 kg 
+    scan theta 1.500: ok 1698.876 kg 
+    scan theta 2.000: ok 2046.627 kg 
+    scan theta 2.500: ok 2053.969 kg 
+    scan theta 3.000: ok 1483.437 kg 
+    scan theta 3.500: fail 6000.000 kg ground
+    scan theta 4.000: fail 6000.000 kg ground
+    scan theta 4.500: fail 6000.000 kg ground
+    scan theta 5.000: fail 6000.000 kg ground
+    scan theta 5.500: fail 6000.000 kg ground
+    scan theta 6.000: fail 6000.000 kg ground
+    search theta 2.30902: ok 2091.5163 kg 
+    search theta 2.19098: ok 2085.8038 kg 
+    search theta 2.28052: ok 2091.7437 kg 
+    search theta 2.28843: ok 2091.8888 kg 
+    search theta 2.29165: ok 2091.9255 kg 
+    search theta 2.29828: ok 2091.7180 kg 
+    search theta 2.29418: ok 2091.8896 kg 
+METRICS m_inc_deg=0.10000000000000001 m_lat=0 m_payload=5000 p_alt_fairing=113429.23176891543 p_alt_sep1=59457.694935097359 p_ang_prog_peg_deg=5.9090575903761167 p_bias=0 p_burn2=0 p_cpu=16.688367261 p_cpu_flight=0.77594680699999996 p_da=-0.0020089345052838326 p_de=1.3629479769564657e-05 p_di_deg=1.4058735953248422e-06 p_dr=-0.32514715380966663 p_flights=20 p_fpa_deg=-0.00078090659570499894 p_fpa_sep1_deg=16.604074996171242 p_fres1=0.0020089345052838326 p_fres2=0 p_ha_km=200.08965457620005 p_hp_km=199.91034140592998 p_last_prop=6000 p_loss_drag=38.297728853686806 p_loss_gravity=1388.4260115303186 p_loss_ideal=8838.3624974997183 p_loss_pressure=76.035518659171714 p_loss_steering=31.02562686696287 p_mass_check_rel=7.2111293847559453e-13 p_max_rate_cmd_dps=2.0000000000000004 p_ok=1 p_psi_deg=89.893645435270244 p_q_ign2=926.33050589401455 p_q_max=42104.374153597571 p_remaining=2091.9254637577365 p_remaining_last=2091.9254637577365 p_sigma_deg=89.899999999999807 p_steps=10562 p_t_cut1=527.83271696300085 p_t_cut2=-1 p_t_fairing=224.42568039383636 p_t_hold_end=16.156729227300882 p_t_ig=-1 p_t_ign2=149.09975000000614 p_t_ign3=362.55564062501003 p_t_q_max=72.206729227298823 p_t_sep1=147.09975000000614 p_t_sep2=360.55564062501003 p_t_vertical=10.482247539796306 p_theta_deg=2.2916509387837256 p_two_burn=0 p_v5_1=-0.0020089345052838326 p_v_sep1=2959.8270104829012 p_vair_cut1=7304.5776115896579 pg_alt_start=61132.493762881495 pg_calls=375 pg_calls_held=0 pg_calls_reduced=0 pg_coast_ok=1 pg_cut_late=0 pg_cut_stage1=2 pg_decreases=0 pg_dv2=0 pg_f_last_decrease=0 pg_failed=0 pg_failures=0 pg_flags=0 pg_max_ldot=0.0050078446042162404 pg_max_rho=0.050201477098688663 pg_max_rho_flag=0 pg_max_tgo_up=0.0072632521451794219 pg_monotonic=1 pg_pre2_conv=0 pg_pre2_it=0 pg_pre_conv=1 pg_pre_it=21 pg_q_start=926.33050589401455 pg_r_apo_pred=0 pg_reductions=0 pg_t_apo_pred=-1 pg_t_armed1=522.83217701270883 pg_t_cut1=527.83271696300085 pg_t_cut2=-1 pg_t_freeze1=522.83217701270883 pg_t_freeze2=-1 pg_t_ig=-1 pg_t_last_decrease=-1 pg_t_start=149.09975000000614 pg_tb2_pred=0 pg_tcut_pred_first=538.70402468713769 pg_tcut_pred_max=538.6979322333375 pg_tcut_pred_min=527.50950637267761 pg_tgo_freeze1=5 pg_tgo_freeze2=-1
