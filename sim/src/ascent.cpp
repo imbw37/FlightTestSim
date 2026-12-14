@@ -146,8 +146,8 @@ AscentRun run_ascent(const MissionInputs& in, const d3::World& world, const Asce
     return out;
   }
   p.ok = pr.ok;
-  p.kick_deg = pr.theta_k * kRad2Deg;
-  p.azimuth_deg = pr.psi * kRad2Deg;
+  p.kick_deg = pr.theta_k / kDeg;  // as the experiment prints them (missions.cpp)
+  p.azimuth_deg = pr.psi / kDeg;
   p.remaining_kg = pr.best.remaining;
   p.end_time = pr.best.t_end;
   p.shortage = pr.ok && pr.best.remaining < 0;

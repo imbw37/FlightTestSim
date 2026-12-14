@@ -20,7 +20,8 @@
 #include "fts/sim/mission.hpp"
 #include "fts/sim/world_config.hpp"
 #include "fts/time_frames.hpp"
-#include "orbit.hpp"  // d4::two_body, kRref
+#include "baseline.hpp"  // d4::kProductCoastFrame
+#include "orbit.hpp"     // d4::two_body, kRref
 
 using namespace fts;
 using namespace fts::sim;
@@ -120,11 +121,12 @@ void check_reached(const MissionInputs& in, const MissionResult& r) {
 
   // ascent samples at 10 Hz, then the cutoff state. The d3 log takes the first frame start at
   // or after the previous row + 0.1 s; frames shortened to an event put the later rows off the
-  // 1 ms grid, so a spacing can exceed 0.1 s by up to one frame.
+  // frame grid, so a spacing can exceed 0.1 s by up to one frame (a guided-coast frame of
+  // h_coast is the longest).
   REQUIRE(r.ascent.size() > 100);
   for (size_t i = 1; i + 1 < r.ascent.size(); ++i) {
     const double dt = r.ascent[i].t - r.ascent[i - 1].t;
-    if (dt < 0.1 - 1e-9 || dt > 0.1 + 1e-3 + 1e-9) {
+    if (dt < 0.1 - 1e-9 || dt > 0.1 + d4::kProductCoastFrame + 1e-9) {
       FAIL_CHECK("sample spacing " << dt << " at t = " << r.ascent[i].t);
       break;
     }
@@ -467,7 +469,7 @@ TEST_SUITE("slow") {
     CHECK(ins.outcome == GuidanceOutcome::PropellantDepleted);
     CHECK_FALSE(ins.reached_orbit);
     CHECK_FALSE(ins.target_met);
-    CHECK(ins.remaining_last_kg == 0.0);
+    CHECK(std::fabs(ins.remaining_last_kg) < 1e-9);  // used up (rounding of the burnout step)
     CHECK(has_event(r, "엔진 정지 (연료 소진)"));
     CHECK(has_event(r, "비행 종료(목표 미달)"));
     CHECK_FALSE(has_event(r, "위성 분리"));
