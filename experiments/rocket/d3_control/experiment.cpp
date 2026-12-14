@@ -199,6 +199,7 @@ void apply_setting(FlightConfig& c, const std::string& kv) {
   else if (k == "sep_p") c.dist.sep_rate.y = x * kDeg;   // pitch only
   else if (k == "sep_y") c.dist.sep_rate.z = x * kDeg;   // yaw only
   else if (k == "keep_integ") c.keep_integrator = x != 0;
+  else if (k == "keep_integ_restart") c.keep_integrator_restart = x != 0;  // D4 amendment (same-engine restart only)
   else if (k == "sep_roll") c.dist.sep_rate.x = x * kDeg;
   else if (k == "roll0") c.dist.liftoff_roll_rate = x * kDeg;
   else if (k == "restart") c.restart_test = x != 0;
@@ -230,6 +231,7 @@ std::string config_key(const FlightConfig& c) {
     << g.duration << ',' << g.peak << '|' << c.restart_test << ',' << c.restart_fraction << ',' << c.restart_coast
     << ',' << c.restart_burn << ',' << c.stage_coast << '|' << c.dt << ',' << c.control_dt << ',' << c.schedule_dt
     << ',' << c.log_dt << ',' << c.t_max << ',' << c.window;
+  if (c.keep_integrator_restart) o << "|kir";  // only when set: the D3 keys stay as they were
   return o.str();
 }
 
