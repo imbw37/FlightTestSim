@@ -6,6 +6,7 @@ AscentSettings product_settings() {
   AscentSettings s;
   s.h_plan = kProductPlanStep;
   s.h_coast = kProductCoastFrame;
+  s.amendment_0007 = true;
   return s;
 }
 
@@ -37,6 +38,7 @@ PlanConfig baseline_plan_config(const fts::d3::VehicleSpec& v, const Target& tar
 fts::d3::FlightConfig baseline_flight_config(const fts::d3::VehicleSpec& v, const PlanResult& pr,
                                              const AscentSettings& s) {
   fts::d3::FlightConfig fc = fts::d3::base_config(v);
+  if (s.amendment_0007) fts::d3::apply_amendment_0007(fc);
   fc.restart_test = false;
   fc.t_max = 1e6;
   fc.azimuth_relative = pr.psi;

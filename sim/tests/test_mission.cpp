@@ -264,13 +264,14 @@ TEST_CASE("invalid inputs report error") {
   CHECK(rl.plan.flights == 0);  // checked before the planning
 }
 
-TEST_CASE("input check: provisional altitude limits only") {
+TEST_CASE("input check: the altitude limits of decision 0007") {
   MissionInputs in;
   CHECK(validate_inputs(in).empty());
   in.alt_km = kTargetAltitudeMinKm;
   CHECK(validate_inputs(in).empty());
+  CHECK(kTargetAltitudeMinKm == 200.0);
   in.alt_km = kTargetAltitudeMinKm - 0.5;
-  CHECK(validate_inputs(in) == "목표 고도 159.5 km는 입력 범위(160 ~ 40,000 km) 밖입니다.");
+  CHECK(validate_inputs(in) == "목표 고도 199.5 km는 입력 범위(200 ~ 40,000 km) 밖입니다.");
   in.alt_km = kTargetAltitudeMaxKm + 1;
   CHECK_FALSE(validate_inputs(in).empty());
   in.alt_km = 30000;  // far beyond rocket A's reach: the planner decides that, not the check
@@ -287,7 +288,8 @@ TEST_CASE("input check: provisional altitude limits only") {
   CHECK(validate_inputs(el).find("원지점") != std::string::npos);
   el.apogee_km = 200;  // below the perigee
   CHECK(validate_inputs(el) == "목표 원지점 고도는 근지점 고도보다 낮을 수 없습니다.");
-  CHECK(target_range_text().find("160 ~ 40,000 km") != std::string::npos);
+  CHECK(target_range_text().find("200 ~ 40,000 km") != std::string::npos);
+  CHECK(target_range_text().find("잠정") == std::string::npos);
 }
 
 TEST_CASE("guidance target uses both ellipse altitudes") {
@@ -340,23 +342,26 @@ TEST_CASE("mission cancel during planning stops quickly") {
 }
 
 TEST_SUITE("slow") {
-  // Reference values: `d4_guidance --run <NAME> --set hplan=0.05 --set hcoast=0.05` of the
-  // experiment build (FTS_BUILD_EXPERIMENTS) at this commit, METRICS line (%.17g): the
-  // experiment's baseline with the product's calculation-time settings (baseline.hpp
-  // product_settings). The product flies that configuration in the same world, so every
-  // printed digit agrees.
+  // Reference values: the experiment's flights with the product's configuration (decision 0007:
+  // the calculation-time settings and the amended control rules, baseline.hpp product_settings),
+  //   d4_guidance --run <NAME> --set hplan=0.05 --set hcoast=0.05 --set keepig=1 [--set d3.wn_min=2.5]
+  // (the last setting for rocket A only), METRICS line (%.17g), as recorded in the experiment's
+  // results: results/t_timing_quiet_c3acbe9.csv (F1_A500-51.6_N, F1_B400_N, F1_BGTO_N; the same
+  // values as results/amended/all.csv, which was flown before the adaptive scan and so has more
+  // planner flights). The product sets the same fields through d3::apply_amendment_0007 instead
+  // of the experiment's --set keys and flies in the same world, so every printed digit agrees.
   TEST_CASE("A 500 km equals the experiment") {
     check_experiment("A500", {
-                                 {"f_da", "-0.00039015244692564011"},
-                                 {"f_de", "9.9811116913477627e-07"},
-                                 {"f_di_deg", "-7.9909811165578619e-05"},
-                                 {"f_dr", "0.90066708158701658"},
-                                 {"f_fpa_deg", "5.6692837540920737e-05"},
-                                 {"f_hp_km", "499.99313446448559"},
-                                 {"f_ha_km", "500.00686475520956"},
-                                 {"f_t_end", "3135.7474105176912"},
-                                 {"f_remaining", "190.99326427449842"},
-                                 {"f_remaining_last", "190.99326427449842"},
+                                 {"f_da", "-0.00038997549563646317"},
+                                 {"f_de", "9.1943600084132223e-07"},
+                                 {"f_di_deg", "-7.8451733777376275e-05"},
+                                 {"f_dr", "0.9061485193669796"},
+                                 {"f_fpa_deg", "5.2135737810633703e-05"},
+                                 {"f_hp_km", "499.99367560324816"},
+                                 {"f_ha_km", "500.00632361680084"},
+                                 {"f_t_end", "3135.7462765576124"},
+                                 {"f_remaining", "190.99459302279408"},
+                                 {"f_remaining_last", "190.99459302279408"},
                                  {"p_theta_deg", "2.7112668103569257"},
                                  {"p_psi_deg", "47.282793025716444"},
                                  {"p_remaining", "190.97728533931362"},
@@ -364,20 +369,20 @@ TEST_SUITE("slow") {
                              });
   }
 
-  // `d4_guidance --run A500-51.6 --set south=1` with the same settings (results/decided/f1.csv, F1_A500-51.6_S;
-  // planner flights with the adaptive scan: results/adaptive_scan_check/plans.csv)
+  // `d4_guidance --run A500-51.6 --set south=1` with the same settings (results/amended/all.csv,
+  // F1_A500-51.6_S; planner flights with the adaptive scan: results/adaptive_scan_check/plans.csv)
   TEST_CASE("A 500 km, south solution, equals the experiment") {
     check_experiment("A500S", {
-                                  {"f_da", "-0.00038928911089897156"},
-                                  {"f_de", "1.4671466306231664e-06"},
-                                  {"f_di_deg", "7.8936925218534129e-05"},
-                                  {"f_dr", "-0.99317446444183588"},
-                                  {"f_fpa_deg", "-8.3653514072140359e-05"},
-                                  {"f_hp_km", "499.98990837518687"},
-                                  {"f_ha_km", "500.01009084623496"},
-                                  {"f_t_end", "3178.4242058090858"},
-                                  {"f_remaining", "192.14021885774702"},
-                                  {"f_remaining_last", "192.14021885774702"},
+                                  {"f_da", "-0.00038938689976930618"},
+                                  {"f_de", "1.577586054972232e-06"},
+                                  {"f_di_deg", "7.7770490712903616e-05"},
+                                  {"f_dr", "-0.99161496944725513"},
+                                  {"f_fpa_deg", "-9.0011092379818004e-05"},
+                                  {"f_hp_km", "499.98914875759834"},
+                                  {"f_ha_km", "500.01085046362783"},
+                                  {"f_t_end", "3178.4250111610568"},
+                                  {"f_remaining", "192.14160794345096"},
+                                  {"f_remaining_last", "192.14160794345096"},
                                   {"p_theta_deg", "2.7434367119459777"},
                                   {"p_psi_deg", "132.71720697428358"},
                                   {"p_remaining", "192.1244209449128"},
@@ -387,16 +392,16 @@ TEST_SUITE("slow") {
 
   TEST_CASE("B 400 km equals the experiment") {
     check_experiment("B400", {
-                                 {"f_da", "-2.6612542569637299e-05"},
-                                 {"f_de", "4.4807892816472127e-06"},
-                                 {"f_di_deg", "-0.00018000466744418807"},
-                                 {"f_dr", "0.022499938495457172"},
-                                 {"f_fpa_deg", "0.00025673024411007644"},
-                                 {"f_hp_km", "399.96962856976876"},
-                                 {"f_ha_km", "400.03037137700619"},
-                                 {"f_t_end", "3244.9090167877098"},
-                                 {"f_remaining", "1364.9731671231186"},
-                                 {"f_remaining_last", "1364.9731671231186"},
+                                 {"f_da", "-2.6608817279338837e-05"},
+                                 {"f_de", "4.5477408301931682e-06"},
+                                 {"f_di_deg", "-0.00017660758686570324"},
+                                 {"f_dr", "0.02402764093130827"},
+                                 {"f_fpa_deg", "0.00026056627655617005"},
+                                 {"f_hp_km", "399.96917476300428"},
+                                 {"f_ha_km", "400.03082518377806"},
+                                 {"f_t_end", "3244.9090165103421"},
+                                 {"f_remaining", "1364.9731736816427"},
+                                 {"f_remaining_last", "1364.9731736816427"},
                                  {"p_theta_deg", "2.0999389659228336"},
                                  {"p_psi_deg", "47.275757705931809"},
                                  {"p_remaining", "1364.9275697056237"},
@@ -404,6 +409,7 @@ TEST_SUITE("slow") {
                              });
   }
 
+  // One burn and rocket B: the amendments change nothing here (no restart, B keeps 2.0 rad/s).
   TEST_CASE("B GTO equals the experiment") {
     check_experiment("BGTO", {
                                  {"f_da", "-0.0054364204406738281"},
@@ -525,12 +531,20 @@ TEST_SUITE("slow") {
     CHECK(dot(mid.second, normalized(eph.sun_position(mid.first))) == doctest::Approx(1.0));
   }
 
+  // 160 km is below the product's input limit since decision 0007 (200 km), so the ascent is
+  // run directly (run_ascent has no input check): the path of a target reached by a lower
+  // stage stays tested with a real flight.
   TEST_CASE("target reached by a lower stage: events and the last-stage line (review F1)") {
     MissionInputs in;  // the review's case: B, 1 kg, 160 km, inclination 0 from the equator
     in.rocket = RocketId::B, in.payload_kg = 1, in.alt_km = 160, in.incl_deg = 0, in.site_lat_deg = 0;
-    in.orbit_days = 0.1;
-    const MissionResult r = run(in);
-    REQUIRE(r.error_ko.empty());
+    CHECK(validate_inputs(in).find("입력 범위") != std::string::npos);
+    const d3::World world(world_config(in, std::filesystem::path(kData) / "gravity" / "EGM2008_120.gfc"));
+    const AscentRun a = run_ascent(in, world, {}, nullptr);
+    REQUIRE(a.plan.ok);
+    REQUIRE(a.flown);
+    MissionResult r;
+    r.events = mission_events(a);
+    r.insertion = insertion_summary(in, a);
     CHECK(r.insertion.outcome == GuidanceOutcome::Reached);
     CHECK_FALSE(r.insertion.last_stage_ignited);
     std::vector<std::string> at_sep;

@@ -1,4 +1,4 @@
-# D4 automatic-guidance experiment (plan 2, decision 0007 candidate). Library built with
+# D4 automatic-guidance experiment (plan 2, decision 0007). Library built with
 # FTS_BUILD_EXPERIMENTS or FTS_BUILD_APP; the experiment program only with
 # -DFTS_BUILD_EXPERIMENTS=ON; see SPEC.md in this folder.
 # The guidance (orbit, thrust integrals, PEG, guidance logic, planner, baseline settings) is a

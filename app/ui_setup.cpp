@@ -139,6 +139,18 @@ void target_rows(sim::MissionInputs& in) {
     ImGui::AlignTextToFramePadding();
     ImGui::Text("갈 수 있는 범위: %s", sim::inclination_range_text(in.site_lat_deg).c_str());
   }
+
+  // The two solutions of the launch-direction formula (decision 0007 section 2.3): heading
+  // north (the default) or south at lift-off, both reaching the same inclination.
+  ImGui::TableNextRow();
+  ImGui::TableSetColumnIndex(1);
+  label("발사 방향");
+  if (ImGui::RadioButton("북쪽으로", in.launch == sim::LaunchSolution::North)) in.launch = sim::LaunchSolution::North;
+  ImGui::SameLine();
+  if (ImGui::RadioButton("남쪽으로", in.launch == sim::LaunchSolution::South)) in.launch = sim::LaunchSolution::South;
+  gap();
+  ImGui::AlignTextToFramePadding();
+  ImGui::TextDisabled("같은 경사각으로 가는 두 방향입니다. 발사 방위각은 결과 요약에 나옵니다.");
 }
 
 void satellite_row(sim::MissionInputs& in) {

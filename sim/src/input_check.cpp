@@ -82,7 +82,7 @@ std::string validate_inputs(const MissionInputs& in) {
 }
 
 std::string target_range_text() {
-  return "목표 고도 입력 범위(잠정): " + km_text(kTargetAltitudeMinKm) + " ~ " + km_text(kTargetAltitudeMaxKm) +
+  return "목표 고도 입력 범위: " + km_text(kTargetAltitudeMinKm) + " ~ " + km_text(kTargetAltitudeMaxKm) +
          " km. 갈 수 있는지는 발사 전 계획이 판정합니다.";
 }
 

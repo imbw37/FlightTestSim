@@ -8,9 +8,11 @@
 
 namespace fts::sim {
 
-// Target orbit-altitude limits (altitude_ref.hpp) [km]. PROVISIONAL placeholders: the input
-// range confirmed by the D4 experiment (SPEC 9.0, stage X) will replace them.
-inline constexpr double kTargetAltitudeMinKm = 160.0;
+// Target orbit-altitude limits (altitude_ref.hpp) [km], decision 0007 section 2.9: perigee (or
+// the circular altitude) >= 200 km, apogee <= 40,000 km. Below 200 km nothing was flown in the
+// final check, and rocket B with a very light payload comes near the boundary where its last
+// stage is no longer needed (decision 0007 section 4, limitation 3).
+inline constexpr double kTargetAltitudeMinKm = 200.0;
 inline constexpr double kTargetAltitudeMaxKm = 40000.0;
 
 // Checks that keep the computation well defined: finite values, payload > 0, |latitude| < 90,

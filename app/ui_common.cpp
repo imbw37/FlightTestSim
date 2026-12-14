@@ -18,7 +18,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr const char* kBanner = "개발 중인 판 — 결과를 검증된 값으로 쓰지 마십시오";
+constexpr const char* kBanner = "FlightTestSim — 프로그램 안에서 일관된 계산값이며 실제 로켓의 성능을 보증하지 않습니다";
 constexpr const char* kNrlmsiseNotice =
     "미국 정부가 작성한 자료(NRLMSISE-00)가 포함되어 있으며, 이 자료는 저작권 보호 대상이 아님";
 
@@ -159,8 +159,10 @@ void draw_info_window(AppState& app) {
   if (ImGui::Begin("정보", &app.show_info, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse)) {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextUnformatted(
-        "개발 중인 판입니다. 자세 제어는 결정 0006의 값, 유도는 D4 실험의 기준 설정을 씁니다. 결과를 검증된 "
-        "값으로 쓰지 마십시오.");
+        "예시 로켓 A·B를 6자유도로 발사해 위성을 궤도에 넣고, 그 궤도를 최대 20년 또는 재진입까지 계산합니다. "
+        "자동 유도는 결정 0007, 자세 제어는 결정 0006(결정 0007에서 두 군데 개정)의 방법과 값을 씁니다. "
+        "정해 둔 목표들에서 마지막 엔진 정지 순간의 궤도가 기준(반장축 1 km, 이심률 0.001, 경사각 0.01°) 안임을 "
+        "확인했습니다. 결과는 프로그램 안에서 일관된 계산값이며, 실제 로켓과 같은 정확도를 보증하지 않습니다.");
     ImGui::PopTextWrapPos();
 
     ImGui::SeparatorText("고지");

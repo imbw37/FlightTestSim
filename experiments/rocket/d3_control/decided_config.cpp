@@ -57,6 +57,11 @@ const Decided& decided(const std::string& rocket) {
 }
 
 
+void apply_amendment_0007(FlightConfig& c) {
+  c.keep_integrator_restart = true;
+  if (c.vehicle.name == "A") c.ctl.wn_min = kAmendedWnMinA;
+}
+
 FlightConfig base_config(const VehicleSpec& v) {
   FlightConfig c;
   c.vehicle = v;

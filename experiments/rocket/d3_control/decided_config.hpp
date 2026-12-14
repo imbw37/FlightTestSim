@@ -53,6 +53,18 @@ const Decided& decided(const std::string& rocket);
 // while the experiment runs). Disturbances off.
 FlightConfig base_config(const VehicleSpec& v);
 
+// Decision 0007 section 2.10 amends two rules of decision 0006 (confirmed 2026-12-14):
+//   1. the gimbal integrator is kept (frozen) across the coast before a same-engine restart;
+//      a stage separation still resets it (FlightConfig::keep_integrator_restart);
+//   2. rocket A's natural-frequency floor is 2.5 rad/s (B keeps 2.0 rad/s).
+// base_config() stays the configuration of decision 0006 as first decided: the D3 experiment's
+// results and the D4 test V9 refer to it. The product applies the amendments through
+// d4::baseline_flight_config (baseline.hpp, AscentSettings::amendment_0007); the experiments
+// fly them with `keep_integ_restart=1 wn_min=2.5` (d3_control) or
+// `keepig=1 d3.wn_min=2.5` (d4_guidance).
+inline constexpr double kAmendedWnMinA = 2.5;  // [rad/s]
+void apply_amendment_0007(FlightConfig& c);
+
 // Applies "key=value" overrides. Throws on unknown keys.
 void apply_setting(FlightConfig& c, const std::string& kv);
 VehicleSpec rocket_by_name(const std::string& name);  // "A" or "B"
