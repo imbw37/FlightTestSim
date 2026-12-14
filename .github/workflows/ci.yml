@@ -78,7 +78,7 @@ jobs:
           done
           ls -l shots/*
           for r in A B; do
-            for n in 01_setup 02_progress 03_ascent 04_orbit 05_playing; do
+            for n in 01_setup 02_progress 03_ascent 04_orbit 05_playing 06_summary; do
               test -s shots/$r/$n.png || { echo "shots/$r/$n.png missing"; exit 1; }
             done
           done
@@ -243,7 +243,7 @@ jobs:
           $fail = @()
           if ($code -ne 0) { $fail += "exit code $code" }
           # A blank 1600x900 frame compresses to a few kB; the real screens are 78-262 kB on Linux.
-          foreach ($n in "01_setup", "02_progress", "03_ascent", "04_orbit", "05_playing") {
+          foreach ($n in "01_setup", "02_progress", "03_ascent", "04_orbit", "05_playing", "06_summary") {
             $f = Join-Path $out "$n.png"
             if (-not (Test-Path $f)) { $fail += "$n.png missing"; continue }
             $len = (Get-Item $f).Length

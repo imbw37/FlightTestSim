@@ -124,7 +124,8 @@ std::string start_blocked(const AppState& app) {
 // mid-ascent with the follow camera -> 03_ascent.png, one day after the separation (the end
 // of a shorter result) with the whole-Earth camera -> 04_orbit.png, and playing (not paused,
 // so the control bar shows the pause button) from a quarter of the orbit part with the
-// whole-Earth camera -> 05_playing.png. Before all that, main() checks that the font has the
+// whole-Earth camera -> 05_playing.png, and the result summary window over the paused playback
+// -> 06_summary.png. Before all that, main() checks that the font has the
 // screen text's glyphs (font_missing_glyphs) and fails the run when it does not.
 class AutoDemo {
  public:
@@ -137,6 +138,7 @@ class AutoDemo {
       case Step::Ascent:
       case Step::Orbit:
       case Step::Playing:
+      case Step::Summary:
         return ++frames_ >= kSettleFrames;  // a few frames for the layout to settle
       case Step::Progress: {
         const sim::MissionProgress& p = app.runner.progress();
@@ -186,6 +188,14 @@ class AutoDemo {
         break;
       case Step::Playing:
         if (capture && app.playback.clock.paused) return fail("05_playing.png: the playback was not playing");
+        if (capture) {
+          step_ = Step::Summary;
+          frames_ = 0;
+          app.playback.clock.paused = true;
+          app.show_result = true;
+        }
+        break;
+      case Step::Summary:
         if (capture) step_ = Step::Done;
         break;
       case Step::Done:
@@ -204,7 +214,7 @@ class AutoDemo {
   }
 
  private:
-  enum class Step { Setup, Progress, Wait, Ascent, Orbit, Playing, Done };
+  enum class Step { Setup, Progress, Wait, Ascent, Orbit, Playing, Summary, Done };
   static constexpr int kSettleFrames = 5;
 
   const char* capture_name() const {
@@ -217,6 +227,8 @@ class AutoDemo {
         return "03_ascent.png";
       case Step::Orbit:
         return "04_orbit.png";
+      case Step::Summary:
+        return "06_summary.png";
       default:
         return "05_playing.png";
     }
