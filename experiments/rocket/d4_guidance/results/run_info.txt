@@ -1,0 +1,21 @@
+D4 automatic-guidance experiment, reduced run of SPEC 9.0 (revision 2). Every flight result below comes from a
+build directory made from `git archive <commit>` of the commit named (CMake Release, FTS_BUILD_EXPERIMENTS=ON).
+Machine: 4 cores (Intel Xeon 2.1 GHz). Runs used --jobs 3 unless stated; other users' jobs shared the machine
+except in the quiet timing run.
+
+stage S (stage_s.csv)                         d8d6c12  2026-12-14 07:54-08:05 UTC  (also reproduced from build2 of d8d6c12, identical)
+F decided rule (decided/)                     d8d6c12  2026-12-14 08:05-08:24 UTC
+M_max (mmax/)                                 d8d6c12  2026-12-14 08:24-08:26 UTC
+timing under load (t_timing_d8d6c12_*)        d8d6c12  2026-12-14 08:26-08:44 UTC, --jobs 1, load average 1.95-2.54 from other jobs
+variants (variants.csv)                       46d49d3  2026-12-14 08:44-08:53 UTC (incremental build directory of 46d49d3)
+F amended rule (amended/)                     46d49d3  2026-12-14 08:54-09:18 UTC, machine load about 4
+D3 final check, amended rule                  eeb0a59  2026-12-14 09:18-10:13 UTC (d3_control --run, 3 parallel)
+adaptive-scan identity check                  c3acbe9  2026-12-14 12:05-12:12 UTC
+V9 (tests/v9_c3acbe9)                         c3acbe9  2026-12-14 12:12-12:17 UTC
+quiet timing (t_timing_quiet_c3acbe9_*)       c3acbe9  2026-12-14 12:20:10-12:25:53 UTC, --jobs 1, load average 1.00-1.07, no foreign process
+tests/ (earlier runs, kept for the record)    2a10b89 (V13-V15, REF), a0b34d0 (V1-V8, R1-R6, V10, V9)
+final complete default run (final_run/)       see final_run/run_info.txt
+
+Code differences between these commits: settings keys (keepig, keep_integ_restart), an off-by-default D3 flag
+(keep_integrator_restart), the adaptive theta_k scan (bit-identical plans, adaptive_scan_check/), test verdict
+texts and two compiler-warning fixes. Flights with the baseline settings give the same numbers.
