@@ -10,6 +10,8 @@
 //
 // plan_mission() is the pre-launch planning: launch direction from the formula (SPEC 3.4),
 // theta_k search (SPEC 3.5), transfer-apogee bias (SPEC 6.2), attitude-program table (SPEC 4.1).
+#include <atomic>
+#include <functional>
 #include <limits>
 #include <string>
 #include <vector>
@@ -104,12 +106,18 @@ struct PlanResult {
   std::vector<double> bias_steps;  // radius error at the last cutoff per bias iteration [m]
   int flights = 0;
   double cpu = 0;
+  bool cancelled = false;  // stopped by the cancel flag (ok false, fail "cancelled")
 };
 struct SearchSettings {
   double scan_lo_deg = 0.5, scan_hi_deg = 6.0, scan_step_deg = 0.5;
   double tol_deg = 0.002;   // Brent stop [가정, provisional until stage P]
   int bias_iterations = 2;  // SPEC 6.2 (S10)
 };
-PlanResult plan_mission(const PlanConfig& c, const Environment& env, const SearchSettings& s = {});
+// Optional (the product's progress screen): progress is called with the number of planner
+// flights finished after each one; cancel is read before each planner flight and, when set,
+// ends the planning with cancelled = true. Without them the planning is unchanged.
+using PlanProgress = std::function<void(int flights_done)>;
+PlanResult plan_mission(const PlanConfig& c, const Environment& env, const SearchSettings& s = {},
+                        const PlanProgress& progress = {}, const std::atomic<bool>* cancel = nullptr);
 
 }  // namespace fts::d4

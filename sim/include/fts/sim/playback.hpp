@@ -62,7 +62,7 @@ double bar_fraction(const Timeline& tl, double t);     // [0, 1], t clamped
 double bar_time(const Timeline& tl, double fraction);  // the inverse, fraction clamped to [0, 1]
 
 // Marks on the time bar: stage separations ("N단 정지·분리"), the payload separation ("위성
-// 분리") or the end of a flight that did not reach orbit ("비행 종료(궤도 미달)"), and the
+// 분리") or the end of a flight whose guidance did not reach the target ("비행 종료(목표 미달)"), and the
 // reentry ("재진입"), from MissionResult::events (labels in mission.hpp), in time order.
 enum class MarkKind { StageSeparation, PayloadSeparation, FlightEnd, Reentry };
 struct TimeMark {

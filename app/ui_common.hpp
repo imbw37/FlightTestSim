@@ -27,7 +27,7 @@ std::vector<char32_t> font_missing_glyphs();
 
 // The banner "시연판 — ..." across the top with the 정보 button; returns its height [px].
 float draw_banner(AppState& app);
-// The information window (provisional values, NRLMSISE-00 notice) while app.show_info.
+// The information window (state of the program, NRLMSISE-00 notice) while app.show_info.
 void draw_info_window(AppState& app);
 
 // A borderless window filling the display below the banner. Always pair with end_screen().

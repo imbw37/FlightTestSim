@@ -19,7 +19,7 @@
 #include "app_state.hpp"
 #include "fts/sim/app_logic.hpp"
 #include "fts/sim/playback.hpp"
-#include "fts/sim/ranges.hpp"
+#include "fts/sim/input_check.hpp"
 #include "gl_check.hpp"
 #include "imgui.h"
 #include "implot.h"
@@ -140,7 +140,8 @@ class AutoDemo {
         return ++frames_ >= kSettleFrames;  // a few frames for the layout to settle
       case Step::Progress: {
         const sim::MissionProgress& p = app.runner.progress();
-        return !app.runner.active() || p.stage.load() >= 2 || (p.stage.load() == 1 && p.fraction.load() >= 0.5);
+        return !app.runner.active() || p.stage.load() >= sim::kStageOrbit ||
+               (p.stage.load() == sim::kStageAscent && p.fraction.load() >= 0.5);
       }
       default:
         return false;

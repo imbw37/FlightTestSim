@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "baseline.hpp"
 #include "environment.hpp"
 #include "planner.hpp"
 
@@ -26,24 +27,14 @@ struct Mission {
 Mission mission_by_name(const std::string& name);
 std::vector<std::string> reference_missions();
 
-struct RunSettings {
+// The experiment's settings: the baseline ascent settings (baseline.hpp) and the experiment's
+// own switches.
+struct RunSettings : AscentSettings {
   // planner
-  double h_plan = 0.01;
-  bool south = false;
   double theta_fixed_deg = -1;  // >= 0: no search
   double bias_fixed = 1e300;    // < 1e299: no bias iteration
-  SearchSettings search;
-  // guidance (SPEC 9.4 baseline)
-  double q_peg = 1000.0, t_g = 1.0, t_freeze = 5.0, h1 = 200e3, h_dir = 250e3;
-  int n_it = 10;
-  int gravity = 0;  // 0 K, 1 N
-  bool fairing_known = false;
-  int peg_start_stage = 2;  // 1-based stage whose ignition starts the PEG
   // 6DOF
   bool sixdof = true;
-  double dt = 1e-3;       // integration and control step
-  double h_coast = 1e-3;  // guided-coast frame
-  double log_dt = -1;
   bool orbit_check = true;  // one orbit after t_f (a, e excursions, reported)
   // mission overrides (stage F / X)
   double site_lat_deg = 1e300;  // < 1e299: geodetic site latitude

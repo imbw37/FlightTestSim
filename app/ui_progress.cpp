@@ -1,6 +1,7 @@
-// Progress screen (design 8.2): a bar per stage, flight / program time, mean altitude, F10.7,
-// the elapsed and the remaining (maximum) time, and cancel. During the ascent a cancel returns
-// to the setup screen; during the orbit run it asks whether to play what was computed so far.
+// Progress screen (design 8.2): a bar per stage (planning, ascent, orbit), flight / program
+// time, mean altitude, F10.7, the elapsed and the remaining (maximum) time, and cancel. During
+// the planning or the ascent a cancel returns to the setup screen; during the orbit run it asks
+// whether to play what was computed so far.
 #include <algorithm>
 #include <cstdio>
 #include <optional>
@@ -88,6 +89,26 @@ void draw_progress(AppState& app, float top) {
       ImGui::TableSetupColumn("bar", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.4f);
       ImGui::TableSetupColumn("info", ImGuiTableColumnFlags_WidthStretch);
 
+      const bool flight_started = stage >= sim::kStageAscent && stage != sim::kStageDone;
+      ImGui::TableNextRow();
+      ImGui::TableNextColumn();
+      ImGui::AlignTextToFramePadding();
+      ImGui::TextUnformatted("발사 전 계획");
+      ImGui::TableNextColumn();
+      if (stage == sim::kStagePlanning) {
+        stage_bar(fraction, percent(fraction).c_str());
+        std::snprintf(info, sizeof info, "계획 비행 %d회", p.plan_flights.load());
+      } else if (flight_started || orbit_started) {
+        stage_bar(1.0, "완료");
+        std::snprintf(info, sizeof info, "계획 비행 %d회", p.plan_flights.load());
+      } else {
+        stage_bar(0.0, app.runner.cancel_requested() ? "취소됨" : "준비 중");
+        info[0] = '\0';
+      }
+      ImGui::TableNextColumn();
+      ImGui::AlignTextToFramePadding();
+      ImGui::TextUnformatted(info);
+
       ImGui::TableNextRow();
       ImGui::TableNextColumn();
       ImGui::AlignTextToFramePadding();
@@ -99,11 +120,11 @@ void draw_progress(AppState& app, float top) {
           std::snprintf(info, sizeof info, "%.1f s 비행, 계산 %.0f s", ascent_end, app.ascent_wall_s);
         else  // the frame before update() has recorded the ascent's wall time
           std::snprintf(info, sizeof info, "%.1f s 비행", ascent_end);
-      } else if (stage == 1) {
+      } else if (stage == sim::kStageAscent) {
         stage_bar(fraction, percent(fraction).c_str());
         std::snprintf(info, sizeof info, "비행 시간 %.1f s   F10.7 %.0f", sim_time, f107);
       } else {
-        stage_bar(0.0, app.runner.cancel_requested() ? "취소됨" : "준비 중");
+        stage_bar(0.0, app.runner.cancel_requested() && flight_started ? "취소됨" : "대기");
         info[0] = '\0';
       }
       ImGui::TableNextColumn();
@@ -134,15 +155,16 @@ void draw_progress(AppState& app, float top) {
     const float line_right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
     ImGui::AlignTextToFramePadding();
     ImGui::Text("지난 시간 %s", sim::clock_text(elapsed).c_str());
-    if (running && (stage == 1 || stage == 2)) {
+    if (running && (stage == sim::kStageAscent || stage == sim::kStageOrbit)) {
       // The current stage's linear estimate: an upper bound, the orbit run can end early at
-      // reentry and the ascent estimate includes a coast allowance.
-      const double stage_elapsed = stage == 2 && app.ascent_wall_s >= 0 ? elapsed - app.ascent_wall_s : elapsed;
+      // reentry. The ascent's includes the planning time.
+      const double stage_elapsed =
+          stage == sim::kStageOrbit && app.ascent_wall_s >= 0 ? elapsed - app.ascent_wall_s : elapsed;
       const std::optional<double> left =
           fraction >= kMinFractionForEstimate ? sim::remaining_time_s(stage_elapsed, fraction) : std::nullopt;
       ImGui::SameLine(0, ImGui::GetFontSize() * 2);
       ImGui::Text("남은 시간(최대) %s (%s)", left ? sim::clock_text(*left).c_str() : "--:--",
-                  stage == 1 ? "상승 계산" : "궤도 계산");
+                  stage == sim::kStageAscent ? "상승 계산" : "궤도 계산");
     }
 
     const bool cancelling = running && app.runner.cancel_requested();

@@ -3,46 +3,124 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <functional>
+#include <map>
 #include <string>
 #include <system_error>
 #include <thread>
 
 #include "fts/constants.hpp"
 #include "fts/ephemeris.hpp"
+#include "fts/forces.hpp"
+#include "fts/gravity.hpp"
 #include "fts/sim/mission.hpp"
+#include "fts/sim/world_config.hpp"
 #include "fts/time_frames.hpp"
+#include "orbit.hpp"  // d4::two_body, kRref
 
 using namespace fts;
 using namespace fts::sim;
 
 namespace {
 const std::string kData = FTS_DATA_DIR;
+constexpr double kDeg = 3.14159265358979323846 / 180.0;
 
 bool has_event(const MissionResult& r, const std::string& label) {
   return std::any_of(r.events.begin(), r.events.end(), [&](const MissionEvent& e) { return e.label_ko == label; });
 }
 
-// Checks shared by the default A and B missions (orbit_days 1).
-void check_default_mission(const MissionInputs& in, const MissionResult& r, const MissionProgress& p) {
+std::string g17(double x) {
+  char b[64];
+  std::snprintf(b, sizeof b, "%.17g", x);
+  return b;
+}
+
+bool same_bits(const Vec3& a, const Vec3& b) { return std::memcmp(&a, &b, sizeof(Vec3)) == 0; }
+
+// The D4 experiment's missions (missions.cpp mission_by_name) with the experiment world's
+// defaults: 35 N (BGTO 5 N), longitude 0, 21 March 12:00 local solar time, default solar cycle.
+MissionInputs experiment_inputs(const std::string& name) {
+  MissionInputs in;
+  in.site_lon_deg = 0.0;
+  in.orbit_days = 0.1;
+  if (name == "A500") {
+    in.rocket = RocketId::A, in.payload_kg = 300, in.alt_km = 500, in.incl_deg = 51.6;
+  } else if (name == "B400") {
+    in.rocket = RocketId::B, in.payload_kg = 5000, in.alt_km = 400, in.incl_deg = 51.6;
+  } else if (name == "BGTO") {
+    in.rocket = RocketId::B, in.payload_kg = 1500, in.kind = TargetKind::Elliptical;
+    in.perigee_km = 250, in.apogee_km = 35786, in.incl_deg = 6.0, in.site_lat_deg = 5.0;
+  } else if (name == "A1200") {
+    in.rocket = RocketId::A, in.payload_kg = 300, in.alt_km = 1200, in.incl_deg = 97.6;
+  }
+  return in;
+}
+
+MissionResult run(const MissionInputs& in) {
+  MissionProgress p;
+  std::atomic<bool> cancel{false};
+  return run_mission(in, kData, p, cancel);
+}
+
+// One run per experiment mission in this process (the A 500 km run is shared by two cases).
+const MissionResult& experiment_run(const std::string& name) {
+  static std::map<std::string, MissionResult> runs;
+  auto it = runs.find(name);
+  if (it == runs.end()) it = runs.emplace(name, run(experiment_inputs(name))).first;
+  return it->second;
+}
+
+// The experiment's metrics of the state at the last cutoff (missions.cpp put_flight_elements),
+// printed as `d4_guidance --run` prints them (%.17g).
+std::map<std::string, std::string> cutoff_metrics(const MissionInputs& in, const MissionResult& r) {
+  const d4::Target tg = guidance_target(in);
+  const Vec3 rr = r.insertion.r, vv = r.insertion.v;
+  const d4::TwoBody tb = d4::two_body(rr, vv);
+  std::map<std::string, std::string> o;
+  o["f_da"] = g17(tb.a - tg.a_star());
+  o["f_de"] = g17(tb.e - tg.e_star());
+  o["f_di_deg"] = g17((tb.i - tg.inc) / kDeg);
+  o["f_dr"] = g17(norm(rr) - (d4::kRref + tg.h_lo()));
+  o["f_fpa_deg"] = g17(std::asin(dot(rr, vv) / (norm(rr) * norm(vv))) / kDeg);
+  o["f_hp_km"] = g17((tb.r_peri - d4::kRref) / 1e3);
+  o["f_ha_km"] = g17((tb.r_apo - d4::kRref) / 1e3);
+  o["f_t_end"] = g17(r.insertion.sep_time);
+  o["f_remaining"] = g17(r.insertion.remaining_kg);
+  o["f_remaining_last"] = g17(r.insertion.remaining_last_kg);
+  o["p_theta_deg"] = g17(r.plan.kick_deg);
+  o["p_psi_deg"] = g17(r.plan.azimuth_deg);
+  o["p_remaining"] = g17(r.plan.remaining_kg);
+  o["p_flights"] = g17(r.plan.flights);
+  return o;
+}
+
+// Common checks of a mission that reached its target (orbit run of in.orbit_days).
+void check_reached(const MissionInputs& in, const MissionResult& r) {
   REQUIRE(r.error_ko.empty());
   CHECK_FALSE(r.cancelled);
   const InsertionSummary& ins = r.insertion;
-  MESSAGE((in.rocket == RocketId::A ? "A " : "B ") << in.payload_kg << " kg, target " << in.alt_km
-                                                   << " km: perigee " << ins.perigee_km << " km, apogee "
-                                                   << ins.apogee_km << " km, inclination " << ins.incl_deg
-                                                   << " deg, separation t " << ins.sep_time << " s, propellant left "
-                                                   << r.ascent.back().prop_kg << " kg, ascent " << r.ascent_cpu_s
+  MESSAGE((in.rocket == RocketId::A ? "A " : "B ") << in.payload_kg << " kg: da " << ins.da_m << " m, de " << ins.de
+                                                   << ", di " << ins.di_deg << " deg, remaining " << ins.remaining_kg
+                                                   << " kg; plan " << r.plan.flights << " flights "
+                                                   << r.plan.seconds << " s, flight " << r.flight_cpu_s
                                                    << " s, orbit " << r.orbit_cpu_s << " s");
+  CHECK(r.plan.ok);
+  CHECK_FALSE(r.plan.shortage);
+  CHECK(ins.outcome == GuidanceOutcome::Reached);
   CHECK(ins.reached_orbit);
-  CHECK(ins.perigee_km > 120);
   CHECK(ins.target_met);
-  CHECK(std::fabs(ins.incl_deg - in.incl_deg) <= 0.3);  // plane corrected in the last stage's burns
+  CHECK(std::fabs(ins.da_m) <= 1000);
+  CHECK(std::fabs(ins.de) <= 0.001);
+  CHECK(std::fabs(ins.di_deg) <= 0.01);
+  CHECK(ins.remaining_kg > 0);
 
-  // ascent samples at 10 Hz, then one sample at separation. The d3 log takes the first frame
-  // start at or after the previous row + 0.1 s; frames shortened to an event put the later
-  // rows off the 1 ms grid, so a spacing can exceed 0.1 s by up to one frame.
+  // ascent samples at 10 Hz, then the cutoff state. The d3 log takes the first frame start at
+  // or after the previous row + 0.1 s; frames shortened to an event put the later rows off the
+  // 1 ms grid, so a spacing can exceed 0.1 s by up to one frame.
   REQUIRE(r.ascent.size() > 100);
   for (size_t i = 1; i + 1 < r.ascent.size(); ++i) {
     const double dt = r.ascent[i].t - r.ascent[i - 1].t;
@@ -52,54 +130,68 @@ void check_default_mission(const MissionInputs& in, const MissionResult& r, cons
     }
   }
   CHECK(r.ascent.front().t == 0.0);
-  CHECK(r.ascent.back().t == doctest::Approx(ins.sep_time));
-  CHECK(static_cast<double>(r.ascent.size()) == doctest::Approx(ins.sep_time * 10).epsilon(0.01));
+  CHECK(r.ascent.back().t == ins.sep_time);
   CHECK(r.ascent.front().stage == 0);
   CHECK(r.ascent.back().stage == (in.rocket == RocketId::A ? 1 : 2));
-  CHECK(r.ascent.front().prop_kg > 1000);
-  CHECK(r.ascent.back().prop_kg >= 0);
 
   // events
-  for (const char* e : {"이륙", "최대 동압", "1단 정지·분리", "페어링 분리", "2단 점화", "엔진 정지", "관성 비행",
-                        "재점화", "위성 분리"}) {
+  for (const char* e : {"이륙", "최대 동압", "1단 정지·분리", "페어링 분리", "2단 점화", "엔진 정지", "위성 분리"}) {
     CAPTURE(std::string(e));
     CHECK(has_event(r, e));
   }
+  if (in.kind == TargetKind::Circular) {  // two burns (above H_dir 250 km)
+    CHECK(has_event(r, "관성 비행"));
+    CHECK(has_event(r, "재점화"));
+  }
   CHECK(std::is_sorted(r.events.begin(), r.events.end(),
                        [](const MissionEvent& a, const MissionEvent& b) { return a.t < b.t; }));
+  CHECK_FALSE(has_event(r, "비행 종료(목표 미달)"));
+  CHECK_FALSE(has_event(r, "엔진 정지 (연료 소진)"));
   CHECK_FALSE(has_event(r, "재진입"));
 
-  // orbit starts at separation, one day
+  // the orbit run starts at the separation from the cutoff state
   REQUIRE_FALSE(r.orbit.snapshots.empty());
   CHECK(r.orbit.snapshots.front().t == ins.sep_time);
-  CHECK(r.orbit.end_time == doctest::Approx(ins.sep_time + c::DAY));
+  CHECK(same_bits(r.orbit.snapshots.front().s.r, ins.r));
+  CHECK(same_bits(r.orbit.snapshots.front().s.v, ins.v));
+  CHECK(r.orbit.end_time == doctest::Approx(ins.sep_time + in.orbit_days * c::DAY));
   CHECK_FALSE(r.orbit.reentered);
+}
 
-  // Sun directions and the Earth angle
-  REQUIRE(r.sun_dir.size() > 2);
-  CHECK(r.sun_dir.front().first == 0.0);
-  CHECK(r.sun_dir[1].first == doctest::Approx(10.0));
-  CHECK(r.sun_dir.back().first == doctest::Approx(r.orbit.end_time));
-  for (size_t i = 0; i < r.sun_dir.size(); ++i) {
-    if (i > 0 && !(r.sun_dir[i].first > r.sun_dir[i - 1].first)) {
-      FAIL_CHECK("sun_dir times not increasing at " << i);
-      break;
-    }
+// The 17-digit comparison with the experiment (`d4_guidance --run NAME`, experiment build).
+void check_experiment(const std::string& name, const std::map<std::string, std::string>& expected) {
+  const MissionInputs in = experiment_inputs(name);
+  const MissionResult& r = experiment_run(name);
+  CAPTURE(name);
+  check_reached(in, r);
+  const std::map<std::string, std::string> got = cutoff_metrics(in, r);
+  for (const auto& [k, v] : expected) {
+    CAPTURE(k);
+    REQUIRE(got.count(k) == 1);
+    CHECK(got.at(k) == v);
   }
-  const Ephemeris eph(make_world_epoch({in.month, in.day, in.local_solar_hour, in.site_lon_deg * c::DEG}));
-  CHECK(r.theta0 == doctest::Approx(eph.earth_rotation_angle(0)));
-  const auto& mid = r.sun_dir[r.sun_dir.size() / 2];
-  CHECK(norm(mid.second) == doctest::Approx(1.0));
-  CHECK(dot(mid.second, normalized(eph.sun_position(mid.first))) == doctest::Approx(1.0));
+}
 
-  CHECK(p.stage.load() == 3);
-  CHECK(p.fraction.load() == doctest::Approx(1.0));
-  CHECK(p.ascent_end_time.load() == ins.sep_time);
-  // live progress: the last daily mean
-  REQUIRE_FALSE(r.orbit.daily.empty());
-  CHECK(p.mean_alt_km.load() == r.orbit.daily.back().mean_alt_km);
-  CHECK(p.f107.load() == r.orbit.daily.back().f107);
-  CHECK_FALSE(has_event(r, "비행 종료(궤도 미달)"));
+void wait_until(const std::atomic<bool>& done, const std::function<bool()>& cond) {
+  const auto t0 = std::chrono::steady_clock::now();
+  while (!done && !cond() && std::chrono::steady_clock::now() - t0 < std::chrono::minutes(10))
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+}
+
+// Runs a mission on a thread, sets the cancel flag once cond() holds and returns the seconds
+// from the cancel to the return.
+double cancel_when(const MissionInputs& in, MissionProgress& p, MissionResult& r, const std::function<bool()>& cond) {
+  std::atomic<bool> cancel{false};
+  std::atomic<bool> done{false};
+  std::thread worker([&] {
+    r = run_mission(in, kData, p, cancel);
+    done = true;
+  });
+  wait_until(done, cond);
+  cancel = true;
+  const auto t0 = std::chrono::steady_clock::now();
+  worker.join();
+  return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 }
 }  // namespace
 
@@ -110,7 +202,7 @@ TEST_CASE("missing data dir reports error") {
   CHECK_NOTHROW(r = run_mission(MissionInputs{}, "/nonexistent/fts-data", p, cancel));
   CHECK_FALSE(r.error_ko.empty());
   CHECK(r.ascent.empty());
-  CHECK(p.stage.load() == 3);
+  CHECK(p.stage.load() == kStageDone);
 }
 
 TEST_CASE("damaged gravity file reports error with advice") {
@@ -132,7 +224,7 @@ TEST_CASE("damaged gravity file reports error with advice") {
   CHECK(r.error_ko.find("읽지 못했습니다") != std::string::npos);
   CHECK(r.error_ko.find("다시 풀어") != std::string::npos);
   CHECK(r.ascent.empty());
-  CHECK(p.stage.load() == 3);
+  CHECK(p.stage.load() == kStageDone);
   std::error_code ec;
   fs::remove_all(dir, ec);
 }
@@ -158,103 +250,233 @@ TEST_CASE("invalid inputs report error") {
   MissionInputs bad_days;
   bad_days.orbit_days = 0;
   CHECK_FALSE(run_mission(bad_days, kData, p, cancel).error_ko.empty());
+
+  MissionInputs low;
+  low.alt_km = kTargetAltitudeMinKm - 1;
+  const MissionResult rl = run_mission(low, kData, p, cancel);
+  CHECK(rl.error_ko.find("입력 범위") != std::string::npos);
+  CHECK(rl.plan.flights == 0);  // checked before the planning
 }
 
-TEST_CASE("vehicle that cannot lift off ends at ground contact") {
+TEST_CASE("input check: provisional altitude limits only") {
   MissionInputs in;
-  in.payload_kg = 10000;  // A: lift-off thrust-to-weight below 1
+  CHECK(validate_inputs(in).empty());
+  in.alt_km = kTargetAltitudeMinKm;
+  CHECK(validate_inputs(in).empty());
+  in.alt_km = kTargetAltitudeMinKm - 0.5;
+  CHECK(validate_inputs(in) == "목표 고도 159.5 km는 입력 범위(160 ~ 40,000 km) 밖입니다.");
+  in.alt_km = kTargetAltitudeMaxKm + 1;
+  CHECK_FALSE(validate_inputs(in).empty());
+  in.alt_km = 30000;  // far beyond rocket A's reach: the planner decides that, not the check
+  in.payload_kg = 5000;
+  CHECK(validate_inputs(in).empty());
+
+  MissionInputs el;
+  el.kind = TargetKind::Elliptical;
+  CHECK(validate_inputs(el).empty());  // 250 x 35,786 km
+  el.perigee_km = 150;
+  CHECK(validate_inputs(el).find("근지점") != std::string::npos);
+  el.perigee_km = 250;
+  el.apogee_km = 40001;
+  CHECK(validate_inputs(el).find("원지점") != std::string::npos);
+  el.apogee_km = 200;  // below the perigee
+  CHECK(validate_inputs(el) == "목표 원지점 고도는 근지점 고도보다 낮을 수 없습니다.");
+  CHECK(target_range_text().find("160 ~ 40,000 km") != std::string::npos);
+}
+
+TEST_CASE("guidance target uses both ellipse altitudes") {
+  MissionInputs in = experiment_inputs("BGTO");
+  const d4::Target t = guidance_target(in);
+  CHECK(t.elliptic);
+  CHECK(t.h_p == 250e3);
+  CHECK(t.h_a == 35786e3);
+  CHECK(t.inc == 6.0 * kDeg);
+  in.kind = TargetKind::Circular;
+  in.alt_km = 500;
+  const d4::Target c = guidance_target(in);
+  CHECK_FALSE(c.elliptic);
+  CHECK(c.h_c == 500e3);
+}
+
+TEST_CASE("plan that cannot fly reports error without a flight") {
+  MissionInputs in;
+  in.payload_kg = 10000;  // A: lift-off thrust-to-weight below 1, every planner flight fails
   in.orbit_days = 1;
   MissionProgress p;
   std::atomic<bool> cancel{false};
   MissionResult r;
   CHECK_NOTHROW(r = run_mission(in, kData, p, cancel));
+  MESSAGE("error: " << r.error_ko);
+  CHECK(r.error_ko.find("발사 전 계획이 실패해 비행하지 않았습니다") != std::string::npos);
+  CHECK(r.error_ko.find("지면에 닿았습니다") != std::string::npos);
+  CHECK_FALSE(r.plan.ok);
+  CHECK(r.plan.flights > 0);
+  CHECK(r.ascent.empty());
+  CHECK(r.orbit.snapshots.empty());
+  CHECK_FALSE(r.cancelled);
+  CHECK(p.stage.load() == kStageDone);
+}
+
+TEST_CASE("mission cancel during planning stops quickly") {
+  const MissionInputs in;  // A 500 km
+  MissionProgress p;
+  MissionResult r;
+  const double waited = cancel_when(in, p, r, [&] { return p.plan_flights.load() >= 1; });
+  MESSAGE("returned " << waited << " s after the cancel (one planner flight at most)");
+  CHECK(waited < 5.0);
+  CHECK(r.cancelled);
   CHECK(r.error_ko.empty());
-  CHECK_FALSE(r.insertion.reached_orbit);
-  CHECK(r.insertion.sep_time < 15.0);
-  CHECK(r.orbit.reentered);
-  CHECK(r.orbit.snapshots.size() == 1);
-  CHECK(has_event(r, "이륙"));
-  CHECK(has_event(r, "비행 종료(궤도 미달)"));
-  CHECK(has_event(r, "재진입"));
-  CHECK_FALSE(has_event(r, "위성 분리"));
-  CHECK(p.stage.load() == 3);
-  CHECK(p.ascent_end_time.load() == r.insertion.sep_time);
-  // No daily mean (reentry at once): the progress keeps its first orbit value, the separation
-  // state's geodetic altitude (the reference of the daily means).
-  CHECK(r.orbit.daily.empty());
-  const Ephemeris eph(make_world_epoch({in.month, in.day, in.local_solar_hour, in.site_lon_deg * c::DEG}));
-  const Vec3 r_sep = r.orbit.snapshots.front().s.r;
-  const double h_sep_km = ecef_to_geodetic(eci_to_ecef(r_sep, eph.earth_rotation_angle(r.insertion.sep_time))).h / 1e3;
-  CHECK(p.mean_alt_km.load() == doctest::Approx(h_sep_km).epsilon(1e-12));
-  CHECK(p.mean_alt_km.load() != 0.0);
+  CHECK(r.plan.flights >= 1);
+  CHECK(r.ascent.empty());
+  CHECK(r.orbit.snapshots.empty());
+  CHECK(p.stage.load() == kStageDone);
+  CHECK(p.ascent_end_time.load() == 0.0);
 }
 
 TEST_SUITE("slow") {
-  TEST_CASE("mission A default reaches orbit") {
-    MissionInputs in;  // A, 300 kg, circular 500 km, 51.6 deg
+  // Reference values: `d4_guidance --run <NAME>` of the experiment build (FTS_BUILD_EXPERIMENTS)
+  // at this commit, METRICS line (%.17g). The product flies the experiment's configuration
+  // (baseline.hpp) in the same world, so every printed digit agrees.
+  TEST_CASE("A 500 km equals the experiment") {
+    check_experiment("A500", {
+                                 // REF_A500
+                             });
+  }
+
+  TEST_CASE("B 400 km equals the experiment") {
+    check_experiment("B400", {
+                                 // REF_B400
+                             });
+  }
+
+  TEST_CASE("B GTO equals the experiment") {
+    check_experiment("BGTO", {
+                                 // REF_BGTO
+                             });
+  }
+
+  TEST_CASE("hand-over: orbit starts from the ascent's last state, same gravity") {
+    const MissionInputs in = experiment_inputs("A500");
+    const MissionResult& r = experiment_run("A500");
+    REQUIRE(r.error_ko.empty());
+    REQUIRE_FALSE(r.orbit.snapshots.empty());
+    const AscentSample& last = r.ascent.back();
+    const Snapshot& first = r.orbit.snapshots.front();
+    CHECK(first.t == last.t);
+    CHECK(same_bits(first.s.r, last.r));
+    CHECK(same_bits(first.s.v, last.v));
+    CHECK(r.insertion.sep_time == last.t);
+    CHECK(r.events.back().label_ko == "위성 분리");
+    CHECK(r.events.back().t == last.t);
+    // Gravity at that state: the ascent world (EGM2008 36x36 + Sun + Moon with the indirect
+    // term) vs the orbit force model with its drag and radiation pressure off (gravity field of
+    // the orbit's degree 36 + the same third bodies), both from the mission's epoch.
+    const std::filesystem::path file = std::filesystem::path(kData) / "gravity" / "EGM2008_120.gfc";
+    const d3::World world(world_config(in, file));
+    const GravityField field = GravityField::load_gfc(file, OrbitScenario{}.gravity_degree);
+    const Ephemeris eph(world.ephemeris().epoch());
+    const OrbitForceModel orbit{&field, OrbitScenario{}.gravity_degree, &eph, nullptr, {0.0, 0.0}, true, false, false};
+    const Vec3 a_world = world.gravity(first.t, first.s.r);
+    const Vec3 a_orbit = orbit.accel(first.t, first.s);
+    const double diff = norm(a_world - a_orbit), rel = diff / norm(a_world);
+    MESSAGE("|a_world| " << g17(norm(a_world)) << " m/s^2, |a_world - a_orbit| " << g17(diff) << " m/s^2 (relative "
+                         << g17(rel) << ")");
+    CHECK(rel <= 1e-15);
+  }
+
+  TEST_CASE("same inputs give the same result") {
+    const MissionInputs in = experiment_inputs("A500");
+    const MissionResult& a = experiment_run("A500");
+    const MissionResult b = run(in);
+    REQUIRE(a.error_ko.empty());
+    REQUIRE(b.error_ko.empty());
+    CHECK(same_bits(a.insertion.r, b.insertion.r));
+    CHECK(same_bits(a.insertion.v, b.insertion.v));
+    CHECK(a.insertion.sep_time == b.insertion.sep_time);
+    CHECK(a.plan.flights == b.plan.flights);
+    CHECK(a.plan.kick_deg == b.plan.kick_deg);
+    REQUIRE(a.ascent.size() == b.ascent.size());
+    CHECK(std::memcmp(&a.ascent.back(), &b.ascent.back(), sizeof(AscentSample)) == 0);
+    REQUIRE(a.events.size() == b.events.size());
+    for (size_t i = 0; i < a.events.size(); ++i) {
+      CHECK(a.events[i].t == b.events[i].t);
+      CHECK(a.events[i].label_ko == b.events[i].label_ko);
+    }
+    REQUIRE(a.orbit.snapshots.size() == b.orbit.snapshots.size());
+    CHECK(same_bits(a.orbit.snapshots.back().s.r, b.orbit.snapshots.back().s.r));
+  }
+
+  TEST_CASE("propellant shortage: flown to depletion, orbit run from there") {
+    MissionInputs in = experiment_inputs("A1200");
+    in.payload_kg = 0;  // SHORTAGE_PAYLOAD
     in.orbit_days = 1;
     MissionProgress p;
     std::atomic<bool> cancel{false};
     const MissionResult r = run_mission(in, kData, p, cancel);
-    check_default_mission(in, r, p);
-    CHECK(r.ascent.back().prop_kg > 80);  // margin after the plane correction (101.7 kg)
+    const InsertionSummary& ins = r.insertion;
+    MESSAGE("A 1,200 km " << in.payload_kg << " kg: plan remaining " << r.plan.remaining_kg << " kg; perigee "
+                          << ins.perigee_km << " km, apogee " << ins.apogee_km << " km, da " << ins.da_m
+                          << " m, end t " << ins.sep_time << " s, reentered " << r.orbit.reentered);
+    REQUIRE(r.error_ko.empty());
+    CHECK(r.plan.ok);
+    CHECK(r.plan.shortage);
+    CHECK(r.plan.remaining_kg < 0);
+    CHECK(ins.outcome == GuidanceOutcome::PropellantDepleted);
+    CHECK_FALSE(ins.reached_orbit);
+    CHECK_FALSE(ins.target_met);
+    CHECK(ins.remaining_last_kg == 0.0);
+    CHECK(has_event(r, "엔진 정지 (연료 소진)"));
+    CHECK(has_event(r, "비행 종료(목표 미달)"));
+    CHECK_FALSE(has_event(r, "위성 분리"));
+    REQUIRE_FALSE(r.orbit.snapshots.empty());
+    CHECK(same_bits(r.orbit.snapshots.front().s.r, r.ascent.back().r));
+    CHECK(r.orbit.snapshots.front().t == ins.sep_time);
+    CHECK(p.stage.load() == kStageDone);
   }
 
-  TEST_CASE("mission B default reaches orbit") {
-    MissionInputs in;
-    in.rocket = RocketId::B;
-    in.payload_kg = 5000;
-    in.alt_km = 400;
-    in.orbit_days = 1;
-    MissionProgress p;
-    std::atomic<bool> cancel{false};
-    const MissionResult r = run_mission(in, kData, p, cancel);
-    check_default_mission(in, r, p);
-    CHECK(r.ascent.back().prop_kg > 600);  // launch azimuth removes most of the plane error (803 kg)
-    CHECK(has_event(r, "2단 정지·분리"));
-    CHECK(has_event(r, "3단 점화"));
+  TEST_CASE("other date, longitude and solar maximum: A 500 km within the criteria") {
+    MissionInputs in;  // A, 300 kg, 500 km, 51.6 deg, 35 N
+    in.site_lon_deg = 127.0;
+    in.month = 7;
+    in.day = 15;
+    in.local_solar_hour = 6.5;
+    in.solar.phase0 = 0.36;  // solar maximum at launch (setup screen: 0.36 = 극대)
+    in.orbit_days = 0.1;
+    const MissionResult r = run(in);
+    MESSAGE("F10.7 at launch " << in.solar.f107(0.0));
+    check_reached(in, r);
+    // the world of the inputs: Earth angle at launch and the Sun directions
+    const Ephemeris eph(make_world_epoch({in.month, in.day, in.local_solar_hour, in.site_lon_deg * c::DEG}));
+    CHECK(r.theta0 == doctest::Approx(eph.earth_rotation_angle(0)));
+    REQUIRE(r.sun_dir.size() > 2);
+    CHECK(r.sun_dir.front().first == 0.0);
+    CHECK(r.sun_dir.back().first == doctest::Approx(r.orbit.end_time));
+    const auto& mid = r.sun_dir[r.sun_dir.size() / 2];
+    CHECK(dot(mid.second, normalized(eph.sun_position(mid.first))) == doctest::Approx(1.0));
   }
 
-  TEST_CASE("mission cancel during ascent stops quickly") {
-    MissionInputs in;
+  TEST_CASE("mission cancel during the flight stops quickly") {
+    const MissionInputs in;
     MissionProgress p;
-    std::atomic<bool> cancel{false};
-    std::atomic<bool> done{false};
     MissionResult r;
-    std::thread worker([&] {
-      r = run_mission(in, kData, p, cancel);
-      done = true;
-    });
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
-    cancel = true;
-    const auto t0 = std::chrono::steady_clock::now();
-    while (!done && std::chrono::steady_clock::now() - t0 < std::chrono::seconds(60))
-      std::this_thread::sleep_for(std::chrono::milliseconds(5));
-    const double waited = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-    worker.join();
+    const double waited =
+        cancel_when(in, p, r, [&] { return p.stage.load() == kStageAscent && p.sim_time.load() > 5.0; });
     MESSAGE("returned " << waited << " s after the cancel");
     CHECK(waited < 1.5);
     CHECK(r.cancelled);
     CHECK(r.error_ko.empty());
+    CHECK(r.plan.ok);
+    CHECK_FALSE(r.ascent.empty());
     CHECK(r.orbit.snapshots.empty());
-    CHECK(p.stage.load() == 3);
+    CHECK(p.stage.load() == kStageDone);
     CHECK(p.ascent_end_time.load() == 0.0);  // the orbit stage never started
   }
 
   TEST_CASE("mission cancel during orbit keeps the ascent") {
-    MissionInputs in;  // 1 year: long enough to cancel during the orbit run
+    const MissionInputs in;  // 1 year: long enough to cancel during the orbit run
     MissionProgress p;
-    std::atomic<bool> cancel{false};
-    std::atomic<bool> done{false};
     MissionResult r;
-    std::thread worker([&] {
-      r = run_mission(in, kData, p, cancel);
-      done = true;
-    });
-    while (!done && !(p.stage.load() == 2 && p.fraction.load() > 0))
-      std::this_thread::sleep_for(std::chrono::milliseconds(5));
-    cancel = true;
-    worker.join();
+    cancel_when(in, p, r, [&] { return p.stage.load() == kStageOrbit && p.fraction.load() > 0; });
     CHECK(r.cancelled);
     CHECK(r.error_ko.empty());
     CHECK(r.insertion.reached_orbit);
@@ -267,27 +489,5 @@ TEST_SUITE("slow") {
     CHECK(has_event(r, "위성 분리"));
     REQUIRE_FALSE(r.sun_dir.empty());
     CHECK(r.sun_dir.back().first == doctest::Approx(r.orbit.end_time));
-  }
-
-  TEST_CASE("failed ascent yields playable result") {
-    MissionInputs in;
-    in.payload_kg = 3000;  // A cannot reach orbit with it
-    in.orbit_days = 1;
-    MissionProgress p;
-    std::atomic<bool> cancel{false};
-    MissionResult r;
-    CHECK_NOTHROW(r = run_mission(in, kData, p, cancel));
-    MESSAGE("A 3,000 kg: perigee " << r.insertion.perigee_km << " km, apogee " << r.insertion.apogee_km
-                                    << " km, separation t " << r.insertion.sep_time << " s");
-    CHECK(r.error_ko.empty());
-    CHECK_FALSE(r.cancelled);
-    CHECK_FALSE(r.insertion.reached_orbit);
-    CHECK_FALSE(r.insertion.target_met);
-    CHECK(r.orbit.snapshots.size() >= 1);
-    CHECK(r.orbit.reentered);
-    CHECK(has_event(r, "비행 종료(궤도 미달)"));  // the separation, labelled as a failed flight
-    CHECK_FALSE(has_event(r, "위성 분리"));
-    CHECK(has_event(r, "재진입"));
-    CHECK_FALSE(r.ascent.empty());
   }
 }

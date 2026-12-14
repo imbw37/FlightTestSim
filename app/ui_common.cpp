@@ -11,7 +11,6 @@
 
 #include "app_state.hpp"
 #include "fts/sim/app_logic.hpp"
-#include "fts/sim/provisional.hpp"
 
 namespace fts::app {
 
@@ -28,7 +27,7 @@ const ImVec4 kBannerText{0.10f, 0.08f, 0.02f, 1.0f};
 const ImVec4 kErrorText{1.0f, 0.42f, 0.42f, 1.0f};
 
 // Glyphs of the screen text: the Korean set, plus the blocks that hold the symbols the texts
-// use (sim::kUiSymbols in fts/sim/app_logic.hpp: — … ≥ ∞ ▶, θ τ ζ κ in the provisional table;
+// use (sim::kUiSymbols in fts/sim/app_logic.hpp: — … ≥ ∞ ▶, θ τ ζ κ;
 // the Latin-1 ones ° ² · × ÷ are in the Korean set). Glyphs a font lacks show as its fallback;
 // the --auto-demo mode checks them (font_missing_glyphs).
 const ImWchar* glyph_ranges() {
@@ -160,27 +159,9 @@ void draw_info_window(AppState& app) {
   if (ImGui::Begin("정보", &app.show_info, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse)) {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextUnformatted(
-        "시연판입니다. 자세 제어 값은 잠정 값이고, 마지막 단의 유도는 시연용 임시 규칙입니다(D4에서 정밀 유도로 "
-        "바꿉니다). 결과를 검증된 값으로 쓰지 마십시오.");
+        "개발 중인 판입니다. 자세 제어는 결정 0006의 값, 유도는 D4 실험의 기준 설정을 씁니다. 결과를 검증된 "
+        "값으로 쓰지 마십시오.");
     ImGui::PopTextWrapPos();
-
-    ImGui::SeparatorText("잠정 제어 값");
-    if (ImGui::BeginTable("provisional", 3, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
-      ImGui::TableSetupColumn("항목", ImGuiTableColumnFlags_WidthStretch, 1.6f);
-      ImGui::TableSetupColumn("예시 로켓 A", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-      ImGui::TableSetupColumn("예시 로켓 B", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-      ImGui::TableHeadersRow();
-      for (const sim::ProvisionalValue& v : sim::provisional_table()) {
-        ImGui::TableNextRow();
-        for (const std::string* cell : {&v.name, &v.a, &v.b}) {
-          ImGui::TableNextColumn();
-          ImGui::PushTextWrapPos(0.0f);
-          ImGui::TextUnformatted(cell->c_str());
-          ImGui::PopTextWrapPos();
-        }
-      }
-      ImGui::EndTable();
-    }
 
     ImGui::SeparatorText("고지");
     ImGui::PushTextWrapPos(0.0f);

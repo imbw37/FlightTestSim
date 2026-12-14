@@ -9,7 +9,7 @@
 #include "azimuth.hpp"
 #include "fts/constants.hpp"
 #include "fts/elements.hpp"
-#include "experiment.hpp"
+#include "decided_config.hpp"
 #include "mass_model.hpp"
 #include "missions.hpp"
 #include "planner.hpp"

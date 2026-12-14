@@ -142,14 +142,16 @@ TEST_CASE("mission reads the data folder under a Hangul path") {
   REQUIRE(data);
 
   MissionInputs in;
-  in.payload_kg = 10000;  // A cannot lift off: a short ascent, then the orbit run ends at once
+  in.payload_kg = 10000;  // A cannot lift off: every planner flight fails at once (no flight)
   in.orbit_days = 1;
   MissionProgress p;
   std::atomic<bool> cancel{false};
   const MissionResult r = run_mission(in, *data, p, cancel);
-  CHECK(r.error_ko == "");
-  CHECK_FALSE(r.ascent.empty());
-  CHECK(r.orbit.reentered);  // the orbit stage loaded the gravity field too
+  // Both gravity loads (the orbit's, before any computing, and the World's of the planner)
+  // read the file: the run got as far as the plan, which reports its failure.
+  CHECK(r.error_ko.find(bytes(u8"발사 전 계획이 실패")) != std::string::npos);
+  CHECK(r.plan.flights > 0);
+  CHECK(r.ascent.empty());
 
   // A missing file is reported with the Hangul path as UTF-8 text.
   fs::remove(exe / "data" / "gravity" / "EGM2008_120.gfc");

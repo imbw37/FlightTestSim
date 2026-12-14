@@ -1,9 +1,10 @@
 #pragma once
-// Mission runner of the demo prototype (design 6): input check -> 6DOF ascent (d3::Flight
-// with the provisional control values and the temporary guidance) -> payload separation ->
-// run_orbit (plan-1 models). Everything is computed on the calling (worker) thread; the
-// result also carries what the screen needs so that it never calls a physics function
-// (sun directions, Earth rotation angle at launch).
+// Mission runner (stage-2 plan section 2): input check -> pre-launch planning (D4 3DOF planner)
+// -> 6DOF guided flight (D3 flight + D4 guidance, ascent.hpp) -> payload separation at the
+// last engine cutoff -> run_orbit (plan-1 models). One d3::World built from the inputs' date,
+// site and solar activity is shared by the planner, the flight and the hand-over. Everything is
+// computed on the calling (worker) thread; the result also carries what the screen needs so
+// that it never calls a physics function (sun directions, Earth rotation angle at launch).
 //
 // THREAD SAFETY: NRLMSISE-00 and the d3 aerodynamic-model cache keep static state. Only ONE
 // run_mission may run at a time in a process (one worker thread), and no other thread may
@@ -19,49 +20,45 @@
 #include <utility>
 #include <vector>
 
-#include "d3_math.hpp"  // d3::Quat
 #include "fts/orbit_mission.hpp"
+#include "fts/sim/ascent.hpp"  // AscentSample, PlanSummary, GuidanceOutcome
+#include "fts/sim/input_check.hpp"
 #include "fts/sim/mission_types.hpp"
 
 namespace fts::sim {
 
-// One ascent playback sample (10 Hz from the d3 log, plus a last sample at separation).
-struct AscentSample {
-  double t = 0;   // [s] since lift-off
-  Vec3 r, v;      // ECI position of the CG [m], inertial velocity [m/s]
-  d3::Quat q;     // attitude, body -> ECI
-  float alt_km = 0;      // geodetic altitude
-  float speed = 0;       // inertial speed |v| [m/s]
-  float mach = 0;        // air-relative
-  float q_kpa = 0;       // dynamic pressure
-  float accel_g = 0;     // thrust acceleration thrust / mass / g0 (aerodynamic forces excluded)
-  float alpha_deg = 0;   // total angle of attack
-  float gimbal_deg = 0;  // total gimbal deflection hypot(pitch, yaw)
-  float prop_kg = 0;     // propellant left in the current (bottom) stage
-  int stage = 0;         // current bottom stage, 0 = stage 1 (after separation: the next stage)
-};
-
 struct MissionEvent {
   double t = 0;  // [s] since lift-off
   // 이륙, 최대 동압, N단 정지·분리, 페어링 분리, N단 점화, 엔진 정지, 엔진 정지 (연료 소진),
-  // 관성 비행, 재점화, 위성 분리, 비행 종료(궤도 미달), 재진입. The end of the flight is
-  // "위성 분리" when the orbit is reached (InsertionSummary::reached_orbit) and
-  // "비행 종료(궤도 미달)" otherwise.
+  // 관성 비행, 재점화, N단 점화 (둘째 연소), 위성 분리, 비행 종료(목표 미달), 재진입. The end of
+  // the flight is "위성 분리" when the guidance reached the target (InsertionSummary::
+  // reached_orbit) and "비행 종료(목표 미달)" otherwise.
   std::string label_ko;
 };
 
-// Two-body elements of the separation state (rv_to_elements, GM_EARTH); altitudes from the
-// equatorial radius 6,378,137 m.
+// The ascent's outcome and the two-body elements (d4::two_body, mu of decision 0001) of the
+// state at the last engine cutoff (the separation); altitudes are orbit altitudes
+// (altitude_ref.hpp).
 struct InsertionSummary {
-  bool reached_orbit = false;  // bound orbit with perigee altitude >= 120 km
-  // Demonstration flag, not an acceptance criterion: circular target, perigee and apogee
-  // within +-50 km of the target altitude; elliptical target, apogee within +-100 km.
+  // The guidance finished (its final cutoff), no propellant depletion and no guidance failure
+  // (GuidanceOutcome::Reached). Whether the satellite then stays in orbit is shown by the orbit
+  // run (reentry event), not by this flag.
+  bool reached_orbit = false;
+  // The project's criteria on the elements at the last cutoff: |da| <= 1 km, |de| <= 0.001,
+  // |di| <= 0.01 deg (D4 SPEC 0.1, 1.3).
   bool target_met = false;
+  GuidanceOutcome outcome = GuidanceOutcome::NotFinished;
+  std::string failure_ko;  // GuidanceFailed: the reasons
   double perigee_km = 0, apogee_km = 0, incl_deg = 0, a_km = 0, e = 0;  // unbound: apogee +inf, a < 0
+  double da_m = 0, de = 0, di_deg = 0;  // differences from the target (a - a*, e - e*, i - i*)
+  double remaining_kg = 0;       // propellant left (cut stage and the stages above)
+  double remaining_last_kg = 0;  // propellant left in the last stage
   double sep_time = 0;  // [s] since lift-off
+  Vec3 r, v;            // ECI state at the separation (the orbit run's initial state)
 };
 
 struct MissionResult {
+  PlanSummary plan;  // pre-launch planning (also when its failure ends the mission: error_ko)
   std::vector<AscentSample> ascent;
   std::vector<MissionEvent> events;  // sorted by time
   InsertionSummary insertion;
@@ -72,44 +69,48 @@ struct MissionResult {
   double theta0 = 0;  // Earth rotation angle at t = 0 (the screen turns the Earth by theta0 + Omega t)
   bool cancelled = false;  // stopped by the cancel flag (ascent: no orbit; orbit: partial orbit)
   std::string error_ko;    // non-empty: invalid inputs, missing data or a computation error
-  double ascent_cpu_s = 0, orbit_cpu_s = 0;  // wall-clock seconds on the worker thread
+  // wall-clock seconds on the worker thread: planning + flight, the flight alone, the orbit run
+  double ascent_cpu_s = 0, flight_cpu_s = 0, orbit_cpu_s = 0;
 };
 
+// MissionProgress::stage values.
+inline constexpr int kStageWaiting = 0;
+inline constexpr int kStagePlanning = 1;  // pre-launch planning
+inline constexpr int kStageAscent = 2;    // 6DOF guided flight
+inline constexpr int kStageOrbit = 3;
+inline constexpr int kStageDone = 4;      // also after an error or a cancel
+
 // Written by run_mission, read by the screen thread.
-//   stage: 0 waiting, 1 ascent, 2 orbit, 3 done (also after an error or a cancel)
-//   fraction: of the current stage, [0, 1]. Ascent: flight time / (sum of the stages' burn
-//     times prop / mdot + (stages - 1) x 2 s stage coast + 200 s coast allowance for a
-//     circular target), clamped; set to 1 when the ascent ends. Orbit: run_orbit's progress.
-//   sim_time: world time [s] (flight time during the ascent).
+//   stage: kStage* above.
+//   fraction: of the current stage, [0, 1]. Planning: planner flights / an estimate of their
+//     number, clamped below 1. Ascent: flight time / the plan's predicted end of the ascent,
+//     clamped; set to 1 when the ascent ends. Orbit: run_orbit's progress.
+//   sim_time: world time [s] (flight time during the ascent; 0 while planning).
 //   mean_alt_km: orbit stage only. Geodetic altitude (above the WGS-84 ellipsoid, not from the
 //     equatorial radius): the separation state's at the start, then the mean altitude of each
 //     completed daily mean (run_orbit's on_day).
 //   f107: ascent, the solar cycle's F10.7 at sim_time; orbit, F10.7 at the separation, then
 //     the daily mean's F10.7.
+//   plan_flights: planner flights finished (planning stage and after).
 //   ascent_end_time: world time [s] of the ascent's final state (the separation), set before
-//     stage becomes 2; 0 until then (sim_time lags the ascent by up to 1 s of flight).
+//     stage becomes kStageOrbit; 0 until then (sim_time lags the ascent by up to 1 s of flight).
 struct MissionProgress {
-  std::atomic<int> stage{0};
+  std::atomic<int> stage{kStageWaiting};
+  std::atomic<int> plan_flights{0};
   std::atomic<double> fraction{0}, sim_time{0}, mean_alt_km{0}, f107{0}, ascent_end_time{0};
 };
 
-// Checks that keep the computation well defined: finite values, payload > 0, |latitude| < 90,
-// the inclination reachable from the latitude (|lat| <= i <= 180 - |lat|), a valid date, local
-// solar time in [0, 24), target altitudes > 0 (apogee >= perigee), satellite values >= 0,
-// solar values and orbit days. Empty: valid; otherwise the first problem in Korean.
-// run_mission applies it; validate_inputs (ranges.hpp) adds the temporary guidance's ranges.
-std::string check_mission_inputs(const MissionInputs& in);
-
 // Never throws. data_dir is the folder that holds gravity/EGM2008_120.gfc; it stays a
-// std::filesystem::path to the file stream (Hangul folders on Windows). Invalid inputs,
-// missing data or an exception inside the computation fill error_ko (Korean) and return.
-// An ascent that does not reach orbit still returns a playable result: the orbit run starts
-// from the final ascent state and ends at once or at reentry ("재진입"). The final state is
-// the payload separation (the temporary guidance always finishes, also when the vehicle
-// falls back below 100 km), or ground contact before the last stage burns (checked every
-// 1,000 frames after 10 s of flight). Either is labelled "비행 종료(궤도 미달)".
-// The ascent is stepped here (Flight::step_frame) rather than with Flight::run() so that the
-// cancel flag and the progress are handled every 1,000 control frames (1 s of flight).
+// std::filesystem::path to the file stream (Hangul folders on Windows). Invalid inputs
+// (validate_inputs, input_check.hpp), missing data, a failed plan (other than a predicted
+// propellant shortage) or an exception inside the computation fill error_ko (Korean) and
+// return. A plan that predicts a shortage is still flown (D4 SPEC 8): the last stage burns to
+// depletion and the orbit run starts from that state. The orbit run starts from the state at
+// the last engine cutoff (or the final state of a flight stopped at ground contact), and ends
+// at once or at reentry ("재진입") when that state is below the reentry altitude.
+// The cancel flag stops the planning (before each planner flight), the flight (every 1,000
+// control frames) or the orbit run: cancelled is set; a cancel before the orbit run gives no
+// orbit.
 MissionResult run_mission(const MissionInputs& in, const std::filesystem::path& data_dir,
                           MissionProgress& progress, const std::atomic<bool>& cancel);
 

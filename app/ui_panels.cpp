@@ -93,13 +93,12 @@ void orbit_rows(const sim::MissionResult& r, double t) {
 
 // The separation state's two-body orbit against the target (design 8.3), and which altitude
 // is measured from where: the daily means and the ascent altitude are geodetic, the rest from
-// the equatorial radius. An elliptical target's perigee is not steered for (design 6: the
-// last stage stops at the apogee target), which its cell says.
+// the equatorial radius.
 void insertion_table(const sim::InsertionSummary& s, const sim::MissionInputs& in) {
   const bool circular = in.kind == sim::TargetKind::Circular;
   if (!begin_rows("##insertion", {"투입", "목표"})) return;
   ImGui::TableHeadersRow();
-  row({"근지점 고도", km_text(s.perigee_km), circular ? km_text(in.alt_km) : km_text(in.perigee_km) + " (조정 안 함)"});
+  row({"근지점 고도", km_text(s.perigee_km), circular ? km_text(in.alt_km) : km_text(in.perigee_km)});
   row({"원지점 고도", km_text(s.apogee_km), km_text(circular ? in.alt_km : in.apogee_km)});
   row({"경사각", deg_text(s.incl_deg), deg_text(in.incl_deg)});
   ImGui::EndTable();

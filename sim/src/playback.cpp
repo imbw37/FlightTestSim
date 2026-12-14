@@ -106,7 +106,7 @@ std::vector<TimeMark> time_marks(const MissionResult& r) {
     const std::string_view label = e.label_ko;
     if (label.ends_with("단 정지·분리")) out.push_back({e.t, MarkKind::StageSeparation, e.label_ko});
     else if (label == "위성 분리") out.push_back({e.t, MarkKind::PayloadSeparation, e.label_ko});
-    else if (label == "비행 종료(궤도 미달)") out.push_back({e.t, MarkKind::FlightEnd, e.label_ko});
+    else if (label == "비행 종료(목표 미달)") out.push_back({e.t, MarkKind::FlightEnd, e.label_ko});
     else if (label == "재진입") out.push_back({e.t, MarkKind::Reentry, e.label_ko});
   }
   std::stable_sort(out.begin(), out.end(), [](const TimeMark& a, const TimeMark& b) { return a.t < b.t; });

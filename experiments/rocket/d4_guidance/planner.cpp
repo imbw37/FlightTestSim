@@ -550,7 +550,8 @@ PlanFlight fly_plan(const PlanConfig& c, const Environment& env, const PlanStart
   return s.run(start);
 }
 
-PlanResult plan_mission(const PlanConfig& c0, const Environment& env, const SearchSettings& ss) {
+PlanResult plan_mission(const PlanConfig& c0, const Environment& env, const SearchSettings& ss,
+                        const PlanProgress& progress, const std::atomic<bool>* cancel) {
   const auto clk0 = std::chrono::steady_clock::now();
   PlanResult res;
   PlanConfig c = c0;
@@ -559,11 +560,27 @@ PlanResult plan_mission(const PlanConfig& c0, const Environment& env, const Sear
   res.psi = c.psi;
   c.record_table = false;
   const double deg = kPi / 180.0;
+  // cancel / progress (optional): read before, reported after each planner flight
+  auto stop = [&] {
+    if (!res.cancelled && cancel && cancel->load(std::memory_order_relaxed)) res.cancelled = true;
+    return res.cancelled;
+  };
+  auto flown = [&] {
+    if (progress) progress(res.flights);
+  };
+  auto cancelled_result = [&] {
+    res.ok = false;
+    res.fail = "cancelled";
+    res.cpu = std::chrono::duration<double>(std::chrono::steady_clock::now() - clk0).count();
+    return res;
+  };
   auto J = [&](double th_deg, std::vector<SearchPoint>* log) {
+    if (stop()) return -1e30;
     PlanConfig cc = c;
     cc.theta_k = th_deg * deg;
     const PlanFlight f = fly_plan(cc, env);
     ++res.flights;
+    flown();
     if (log) log->push_back({th_deg, f.remaining, f.ok, f.fail});
     return f.ok ? f.remaining : -1e30;  // failure: outside the interval (SPEC 3.5)
   };
@@ -571,6 +588,7 @@ PlanResult plan_mission(const PlanConfig& c0, const Environment& env, const Sear
   double best = -1e30, best_th = -1;
   for (double th = ss.scan_lo_deg; th <= ss.scan_hi_deg + 1e-9; th += ss.scan_step_deg) {
     const double j = J(th, &res.scan);
+    if (res.cancelled) return cancelled_result();
     if (j > best) best = j, best_th = th;
   }
   if (best_th < 0) {
@@ -609,6 +627,7 @@ PlanResult plan_mission(const PlanConfig& c0, const Environment& env, const Sear
       }
       const double u = std::fabs(d) >= tol1 ? x + d : x + (d > 0 ? tol1 : -tol1);
       const double fu = -J(u, &res.search);
+      if (res.cancelled) return cancelled_result();
       if (fu <= fx) {
         if (u >= x) a = x; else b = x;
         vv = w, fv = fw, w = x, fw = fx, x = u, fx = fu;
@@ -630,8 +649,10 @@ PlanResult plan_mission(const PlanConfig& c0, const Environment& env, const Sear
   const Guidance probe(c.guidance, c.vehicle, env);
   if (probe.two_burn()) {
     for (int k = 0; k < ss.bias_iterations; ++k) {
+      if (stop()) return cancelled_result();
       const PlanFlight f = fly_plan(cb, env);
       ++res.flights;
+      flown();
       if (!f.ok) break;
       const double err = norm(f.r_end) - r_lo;
       res.bias_steps.push_back(err);
@@ -640,8 +661,10 @@ PlanResult plan_mission(const PlanConfig& c0, const Environment& env, const Sear
   }
   res.apogee_bias = cb.guidance.apogee_bias;
   cb.record_table = true;
+  if (stop()) return cancelled_result();
   res.best = fly_plan(cb, env);
   ++res.flights;
+  flown();
   if (probe.two_burn()) res.bias_steps.push_back(norm(res.best.r_end) - r_lo);
   res.ok = res.best.ok;
   if (!res.ok) res.fail = "final planner flight: " + res.best.fail;

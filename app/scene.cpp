@@ -248,7 +248,7 @@ void sun_label(const Matrix& proj, const Matrix& view, const Pass& far_pass, con
 SceneData make_scene_data(const sim::MissionResult& r, const sim::MissionInputs& in) {
   SceneData d;
   d3::VehicleSpec v = in.rocket == sim::RocketId::A ? d3::rocket_a() : d3::rocket_b();
-  v.payload_mass = in.payload_kg;  // as the mission's flight configuration (provisional.cpp)
+  v.payload_mass = in.payload_kg;  // as the mission's flight configuration (d4::example_vehicle)
   d.mass.emplace(v);
   d.t_fairing_sep = std::numeric_limits<double>::infinity();
   for (const sim::MissionEvent& e : r.events)

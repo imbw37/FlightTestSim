@@ -11,7 +11,8 @@ MissionRunner::~MissionRunner() {
 
 void MissionRunner::start(const sim::MissionInputs& in, const std::filesystem::path& data_dir) {
   // No stale values from a previous run on the first progress frames.
-  progress_.stage = 0;
+  progress_.stage = sim::kStageWaiting;
+  progress_.plan_flights = 0;
   progress_.fraction = 0.0;
   progress_.sim_time = 0.0;
   progress_.mean_alt_km = 0.0;

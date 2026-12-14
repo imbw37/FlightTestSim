@@ -128,8 +128,8 @@ void info_panel(AppState& app, const ImVec2& pos, const ImVec2& size) {
     const bool ascent = sim::phase_at(tl, pb.clock.t()) == sim::Phase::Ascent;
     ImGui::Text("%s   %s", ascent ? "상승" : "궤도", time_text(tl, pb.clock.t()).c_str());
     if (!ins.reached_orbit)
-      error_text(app.result.orbit.reentered ? "목표 미달·궤도 미달·재진입: 궤도에 들어가지 못했습니다."
-                                            : "목표 미달·궤도 미달: 궤도에 들어가지 못했습니다.");
+      error_text(ins.outcome == sim::GuidanceOutcome::PropellantDepleted ? "목표 미달: 연료가 떨어졌습니다."
+                                                                         : "목표 미달: 유도가 끝나지 못했습니다.");
     else if (!ins.target_met) error_text("목표 미달");
     if (app.result.orbit.cancelled) {
       ImGui::PushTextWrapPos(0.0f);

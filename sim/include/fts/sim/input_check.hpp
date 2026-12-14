@@ -1,0 +1,31 @@
+#pragma once
+// Input checks before a mission starts (replaces the temporary guidance's range table). Only the
+// format and the sanity of the values are checked here; whether the rocket can reach the
+// target is decided by the pre-launch planner (run_mission reports its result).
+#include <string>
+
+#include "fts/sim/mission_types.hpp"
+
+namespace fts::sim {
+
+// Target orbit-altitude limits (altitude_ref.hpp) [km]. PROVISIONAL placeholders: the input
+// range confirmed by the D4 experiment (SPEC 9.0, stage X) will replace them.
+inline constexpr double kTargetAltitudeMinKm = 160.0;
+inline constexpr double kTargetAltitudeMaxKm = 40000.0;
+
+// Checks that keep the computation well defined: finite values, payload > 0, |latitude| < 90,
+// the inclination reachable from the latitude (|lat| <= i <= 180 - |lat|), a valid date, local
+// solar time in [0, 24), target altitudes > 0 (apogee >= perigee), satellite values >= 0,
+// solar values and orbit days. Empty: valid; otherwise the first problem in Korean.
+std::string check_mission_inputs(const MissionInputs& in);
+
+// Empty when the inputs may start a mission; otherwise the first problem in Korean:
+// check_mission_inputs, then the target altitudes within [kTargetAltitudeMinKm,
+// kTargetAltitudeMaxKm] (circular: the altitude; elliptical: perigee >= minimum and
+// apogee <= maximum). run_mission applies it.
+std::string validate_inputs(const MissionInputs& in);
+
+// The setup screen's line about the target altitudes (neutral, no reachability estimate).
+std::string target_range_text();
+
+}  // namespace fts::sim

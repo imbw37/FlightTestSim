@@ -6,7 +6,7 @@
 #include <numbers>
 #include <stdexcept>
 
-#include "experiment.hpp"
+#include "decided_config.hpp"
 #include "fts/elements.hpp"
 #include "guided_flight.hpp"
 
@@ -144,22 +144,7 @@ fts::d3::VehicleSpec test_rocket(double payload) {
 }
 
 PlanConfig plan_config(const Mission& m, const RunSettings& s) {
-  PlanConfig c;
-  c.vehicle = mission_vehicle(m);
-  GuidanceConfig& g = c.guidance;
-  g.target = m.target;
-  g.h1 = s.h1;
-  g.h_dir = s.h_dir;
-  g.q_peg = s.q_peg;
-  g.t_g = s.t_g;
-  g.n_it = s.n_it;
-  g.t_freeze = s.t_freeze;
-  g.fairing_known = s.fairing_known;
-  g.peg.gravity = s.gravity == 1 ? GravityPrediction::NumericJ2 : GravityPrediction::Kepler;
-  g.peg_start_stage = s.peg_start_stage - 1;
-  c.h_plan = s.h_plan;
-  c.south = s.south;
-  return c;
+  return baseline_plan_config(mission_vehicle(m), m.target, s);
 }
 
 namespace {
@@ -349,20 +334,11 @@ MetricMap run_mission(const Mission& m0, const RunSettings& s, std::vector<std::
   if (!pr.ok || !s.sixdof) return o;
   // ---------------------------------------------------------------- 6DOF
   const fts::d3::VehicleSpec v = mission_vehicle(m);
-  fts::d3::FlightConfig fc = fts::d3::base_config(v);
-  fc.restart_test = false;
-  fc.t_max = 1e6;
-  fc.azimuth_relative = pr.psi;
-  fc.dt = fc.control_dt = s.dt;
-  fc.log_dt = s.log_dt;
+  fts::d3::FlightConfig fc = baseline_flight_config(v, pr, s);
   for (const std::string& kv : s.d3_settings) fts::d3::apply_setting(fc, kv);
-  GuidanceConfig gc = pc.guidance;
-  gc.apogee_bias = pr.apogee_bias;
-  gc.t_fairing_plan = pf.t_fairing;
-  GuidedFlight gf(gc, v, env, pf.table, s.h_coast);
+  GuidedFlight gf(flight_guidance_config(pc, pr), v, env, pf.table, s.h_coast);
   fts::d3::Flight fl(fc, w);
-  fl.set_guidance(&gf);
-  fl.mutable_command().set_phase_times(pf.t_vertical, pf.t_hold_end);
+  connect_guidance(fl, gf, pr);
   const auto c1 = std::chrono::steady_clock::now();
   fl.run();
   gf.finish(fl);

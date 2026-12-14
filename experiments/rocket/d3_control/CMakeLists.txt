@@ -4,7 +4,7 @@
 # are a library; d3_main.cpp and tests_*.cpp are the experiment program.
 add_library(fts_d3_control STATIC
   vehicle.cpp mass_model.cpp quadrature.cpp eom.cpp report.cpp aero_dist.cpp world.cpp
-  controller.cpp margins.cpp gust.cpp command.cpp flight.cpp)
+  controller.cpp margins.cpp gust.cpp command.cpp flight.cpp decided_config.cpp)
 target_include_directories(fts_d3_control PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(fts_d3_control PUBLIC cxx_std_20)
 target_link_libraries(fts_d3_control PUBLIC fts_physics fts_d2_aero)

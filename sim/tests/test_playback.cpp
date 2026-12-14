@@ -41,7 +41,7 @@ MissionResult single_snapshot_result() {
     r.ascent.push_back(a);
   }
   const double t_end = r.ascent.back().t;
-  r.events = {{0, "이륙"}, {t_end, "비행 종료(궤도 미달)"}, {t_end, "재진입"}};
+  r.events = {{0, "이륙"}, {t_end, "비행 종료(목표 미달)"}, {t_end, "재진입"}};
   r.insertion.sep_time = t_end;
   r.orbit.snapshots = {{t_end, {r.ascent.back().r, r.ascent.back().v}}};
   r.orbit.reentered = true;
