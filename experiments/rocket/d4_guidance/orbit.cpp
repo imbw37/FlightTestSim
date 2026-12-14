@@ -1,5 +1,6 @@
 #include "orbit.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace fts::d4 {
