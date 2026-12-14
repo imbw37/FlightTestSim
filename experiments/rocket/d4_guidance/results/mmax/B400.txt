@@ -1,0 +1,6 @@
+  payload 5000.000 kg: J 1364.9276 kg
+  payload 6516.586 kg: J 43.1081 kg
+  payload 6566.046 kg: J -1.4468 kg
+  payload 6564.440 kg: J 0.0020 kg
+  payload 6550.000 kg: J 13.0246 kg
+METRICS m_max=6550 j_at_mmax=13.024580060261668 p_zero=6564.4400744153754 plans=5

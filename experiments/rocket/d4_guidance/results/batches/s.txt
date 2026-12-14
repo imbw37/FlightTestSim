@@ -1,0 +1,12 @@
+# stage S (SPEC 9.0): h_plan 0.05 s vs baseline 0.01 s (4 reference missions); h_coast 50 ms vs 1 ms (3 two-burn missions)
+base_A500 A500
+base_A1200 A1200
+base_B400 B400
+base_BGTO BGTO
+hplan05_A500 A500 hplan=0.05
+hplan05_A1200 A1200 hplan=0.05
+hplan05_B400 B400 hplan=0.05
+hplan05_BGTO BGTO hplan=0.05
+hcoast50_A500 A500 hcoast=0.05
+hcoast50_A1200 A1200 hcoast=0.05
+hcoast50_B400 B400 hcoast=0.05

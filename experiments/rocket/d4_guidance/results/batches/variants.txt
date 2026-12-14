@@ -1,0 +1,30 @@
+# amendments of decision 0006 (variants): V1 keepig=1 (integrator kept across the same-engine restart coast), V2 d3.wn_min=2.5 (A), V1+V2
+V1_A1200_mis0 A1200 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=0 keepig=1
+V1_A1200_mis90 A1200 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=90 keepig=1
+V1_A1200_mis180 A1200 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=180 keepig=1
+V1_A1200_mis270 A1200 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=270 keepig=1
+V1_A1200_gust A1200 hplan=0.05 hcoast=0.05 d3.gust_shape=4 d3.gust_hb_km=8 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90 keepig=1
+V1_X02_A1200-97.6 A1200-97.6 hplan=0.05 hcoast=0.05 lat=0 d3.misalign=0.4 d3.misalign_az=90 keepig=1
+V1_X03_A1200-97.6 A1200-97.6 hplan=0.05 hcoast=0.05 lat=0 d3.misalign=0.4 d3.misalign_az=270 keepig=1
+V1_A500_mis0 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=0 keepig=1
+V1_A500_mis90 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=90 keepig=1
+V1_A500_mis180 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=180 keepig=1
+V1_A500_mis270 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=270 keepig=1
+V1_A500_gust A500 hplan=0.05 hcoast=0.05 d3.gust_shape=4 d3.gust_hb_km=8 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90 keepig=1
+V2_A500_mis0 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=0 d3.wn_min=2.5
+V2_A500_mis90 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=90 d3.wn_min=2.5
+V2_A500_mis180 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=180 d3.wn_min=2.5
+V2_A500_mis270 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=270 d3.wn_min=2.5
+V2_A500_gust A500 hplan=0.05 hcoast=0.05 d3.gust_shape=4 d3.gust_hb_km=8 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90 d3.wn_min=2.5
+V12_A1200_mis0 A1200 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=0 keepig=1 d3.wn_min=2.5
+V12_A1200_mis90 A1200 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=90 keepig=1 d3.wn_min=2.5
+V12_A1200_mis180 A1200 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=180 keepig=1 d3.wn_min=2.5
+V12_A1200_mis270 A1200 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=270 keepig=1 d3.wn_min=2.5
+V12_A1200_gust A1200 hplan=0.05 hcoast=0.05 d3.gust_shape=4 d3.gust_hb_km=8 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90 keepig=1 d3.wn_min=2.5
+V12_X02_A1200-97.6 A1200-97.6 hplan=0.05 hcoast=0.05 lat=0 d3.misalign=0.4 d3.misalign_az=90 keepig=1 d3.wn_min=2.5
+V12_X03_A1200-97.6 A1200-97.6 hplan=0.05 hcoast=0.05 lat=0 d3.misalign=0.4 d3.misalign_az=270 keepig=1 d3.wn_min=2.5
+V12_A500_mis0 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=0 keepig=1 d3.wn_min=2.5
+V12_A500_mis90 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=90 keepig=1 d3.wn_min=2.5
+V12_A500_mis180 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=180 keepig=1 d3.wn_min=2.5
+V12_A500_mis270 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=270 keepig=1 d3.wn_min=2.5
+V12_A500_gust A500 hplan=0.05 hcoast=0.05 d3.gust_shape=4 d3.gust_hb_km=8 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90 keepig=1 d3.wn_min=2.5

@@ -1,0 +1,75 @@
+# adaptive theta_k scan vs full scan, planner only (bit identity)
+ad_F1_A300-51.6_N A300-51.6 hplan=0.05 sixdof=0 adaptive=1 south=0
+ad_F1_A300-51.6_S A300-51.6 hplan=0.05 sixdof=0 adaptive=1 south=1
+ad_F1_A500-51.6_N A500-51.6 hplan=0.05 sixdof=0 adaptive=1 south=0
+ad_F1_A500-51.6_S A500-51.6 hplan=0.05 sixdof=0 adaptive=1 south=1
+ad_F1_A800-51.6_N A800-51.6 hplan=0.05 sixdof=0 adaptive=1 south=0
+ad_F1_A800-51.6_S A800-51.6 hplan=0.05 sixdof=0 adaptive=1 south=1
+ad_F1_A1200-51.6_N A1200-51.6 hplan=0.05 sixdof=0 adaptive=1 south=0
+ad_F1_A1200-51.6_S A1200-51.6 hplan=0.05 sixdof=0 adaptive=1 south=1
+ad_F1_A300-97.6_N A300-97.6 hplan=0.05 sixdof=0 adaptive=1 south=0
+ad_F1_A300-97.6_S A300-97.6 hplan=0.05 sixdof=0 adaptive=1 south=1
+ad_F1_A500-97.6_N A500-97.6 hplan=0.05 sixdof=0 adaptive=1 south=0
+ad_F1_A500-97.6_S A500-97.6 hplan=0.05 sixdof=0 adaptive=1 south=1
+ad_F1_A800-97.6_N A800-97.6 hplan=0.05 sixdof=0 adaptive=1 south=0
+ad_F1_A800-97.6_S A800-97.6 hplan=0.05 sixdof=0 adaptive=1 south=1
+ad_F1_A1200-97.6_N A1200-97.6 hplan=0.05 sixdof=0 adaptive=1 south=0
+ad_F1_A1200-97.6_S A1200-97.6 hplan=0.05 sixdof=0 adaptive=1 south=1
+ad_F1_B400_N B400 hplan=0.05 sixdof=0 adaptive=1 south=0
+ad_F1_B400_S B400 hplan=0.05 sixdof=0 adaptive=1 south=1
+ad_F1_BGTO_N BGTO hplan=0.05 sixdof=0 adaptive=1 south=0
+ad_F1_BGTO_S BGTO hplan=0.05 sixdof=0 adaptive=1 south=1
+ad_X01 A1200-97.6 hplan=0.05 sixdof=0 adaptive=1 lat=0
+ad_X04 A500-51.6 hplan=0.05 sixdof=0 adaptive=1 lat=-35 south=1
+ad_X05 A500-97.6 hplan=0.05 sixdof=0 adaptive=1 lat=60
+ad_X06 A500-51.6 hplan=0.05 sixdof=0 adaptive=1 east=1
+ad_X07 A200-51.6 hplan=0.05 sixdof=0 adaptive=1
+ad_X08 A250-51.6 hplan=0.05 sixdof=0 adaptive=1
+ad_X09 A260-51.6 hplan=0.05 sixdof=0 adaptive=1
+ad_X10 A300x1000-51.6 hplan=0.05 sixdof=0 adaptive=1
+ad_X11 A800x1500-51.6 hplan=0.05 sixdof=0 adaptive=1
+ad_X12 A1200-97.6 hplan=0.05 sixdof=0 adaptive=1 payload=345
+ad_X13 A1200-97.6 hplan=0.05 sixdof=0 adaptive=1 payload=379.5
+ad_M_A500 A500 hplan=0.05 sixdof=0 adaptive=1 payload=510
+ad_M_A1200 A1200-97.6 hplan=0.05 sixdof=0 adaptive=1 payload=345
+ad_M_B400 B400 hplan=0.05 sixdof=0 adaptive=1 payload=6550
+ad_M_BGTO BGTO hplan=0.05 sixdof=0 adaptive=1 payload=2650
+full_F1_A300-51.6_N A300-51.6 hplan=0.05 sixdof=0 adaptive=0 south=0
+full_F1_A300-51.6_S A300-51.6 hplan=0.05 sixdof=0 adaptive=0 south=1
+full_F1_A500-51.6_N A500-51.6 hplan=0.05 sixdof=0 adaptive=0 south=0
+full_F1_A500-51.6_S A500-51.6 hplan=0.05 sixdof=0 adaptive=0 south=1
+full_F1_A800-51.6_N A800-51.6 hplan=0.05 sixdof=0 adaptive=0 south=0
+full_F1_A800-51.6_S A800-51.6 hplan=0.05 sixdof=0 adaptive=0 south=1
+full_F1_A1200-51.6_N A1200-51.6 hplan=0.05 sixdof=0 adaptive=0 south=0
+full_F1_A1200-51.6_S A1200-51.6 hplan=0.05 sixdof=0 adaptive=0 south=1
+full_F1_A300-97.6_N A300-97.6 hplan=0.05 sixdof=0 adaptive=0 south=0
+full_F1_A300-97.6_S A300-97.6 hplan=0.05 sixdof=0 adaptive=0 south=1
+full_F1_A500-97.6_N A500-97.6 hplan=0.05 sixdof=0 adaptive=0 south=0
+full_F1_A500-97.6_S A500-97.6 hplan=0.05 sixdof=0 adaptive=0 south=1
+full_F1_A800-97.6_N A800-97.6 hplan=0.05 sixdof=0 adaptive=0 south=0
+full_F1_A800-97.6_S A800-97.6 hplan=0.05 sixdof=0 adaptive=0 south=1
+full_F1_A1200-97.6_N A1200-97.6 hplan=0.05 sixdof=0 adaptive=0 south=0
+full_F1_A1200-97.6_S A1200-97.6 hplan=0.05 sixdof=0 adaptive=0 south=1
+full_F1_B400_N B400 hplan=0.05 sixdof=0 adaptive=0 south=0
+full_F1_B400_S B400 hplan=0.05 sixdof=0 adaptive=0 south=1
+full_F1_BGTO_N BGTO hplan=0.05 sixdof=0 adaptive=0 south=0
+full_F1_BGTO_S BGTO hplan=0.05 sixdof=0 adaptive=0 south=1
+full_X01 A1200-97.6 hplan=0.05 sixdof=0 adaptive=0 lat=0
+full_X04 A500-51.6 hplan=0.05 sixdof=0 adaptive=0 lat=-35 south=1
+full_X05 A500-97.6 hplan=0.05 sixdof=0 adaptive=0 lat=60
+full_X06 A500-51.6 hplan=0.05 sixdof=0 adaptive=0 east=1
+full_X07 A200-51.6 hplan=0.05 sixdof=0 adaptive=0
+full_X08 A250-51.6 hplan=0.05 sixdof=0 adaptive=0
+full_X09 A260-51.6 hplan=0.05 sixdof=0 adaptive=0
+full_X10 A300x1000-51.6 hplan=0.05 sixdof=0 adaptive=0
+full_X11 A800x1500-51.6 hplan=0.05 sixdof=0 adaptive=0
+full_X12 A1200-97.6 hplan=0.05 sixdof=0 adaptive=0 payload=345
+full_X13 A1200-97.6 hplan=0.05 sixdof=0 adaptive=0 payload=379.5
+full_M_A500 A500 hplan=0.05 sixdof=0 adaptive=0 payload=510
+full_M_A1200 A1200-97.6 hplan=0.05 sixdof=0 adaptive=0 payload=345
+full_M_B400 B400 hplan=0.05 sixdof=0 adaptive=0 payload=6550
+full_M_BGTO BGTO hplan=0.05 sixdof=0 adaptive=0 payload=2650
+ad_X02 A1200-97.6 hplan=0.05 sixdof=0 adaptive=1 lat=0 d3.misalign=0.4 d3.misalign_az=90
+ad_X03 A1200-97.6 hplan=0.05 sixdof=0 adaptive=1 lat=0 d3.misalign=0.4 d3.misalign_az=270
+full_X02 A1200-97.6 hplan=0.05 sixdof=0 adaptive=0 lat=0 d3.misalign=0.4 d3.misalign_az=90
+full_X03 A1200-97.6 hplan=0.05 sixdof=0 adaptive=0 lat=0 d3.misalign=0.4 d3.misalign_az=270
