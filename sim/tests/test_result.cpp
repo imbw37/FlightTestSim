@@ -227,6 +227,7 @@ TEST_CASE("orbit run uses the epoch of the mission's world (review F5a)") {
 
 TEST_CASE("CSV export writes and re-reads (Hangul folder)") {
   MissionInputs in;
+  in.launch = LaunchSolution::South;
   MissionResult r;
   const AscentRun a = reached_two_burn();
   r.events = mission_events(a);
@@ -304,6 +305,7 @@ TEST_CASE("CSV export writes and re-reads (Hangul folder)") {
   CHECK(summary.find("\"기울이기 각\",2.7112668103569257,\"°\"") != std::string::npos);
   CHECK(summary.find("\"계획 비행 수\",24,\"회\"") != std::string::npos);
   CHECK(summary.find("\"반장축 판정(1 km)\",\"기준 안\"") != std::string::npos);
+  CHECK(summary.find("\"발사 방향 해\",\"남쪽\"") != std::string::npos);  // the input, not the default
   for (const char* row : {"\"반장축 목표\",6878.125,\"km\"", "\"반장축\",6878.25,\"km\"", "\"반장축 차이\",125,\"m\"",
                           "\"이심률 목표\",0.015625,", "\"이심률\",0.03125,", "\"이심률 차이\",0.0078125,",
                           "\"이심률 판정(0.001)\",\"기준 밖\"", "\"경사각 목표\",51.5,\"°\"", "\"경사각\",51.75,\"°\"",

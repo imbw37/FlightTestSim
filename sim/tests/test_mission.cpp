@@ -272,6 +272,8 @@ TEST_CASE("input check: the altitude limits of decision 0007") {
   CHECK(kTargetAltitudeMinKm == 200.0);
   in.alt_km = kTargetAltitudeMinKm - 0.5;
   CHECK(validate_inputs(in) == "목표 고도 199.5 km는 입력 범위(200 ~ 40,000 km) 밖입니다.");
+  in.alt_km = kTargetAltitudeMaxKm;  // the limits themselves are inside the range
+  CHECK(validate_inputs(in).empty());
   in.alt_km = kTargetAltitudeMaxKm + 1;
   CHECK_FALSE(validate_inputs(in).empty());
   in.alt_km = 30000;  // far beyond rocket A's reach: the planner decides that, not the check
@@ -281,8 +283,11 @@ TEST_CASE("input check: the altitude limits of decision 0007") {
   MissionInputs el;
   el.kind = TargetKind::Elliptical;
   CHECK(validate_inputs(el).empty());  // 250 x 35,786 km
-  el.perigee_km = 150;
+  el.perigee_km = 199.5;  // between the provisional 160 km and decision 0007's 200 km
   CHECK(validate_inputs(el).find("근지점") != std::string::npos);
+  el.perigee_km = kTargetAltitudeMinKm;
+  el.apogee_km = kTargetAltitudeMaxKm;
+  CHECK(validate_inputs(el).empty());
   el.perigee_km = 250;
   el.apogee_km = 40001;
   CHECK(validate_inputs(el).find("원지점") != std::string::npos);
@@ -290,6 +295,29 @@ TEST_CASE("input check: the altitude limits of decision 0007") {
   CHECK(validate_inputs(el) == "목표 원지점 고도는 근지점 고도보다 낮을 수 없습니다.");
   CHECK(target_range_text().find("200 ~ 40,000 km") != std::string::npos);
   CHECK(target_range_text().find("잠정") == std::string::npos);
+}
+
+TEST_CASE("product settings: decision 0006 as amended by decision 0007 (section 2.10)") {
+  const d4::PlanResult pr;  // baseline_flight_config reads only the launch azimuth from it
+  for (const double payload : {1.0, 300.0, 5000.0}) {
+    CAPTURE(payload);
+    const d3::FlightConfig a =
+        d4::baseline_flight_config(d4::example_vehicle("A", payload), pr, d4::product_settings());
+    CHECK(a.keep_integrator_restart);
+    CHECK(a.ctl.wn_min == 2.5);
+    const d3::FlightConfig b =
+        d4::baseline_flight_config(d4::example_vehicle("B", payload), pr, d4::product_settings());
+    CHECK(b.keep_integrator_restart);
+    CHECK(b.ctl.wn_min == 2.0);
+  }
+  // the experiment's baseline stays decision 0006 as first decided (D3 results, D4 test V9)
+  for (const char* rocket : {"A", "B"}) {
+    CAPTURE(std::string(rocket));
+    const d3::FlightConfig c =
+        d4::baseline_flight_config(d4::example_vehicle(rocket, 300.0), pr, d4::AscentSettings{});
+    CHECK_FALSE(c.keep_integrator_restart);
+    CHECK(c.ctl.wn_min == 2.0);
+  }
 }
 
 TEST_CASE("guidance target uses both ellipse altitudes") {
