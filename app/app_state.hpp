@@ -75,6 +75,7 @@ struct AppState {
   std::vector<std::filesystem::path> data_searched;   // the folders searched (for the message)
   std::string font_name;                              // the screen font in use (info window)
   bool show_info = false;
+  std::filesystem::path exe_dir;                      // the results folder is made next to it
 
   MissionRunner runner;
   double ascent_wall_s = -1;    // wall-clock seconds of the ascent, once the orbit stage is seen
@@ -83,6 +84,8 @@ struct AppState {
   sim::MissionResult result;    // the finished (or cancelled-in-orbit) mission
   std::string run_error;        // error of the last run, shown on the setup screen
   PlaybackState playback;       // reset with the result
+  bool show_result = false;     // the result summary window (ui_panels.cpp)
+  std::string save_message;     // outcome of the last 결과 저장 (folder or error)
 };
 
 // Starts the mission with the current inputs on the worker and shows the progress screen.
@@ -94,6 +97,9 @@ void update(AppState& app);
 // The answer to the question after a cancel during the orbit run.
 void play_partial(AppState& app);
 void back_to_setup(AppState& app);
+// 결과 저장: the CSV files of the result into <exe_dir>/results/result_<local time>/;
+// save_message tells where (or why not).
+void save_result(AppState& app);
 
 // Screens (ui_setup.cpp, ui_progress.cpp, ui_playback.cpp). `top` is the banner height [px].
 void draw_setup(AppState& app, float top);

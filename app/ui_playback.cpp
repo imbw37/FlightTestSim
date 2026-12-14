@@ -120,22 +120,13 @@ void speed_buttons(PlaybackState& pb, sim::Phase phase) {
 void info_panel(AppState& app, const ImVec2& pos, const ImVec2& size) {
   PlaybackState& pb = app.playback;
   const sim::Timeline& tl = pb.clock.timeline();
-  const sim::InsertionSummary& ins = app.result.insertion;
   ImGui::SetNextWindowPos(pos);
   ImGui::SetNextWindowSize(size);
   if (ImGui::Begin("##playback_info", nullptr, kPanelFlags)) {
     ImGui::SeparatorText("재생");
     const bool ascent = sim::phase_at(tl, pb.clock.t()) == sim::Phase::Ascent;
     ImGui::Text("%s   %s", ascent ? "상승" : "궤도", time_text(tl, pb.clock.t()).c_str());
-    if (!ins.reached_orbit)
-      error_text(ins.outcome == sim::GuidanceOutcome::PropellantDepleted ? "목표 미달: 연료가 떨어졌습니다."
-                                                                         : "목표 미달: 유도가 끝나지 못했습니다.");
-    else if (!ins.target_met) error_text("목표 미달");
-    if (app.result.orbit.cancelled) {
-      ImGui::PushTextWrapPos(0.0f);
-      ImGui::TextUnformatted("궤도 계산을 도중에 취소한 결과입니다.");
-      ImGui::PopTextWrapPos();
-    }
+    outcome_lines(app);  // outcome sentences (incl. a cancelled orbit run), 결과 요약, 결과 저장
     info_details(pb, app.result, app.inputs);
   }
   ImGui::End();
@@ -223,6 +214,7 @@ void draw_playback(AppState& app, float top) {
   handle_camera_input(pb.view, view);
   draw_scene(pb.view, pb.scene, app.result, pb.clock.t(), view);
   info_panel(app, {view.w, top}, {width - view.w, body_h});
+  result_summary_window(app);
   graph_window(pb, app.result, {0, top + view_h}, {view.w, body_h - view_h});
   const bool back = control_bar(pb, app.result, {0, top + body_h}, {width, height - top - body_h});
   if (back) back_to_setup(app);  // last: it clears the result and this state

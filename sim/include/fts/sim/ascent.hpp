@@ -48,20 +48,31 @@ struct PlanSummary {
   double end_time = 0;      // predicted end of the ascent [s since lift-off]
 };
 
+// How the ascent ended. Only the first three give a state for the orbit run.
 enum class GuidanceOutcome {
   Reached,             // the guidance finished, no depletion, no guidance failure
   PropellantDepleted,  // the last stage ran out of propellant before the guidance's cutoff
   GuidanceFailed,      // PEG convergence failure, late cutoff, ... (failure_ko)
-  NotFinished,         // cancelled, ground contact or a non-finite state
+  GroundContact,       // the flight was stopped below the ground
+  NotFinite,           // the flight stopped with a non-finite state
+  Cancelled,           // stopped by the cancel flag
+  Unfinished,          // ended otherwise without the guidance's final cutoff (not expected)
 };
+// True when the ascent ended in a state the orbit run can start from.
+inline bool has_orbit_state(GuidanceOutcome o) {
+  return o == GuidanceOutcome::Reached || o == GuidanceOutcome::PropellantDepleted ||
+         o == GuidanceOutcome::GuidanceFailed;
+}
 
 struct AscentRun {
   PlanSummary plan;
   bool flown = false;           // the 6DOF flight started (the plan was found)
   bool cancelled = false;       // stopped by the cancel flag (planning or flight)
   bool ground_contact = false;  // the flight was stopped below the ground
-  GuidanceOutcome outcome = GuidanceOutcome::NotFinished;
+  GuidanceOutcome outcome = GuidanceOutcome::Unfinished;
   std::string failure_ko;       // GuidanceFailed: the reasons in Korean
+  int n_stages = 0;               // stages of the vehicle
+  bool last_stage_ignited = true; // false: the guidance reached the target with a lower stage
   // propellant left after the last cutoff: the cut stage and the stages above it (D3 empties a
   // separated stage) [kg], and the last stage's alone
   double remaining_kg = 0, remaining_last_kg = 0;

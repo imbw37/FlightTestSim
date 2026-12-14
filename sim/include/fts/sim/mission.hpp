@@ -30,11 +30,18 @@ namespace fts::sim {
 struct MissionEvent {
   double t = 0;  // [s] since lift-off
   // 이륙, 최대 동압, N단 정지·분리, 페어링 분리, N단 점화, 엔진 정지, 엔진 정지 (연료 소진),
-  // 관성 비행, 재점화, N단 점화 (둘째 연소), 위성 분리, 비행 종료(목표 미달), 재진입. The end of
-  // the flight is "위성 분리" when the guidance reached the target (InsertionSummary::
-  // reached_orbit) and "비행 종료(목표 미달)" otherwise.
+  // 관성 비행, 재점화, N단 점화 (둘째 연소), 위성 분리, 비행 종료(목표 미달), 지면 충돌,
+  // 계산 중단 (상태값 이상), 재진입. The end of the ascent is "위성 분리" when the guidance reached
+  // the target (InsertionSummary::reached_orbit), "지면 충돌" or "계산 중단 (상태값 이상)" when
+  // the flight was stopped (no orbit run), and "비행 종료(목표 미달)" otherwise. At the
+  // guidance's final cutoff only "엔진 정지" is listed (no coast, depletion or stage line).
   std::string label_ko;
 };
+
+// The project's accuracy criteria (D4 SPEC 0.1, 1.3) on the two-body elements at the last cutoff.
+inline constexpr double kCriterionAM = 1000.0;  // |a - a*| [m]
+inline constexpr double kCriterionE = 0.001;    // |e - e*|
+inline constexpr double kCriterionIDeg = 0.01;  // |i - i*| [deg]
 
 // The ascent's outcome and the two-body elements (d4::two_body, mu of decision 0001) of the
 // state at the last engine cutoff (the separation); altitudes are orbit altitudes
@@ -47,10 +54,16 @@ struct InsertionSummary {
   // The project's criteria on the elements at the last cutoff: |da| <= 1 km, |de| <= 0.001,
   // |di| <= 0.01 deg (D4 SPEC 0.1, 1.3).
   bool target_met = false;
-  GuidanceOutcome outcome = GuidanceOutcome::NotFinished;
+  GuidanceOutcome outcome = GuidanceOutcome::Unfinished;
   std::string failure_ko;  // GuidanceFailed: the reasons
+  int n_stages = 0;
+  bool last_stage_ignited = true;  // false: a lower stage reached the target (the last never burned)
+  double target_a_km = 0, target_e = 0, target_incl_deg = 0;  // a*, e*, i*
+  double target_perigee_km = 0, target_apogee_km = 0;          // the inputs' orbit altitudes
+  // Elements; NaN when the ascent gave no orbit state (has_orbit_state false).
   double perigee_km = 0, apogee_km = 0, incl_deg = 0, a_km = 0, e = 0;  // unbound: apogee +inf, a < 0
   double da_m = 0, de = 0, di_deg = 0;  // differences from the target (a - a*, e - e*, i - i*)
+  bool a_ok = false, e_ok = false, i_ok = false;  // each criterion (kCriterion*)
   double remaining_kg = 0;       // propellant left (cut stage and the stages above)
   double remaining_last_kg = 0;  // propellant left in the last stage
   double sep_time = 0;  // [s] since lift-off
@@ -113,5 +126,11 @@ struct MissionProgress {
 // orbit.
 MissionResult run_mission(const MissionInputs& in, const std::filesystem::path& data_dir,
                           MissionProgress& progress, const std::atomic<bool>& cancel);
+
+// Parts of run_mission (exposed for the tests).
+std::vector<MissionEvent> mission_events(const AscentRun& a);  // sorted by time, end label included
+InsertionSummary insertion_summary(const MissionInputs& in, const AscentRun& a);
+// The orbit run's scenario from the ascent's cutoff state, with the epoch of the mission's world.
+OrbitScenario orbit_scenario(const MissionInputs& in, const d3::World& world, const AscentRun& a);
 
 }  // namespace fts::sim

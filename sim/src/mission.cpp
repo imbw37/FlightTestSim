@@ -26,38 +26,52 @@ namespace {
 constexpr double kSunStepAscent = 10.0;  // s
 constexpr double kSunStepOrbit = 3600.0;  // s
 constexpr double kPlanFractionMax = 0.99;  // the planning bar never shows "done" before the plan is
-// The project's accuracy criteria (D4 SPEC 0.1, 1.3)
-constexpr double kCriterionA = 1000.0;     // m
-constexpr double kCriterionE = 0.001;
-constexpr double kCriterionIDeg = 0.01;    // deg
 constexpr const char* kSeparationLabel = "위성 분리";
 constexpr const char* kFailedEndLabel = "비행 종료(목표 미달)";
+constexpr const char* kGroundContactLabel = "지면 충돌";
+constexpr const char* kNotFiniteLabel = "계산 중단 (상태값 이상)";
 
 using Clock = std::chrono::steady_clock;
 double seconds_since(Clock::time_point t0) { return std::chrono::duration<double>(Clock::now() - t0).count(); }
 
 bool starts_with(const std::string& s, const char* p) { return s.rfind(p, 0) == 0; }
 
-// Korean labels of the guided flight's events (d3 flight.cpp: Flight::event calls). A
-// "final shutdown" at the time of a guidance cutoff only ends the flight and is not listed;
-// without a cutoff it is the last stage's depletion.
+// The time of the guidance's final cutoff: a "final shutdown" with a "guidance cutoff" at the
+// same time (any number of other events, e.g. the separation of a cut lower stage, may be logged
+// between them). NaN when the flight did not end by the guidance (depletion, ground contact, ...).
+double final_cutoff_time(const std::vector<d3::FlightEvent>& ev) {
+  const auto end = std::find_if(ev.rbegin(), ev.rend(), [](const d3::FlightEvent& e) { return e.what == "final shutdown"; });
+  if (end == ev.rend()) return std::numeric_limits<double>::quiet_NaN();
+  const bool cut = std::any_of(ev.begin(), ev.end(), [&](const d3::FlightEvent& e) {
+    return starts_with(e.what, "guidance cutoff") && e.t == end->t;
+  });
+  return cut ? end->t : std::numeric_limits<double>::quiet_NaN();
+}
+
+}  // namespace
+
 std::vector<MissionEvent> mission_events(const AscentRun& a) {
   std::vector<MissionEvent> out;
   const auto& ev = a.events;
-  for (size_t i = 0; i < ev.size(); ++i) {
-    const std::string& w = ev[i].what;
-    const double t = ev[i].t;
-    const bool ends_now = i + 1 < ev.size() && ev[i + 1].what == "final shutdown" && ev[i + 1].t == t;
+  const double t_final = final_cutoff_time(ev);
+  std::vector<double> coasts;  // guidance cutoffs followed by a coast
+  for (const d3::FlightEvent& e : ev) {
+    const std::string& w = e.what;
+    const double t = e.t;
+    if (t == t_final) {  // the final cutoff: "엔진 정지" only (the end label follows below)
+      if (starts_with(w, "guidance cutoff")) out.push_back({t, "엔진 정지"});
+      else if (w == "fairing separation") out.push_back({t, "페어링 분리"});
+      continue;
+    }
     if (w == "lift-off") {
       out.push_back({t, "이륙"});
     } else if (w == "fairing separation") {
       out.push_back({t, "페어링 분리"});
     } else if (starts_with(w, "guidance cutoff")) {
       out.push_back({t, "엔진 정지"});
-      if (!ends_now) out.push_back({t, "관성 비행"});  // a coast to the re-ignition follows
+      coasts.push_back(t);  // not the final cutoff: a coast to the re-ignition follows
     } else if (w == "final shutdown") {
-      const bool after_cut = i > 0 && starts_with(ev[i - 1].what, "guidance cutoff") && ev[i - 1].t == t;
-      if (!after_cut) out.push_back({t, "엔진 정지 (연료 소진)"});
+      out.push_back({t, "엔진 정지 (연료 소진)"});
     } else if (w == "last stage re-ignition") {
       out.push_back({t, "재점화"});
     } else if (starts_with(w, "stage ")) {  // "stage N burnout and separation", "stage N ignition[ (second burn)]"
@@ -67,12 +81,23 @@ std::vector<MissionEvent> mission_events(const AscentRun& a) {
       else if (w.find("ignition") != std::string::npos) out.push_back({t, std::to_string(n) + "단 점화"});
       else out.push_back({t, w});
     } else if (starts_with(w, "state not finite")) {
-      out.push_back({t, "계산 중단 (상태값 이상)"});
+      out.push_back({t, kNotFiniteLabel});
     } else {
       out.push_back({t, w});  // not produced by the guided flight
     }
   }
+  for (double t : coasts) out.push_back({t, "관성 비행"});  // after the other events at that time
   if (a.q_max > 0) out.push_back({a.t_q_max, "최대 동압"});
+  // the end of the ascent
+  switch (a.outcome) {
+    case GuidanceOutcome::Reached: out.push_back({a.t_cut, kSeparationLabel}); break;
+    case GuidanceOutcome::PropellantDepleted:
+    case GuidanceOutcome::GuidanceFailed:
+    case GuidanceOutcome::Unfinished: out.push_back({a.t_cut, kFailedEndLabel}); break;
+    case GuidanceOutcome::GroundContact: out.push_back({a.t_cut, kGroundContactLabel}); break;
+    case GuidanceOutcome::NotFinite:  // "state not finite" is in the flight's events
+    case GuidanceOutcome::Cancelled: break;
+  }
   std::stable_sort(out.begin(), out.end(), [](const MissionEvent& x, const MissionEvent& y) { return x.t < y.t; });
   return out;
 }
@@ -85,10 +110,22 @@ InsertionSummary insertion_summary(const MissionInputs& in, const AscentRun& a) 
   s.outcome = a.outcome;
   s.failure_ko = a.failure_ko;
   s.reached_orbit = a.outcome == GuidanceOutcome::Reached;
+  s.n_stages = a.n_stages;
+  s.last_stage_ignited = a.last_stage_ignited;
   s.remaining_kg = a.remaining_kg;
   s.remaining_last_kg = a.remaining_last_kg;
-  const d4::TwoBody tb = d4::two_body(a.r_cut, a.v_cut);
   const d4::Target target = guidance_target(in);
+  s.target_a_km = target.a_star() / 1e3;
+  s.target_e = target.e_star();
+  s.target_incl_deg = in.incl_deg;
+  s.target_perigee_km = in.kind == TargetKind::Circular ? in.alt_km : in.perigee_km;
+  s.target_apogee_km = in.kind == TargetKind::Circular ? in.alt_km : in.apogee_km;
+  if (!has_orbit_state(a.outcome)) {  // no orbit: no elements
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    s.a_km = s.e = s.incl_deg = s.perigee_km = s.apogee_km = s.da_m = s.de = s.di_deg = nan;
+    return s;
+  }
+  const d4::TwoBody tb = d4::two_body(a.r_cut, a.v_cut);
   s.a_km = tb.a / 1e3;
   s.e = tb.e;
   s.incl_deg = tb.i / c::DEG;
@@ -97,10 +134,25 @@ InsertionSummary insertion_summary(const MissionInputs& in, const AscentRun& a) 
   s.da_m = tb.a - target.a_star();
   s.de = tb.e - target.e_star();
   s.di_deg = (tb.i - target.inc) / c::DEG;
-  s.target_met = tb.energy < 0 && std::fabs(s.da_m) <= kCriterionA && std::fabs(s.de) <= kCriterionE &&
-                 std::fabs(s.di_deg) <= kCriterionIDeg;
+  s.a_ok = std::fabs(s.da_m) <= kCriterionAM;
+  s.e_ok = std::fabs(s.de) <= kCriterionE;
+  s.i_ok = std::fabs(s.di_deg) <= kCriterionIDeg;
+  s.target_met = tb.energy < 0 && s.a_ok && s.e_ok && s.i_ok;
   return s;
 }
+
+OrbitScenario orbit_scenario(const MissionInputs& in, const d3::World& world, const AscentRun& a) {
+  OrbitScenario sc;
+  sc.initial = {a.r_cut, a.v_cut};
+  sc.t0 = a.t_cut;
+  sc.epoch = world.ephemeris().epoch();  // the mission's one world
+  sc.sat = {in.drag_bc, in.srp_bc};
+  sc.solar = in.solar;
+  sc.max_days = in.orbit_days;
+  return sc;
+}
+
+namespace {
 
 // Korean text of a failed plan (the planner's reasons are English, planner.cpp).
 std::string plan_failure_ko(const PlanSummary& p) {
@@ -198,16 +250,14 @@ void run(const MissionInputs& in, const std::filesystem::path& data_dir, Mission
   }
   prog.fraction = 1.0;
   res.insertion = insertion_summary(in, a);
-  res.events.push_back({t_sep, res.insertion.reached_orbit ? kSeparationLabel : kFailedEndLabel});
+  if (!has_orbit_state(a.outcome)) {  // ground contact, a non-finite state: no orbit run
+    res.insertion.sep_time = res.ascent.empty() ? 0.0 : res.ascent.back().t;
+    add_sun_directions(res, world.ephemeris(), res.insertion.sep_time, res.insertion.sep_time);
+    return;
+  }
 
   // ---- orbit, from the state at the last engine cutoff
-  OrbitScenario sc;
-  sc.initial = {a.r_cut, a.v_cut};
-  sc.t0 = t_sep;
-  sc.epoch = world.ephemeris().epoch();
-  sc.sat = {in.drag_bc, in.srp_bc};
-  sc.solar = in.solar;
-  sc.max_days = in.orbit_days;
+  const OrbitScenario sc = orbit_scenario(in, world, a);
   prog.sim_time = t_sep;
   prog.fraction = 0.0;
   // the reference of the daily means (run_orbit's geodetic altitude), until the first one

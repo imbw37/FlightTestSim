@@ -70,8 +70,10 @@ std::vector<AscentSample> ascent_samples(const d3::Flight& f, const d3::World& w
     a.stage = std::min(bottom, v.n_stages() - 1);
     out.push_back(a);
   }
-  // the final state (not a log row unless the times coincide)
+  // the final state (not a log row unless the times coincide); none after a non-finite state
+  // (the log rows before it are finite: each is the state at a frame start)
   const d3::State& s = f.state();
+  if (!std::isfinite(norm(r_end) + norm(v_end) + s.t)) return out;
   if (!out.empty() && !(s.t > out.back().t + 1e-9)) out.pop_back();
   const AtmosphereState atm = world.atmosphere(s.t, r_end);
   const Vec3 v_air = v_end - cross(d3::World::earth_rate(), r_end);
@@ -190,11 +192,20 @@ AscentRun run_ascent(const MissionInputs& in, const d3::World& world, const Asce
   const d4::GuidedStats& st = gf.stats();
   const d3::State& y = fl.state();
   const bool done = gf.guidance().phase() == d4::GuidePhase::Done;
-  if (out.cancelled || out.ground_contact || !fl.metrics().finite) out.outcome = GuidanceOutcome::NotFinished;
+  if (out.cancelled) out.outcome = GuidanceOutcome::Cancelled;
+  else if (!fl.metrics().finite) out.outcome = GuidanceOutcome::NotFinite;
+  else if (out.ground_contact) out.outcome = GuidanceOutcome::GroundContact;
   else if (st.depleted) out.outcome = GuidanceOutcome::PropellantDepleted;
   else if (gs.failed()) out.outcome = GuidanceOutcome::GuidanceFailed;
   else if (done) out.outcome = GuidanceOutcome::Reached;
-  else out.outcome = GuidanceOutcome::NotFinished;
+  else out.outcome = GuidanceOutcome::Unfinished;
+  out.n_stages = v.n_stages();
+  {  // "stage N ignition" of the last stage (stage 1 burns from lift-off)
+    const std::string last_ign = "stage " + std::to_string(v.n_stages()) + " ignition";
+    out.last_stage_ignited = v.n_stages() == 1 || std::any_of(fl.events().begin(), fl.events().end(), [&](const d3::FlightEvent& e) {
+                               return e.what.rfind(last_ign, 0) == 0;
+                             });
+  }
   if (out.outcome == GuidanceOutcome::GuidanceFailed) out.failure_ko = guidance_failure_ko(gs);
 
   // State at the last engine cutoff (D4 SPEC 1.3, as missions.cpp): after the guidance's final

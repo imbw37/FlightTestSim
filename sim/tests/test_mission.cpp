@@ -12,6 +12,7 @@
 #include <string>
 #include <system_error>
 #include <thread>
+#include <vector>
 
 #include "fts/constants.hpp"
 #include "fts/ephemeris.hpp"
@@ -498,6 +499,50 @@ TEST_SUITE("slow") {
     CHECK(r.sun_dir.back().first == doctest::Approx(r.orbit.end_time));
     const auto& mid = r.sun_dir[r.sun_dir.size() / 2];
     CHECK(dot(mid.second, normalized(eph.sun_position(mid.first))) == doctest::Approx(1.0));
+  }
+
+  TEST_CASE("target reached by a lower stage: events and the last-stage line (review F1)") {
+    MissionInputs in;  // the review's case: B, 1 kg, 160 km, inclination 0 from the equator
+    in.rocket = RocketId::B, in.payload_kg = 1, in.alt_km = 160, in.incl_deg = 0, in.site_lat_deg = 0;
+    in.orbit_days = 0.1;
+    const MissionResult r = run(in);
+    REQUIRE(r.error_ko.empty());
+    CHECK(r.insertion.outcome == GuidanceOutcome::Reached);
+    CHECK_FALSE(r.insertion.last_stage_ignited);
+    std::vector<std::string> at_sep;
+    for (const MissionEvent& e : r.events)
+      if (e.t == r.insertion.sep_time) at_sep.push_back(e.label_ko);
+    CHECK(at_sep == std::vector<std::string>{"엔진 정지", "위성 분리"});
+    CHECK_FALSE(has_event(r, "관성 비행"));
+    CHECK_FALSE(has_event(r, "엔진 정지 (연료 소진)"));
+  }
+
+  TEST_CASE("south launch solution, direct insertion and an elliptical two-burn target") {
+    MissionInputs south;  // A 500 km, the descending solution
+    south.launch = LaunchSolution::South;
+    south.orbit_days = 0.1;
+    const MissionResult rs = run(south);
+    check_reached(south, rs);
+    CHECK(rs.plan.azimuth_deg > 90.0);  // north-east (47 deg) for the north solution
+
+    MissionInputs direct;  // A 200 km: one burn (below H_dir 250 km)
+    direct.alt_km = 200;
+    direct.orbit_days = 0.1;
+    const MissionResult rd = run(direct);
+    REQUIRE(rd.error_ko.empty());
+    CHECK(rd.insertion.reached_orbit);
+    CHECK(rd.insertion.target_met);
+    CHECK_FALSE(has_event(rd, "관성 비행"));
+    CHECK_FALSE(has_event(rd, "재점화"));
+
+    MissionInputs ell;  // A 300 x 1,000 km: two burns, both altitudes targeted
+    ell.kind = TargetKind::Elliptical, ell.perigee_km = 300, ell.apogee_km = 1000;
+    ell.orbit_days = 0.1;
+    const MissionResult re = run(ell);
+    check_reached(ell, re);
+    CHECK(has_event(re, "재점화"));
+    CHECK(std::fabs(re.insertion.perigee_km - 300) < 1.0);
+    CHECK(std::fabs(re.insertion.apogee_km - 1000) < 1.0);
   }
 
   TEST_CASE("mission cancel during the flight stops quickly") {

@@ -25,4 +25,11 @@ void info_details(PlaybackState& pb, const sim::MissionResult& r, const sim::Mis
 // vertical line marks the playback time on the graphs of the current phase.
 void graph_section(PlaybackState& pb, const sim::MissionResult& r);
 
+// The outcome sentences of the result (fts/sim/result_summary.hpp) and the buttons 결과 요약
+// (opens the summary window) and 결과 저장 (CSV files, save_result).
+void outcome_lines(AppState& app);
+// The result summary window while app.show_result: outcome, target vs achieved with the
+// differences and the criteria, remaining propellant, the plan's numbers, computation times.
+void result_summary_window(AppState& app);
+
 }  // namespace fts::app

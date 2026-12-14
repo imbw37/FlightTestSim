@@ -12,8 +12,10 @@
 
 #include "fts/constants.hpp"
 #include "fts/sim/readouts.hpp"
+#include "fts/sim/result_summary.hpp"
 #include "imgui.h"
 #include "implot.h"
+#include "ui_common.hpp"  // error_text
 
 namespace fts::app {
 
@@ -83,8 +85,8 @@ void orbit_rows(const sim::MissionResult& r, double t) {
   row({"분리 후", text("%.1f일", o.days)});
   row({"평균 고도(지표 기준)", o.has_daily ? text("%.1f km (%d일째 일평균)", o.mean_alt_km, o.day) : "아직 없음"});
   row({"F10.7", o.has_daily ? text("%.1f (일평균)", o.f107) : "아직 없음"});
-  row({"근지점 고도(순간)", km_text(o.perigee_km)});
-  row({"원지점 고도(순간)", km_text(o.apogee_km)});
+  row({"근지점 고도(순간, 적도 반지름 기준)", km_text(o.perigee_km)});
+  row({"원지점 고도(순간, 적도 반지름 기준)", km_text(o.apogee_km)});
   row({"경사각", deg_text(o.incl_deg)});
   row({"승교점 적경", deg_text(o.raan_deg)});
   row({"재진입", o.reentered ? text("분리 후 %.1f일", o.reentry_day) : "없음 (계산한 기간 안)"});
@@ -258,7 +260,7 @@ void info_details(PlaybackState& pb, const sim::MissionResult& r, const sim::Mis
     ImGui::SeparatorText("궤도");
     orbit_rows(r, t);
   }
-  if (t >= tl.t_sep) {
+  if (t >= tl.t_sep && !r.orbit.snapshots.empty()) {  // no orbit after ground contact / a non-finite state
     ImGui::SeparatorText("투입 궤도와 목표");
     insertion_table(r.insertion, in);
   }
@@ -267,6 +269,55 @@ void info_details(PlaybackState& pb, const sim::MissionResult& r, const sim::Mis
   const ImGuiStyle& style = ImGui::GetStyle();
   const float min_h = 4 * (ImGui::GetTextLineHeight() + 2 * style.CellPadding.y) + 2 * style.WindowPadding.y;
   event_list(pb, r, std::max(min_h, ImGui::GetContentRegionAvail().y));
+}
+
+void outcome_lines(AppState& app) {
+  const sim::OutcomeText o = sim::outcome_text(app.result);
+  ImGui::PushTextWrapPos(0.0f);
+  if (o.success) ImGui::TextUnformatted(o.headline.c_str());
+  else error_text(o.headline);
+  for (const std::string& n : o.notes) ImGui::TextUnformatted(n.c_str());
+  ImGui::PopTextWrapPos();
+  if (ImGui::Button("결과 요약")) app.show_result = !app.show_result;
+  ImGui::SameLine();
+  if (ImGui::Button("결과 저장")) save_result(app);
+  if (!app.save_message.empty()) {
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", app.save_message.c_str());
+    ImGui::PopTextWrapPos();
+  }
+}
+
+void result_summary_window(AppState& app) {
+  if (!app.show_result) return;
+  const ImGuiIO& io = ImGui::GetIO();
+  ImGui::SetNextWindowSize({io.DisplaySize.x * 0.55f, io.DisplaySize.y * 0.6f}, ImGuiCond_Appearing);
+  ImGui::SetNextWindowPos({io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f}, ImGuiCond_Appearing, {0.5f, 0.5f});
+  ImGui::SetNextWindowBgAlpha(1.0f);
+  if (ImGui::Begin("결과 요약", &app.show_result, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse)) {
+    const sim::MissionResult& r = app.result;
+    const sim::OutcomeText o = sim::outcome_text(r);
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextUnformatted(o.headline.c_str());
+    for (const std::string& n : o.notes) ImGui::TextUnformatted(n.c_str());
+    ImGui::PopTextWrapPos();
+    const std::vector<sim::SummaryRow> el = sim::element_rows(r);
+    if (!el.empty()) {
+      ImGui::SeparatorText("목표와 투입 궤도 (마지막 엔진 정지 순간의 2체 궤도)");
+      if (begin_rows("##elements", {"목표", "투입", "차이", "판정"})) {
+        ImGui::TableHeadersRow();
+        for (const sim::SummaryRow& e : el) row({e.name, e.target, e.achieved, e.diff, e.verdict});
+        ImGui::EndTable();
+      }
+      ImGui::TextDisabled("기준: 반장축 1 km, 이심률 0.001, 경사각 0.01°");
+    }
+    ImGui::SeparatorText("추진제와 발사 전 계획");
+    if (begin_rows("##plan", {"##value"})) {
+      for (const sim::ValueRow& v : sim::plan_rows(r)) row({v.name, v.value});
+      ImGui::EndTable();
+    }
+  }
+  ImGui::End();
 }
 
 void graph_section(PlaybackState& pb, const sim::MissionResult& r) {

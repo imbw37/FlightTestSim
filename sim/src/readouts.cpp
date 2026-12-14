@@ -61,7 +61,8 @@ FlightReadout ascent_readout(const MissionResult& r, double t) {
   out.speed = lerp(a.speed, b.speed);
   out.mach = lerp(a.mach, b.mach);
   out.q_kpa = lerp(a.q_kpa, b.q_kpa);
-  out.accel_g = lerp(a.accel_g, b.accel_g);
+  // not across an engine cutoff or ignition (thrust on at one sample only): the earlier sample
+  out.accel_g = (a.accel_g > 0) == (b.accel_g > 0) ? lerp(a.accel_g, b.accel_g) : a.accel_g;
   out.alpha_deg = lerp(a.alpha_deg, b.alpha_deg);
   out.gimbal_deg = lerp(a.gimbal_deg, b.gimbal_deg);
   out.prop_kg = a.stage == b.stage ? lerp(a.prop_kg, b.prop_kg) : a.prop_kg;

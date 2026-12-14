@@ -5,12 +5,15 @@ set(FTS_SIM_SOURCES
   src/input_check.cpp
   src/ascent.cpp
   src/mission.cpp
+  src/result_summary.cpp
+  src/result_csv.cpp
   src/app_logic.cpp
   src/playback.cpp
   src/readouts.cpp)
 set(FTS_SIM_TEST_SOURCES
   tests/test_main.cpp
   tests/test_mission.cpp
+  tests/test_result.cpp
   tests/test_app_logic.cpp
   tests/test_playback.cpp
   tests/test_readouts.cpp

@@ -251,6 +251,7 @@ int main(int argc, char** argv) {
 
   AppState app;
   const fs::path exe_dir = executable_dir();
+  app.exe_dir = exe_dir;
   app.data_dir = sim::find_data_dir(exe_dir);
   app.data_searched = sim::data_dir_candidates(exe_dir);
   sim::apply_rocket_defaults(app.inputs, opt->rocket, app.inputs.kind);

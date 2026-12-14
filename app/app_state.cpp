@@ -1,6 +1,10 @@
 #include "app_state.hpp"
 
+#include <ctime>
 #include <utility>
+
+#include "fts/sim/app_logic.hpp"
+#include "fts/sim/result_csv.hpp"
 
 namespace fts::app {
 
@@ -44,6 +48,8 @@ void start_mission(AppState& app) {
   app.ask_partial = false;
   app.result = {};
   app.playback = {};
+  app.show_result = false;
+  app.save_message.clear();
   app.runner.start(app.inputs, *app.data_dir);
   app.screen = Screen::Progress;
 }
@@ -73,8 +79,25 @@ void play_partial(AppState& app) {
   app.screen = Screen::Playback;
 }
 
+void save_result(AppState& app) {
+  const std::time_t now = std::time(nullptr);
+  std::tm tm{};
+#ifdef _WIN32
+  localtime_s(&tm, &now);
+#else
+  localtime_r(&now, &tm);
+#endif
+  const std::filesystem::path dir = app.exe_dir / "results" /
+                                    sim::result_folder_name(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour,
+                                                            tm.tm_min, tm.tm_sec);
+  const std::string err = sim::write_result_csv(app.result, app.inputs, dir);
+  app.save_message = err.empty() ? "저장했습니다: " + sim::path_utf8(dir) : err;
+}
+
 void back_to_setup(AppState& app) {
   app.ask_partial = false;
+  app.show_result = false;
+  app.save_message.clear();
   app.result = {};
   app.playback = {};
   app.screen = Screen::Setup;

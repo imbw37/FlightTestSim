@@ -21,7 +21,7 @@ struct FlightReadout {
   double speed = 0;     // inertial speed [m/s]
   double mach = 0;
   double q_kpa = 0;      // dynamic pressure
-  double accel_g = 0;    // thrust acceleration [g0]
+  double accel_g = 0;    // thrust acceleration [g0]; held at the earlier sample across a cutoff or ignition
   double alpha_deg = 0;  // total angle of attack
   double gimbal_deg = 0;
   double prop_kg = 0;  // propellant left in the bottom stage
