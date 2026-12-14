@@ -1,5 +1,6 @@
 #include "fts/sim/result_csv.hpp"
 
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <initializer_list>
@@ -175,10 +176,13 @@ bool write_daily(const std::filesystem::path& file, const MissionResult& r) {
   Csv c(file);
   c.row({"일", "평균 고도(지표 기준) [km]", "근지점 고도(적도 반지름 기준) [km]", "원지점 고도(적도 반지름 기준) [km]",
          "반장축 [km]", "이심률", "경사각 [°]", "승교점 적경 [°]", "F10.7"});
-  for (const DailyMean& d : r.orbit.daily)
+  for (const DailyMean& d : r.orbit.daily) {
+    // DailyMean::raan_deg is unwrapped (continuous over the days); the file gives it in [0, 360)
+    const double raan = d.raan_deg - 360.0 * std::floor(d.raan_deg / 360.0);
     c.row({std::to_string(d.day), num("%.4f", d.mean_alt_km), num("%.4f", d.perigee_alt_km),
            num("%.4f", d.apogee_alt_km), num("%.4f", d.a_km), num("%.8f", d.e), num("%.6f", d.i_deg),
-           num("%.6f", d.raan_deg), num("%.2f", d.f107)});
+           num("%.6f", raan), num("%.2f", d.f107)});
+  }
   return c.ok();
 }
 

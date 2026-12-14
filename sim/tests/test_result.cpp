@@ -243,7 +243,26 @@ TEST_CASE("CSV export writes and re-reads (Hangul folder)") {
     r.ascent.push_back(s);
   }
   r.orbit.snapshots = {{3136.3, {a.r_cut, a.v_cut}}, {3736.3, {a.r_cut, a.v_cut}}};
-  r.orbit.daily = {{1, 508.4, 499.9, 506.6, 6878.1, 0.0005, 51.6, 322.25, 70.0}};
+  r.orbit.daily = {{1, 508.4, 499.9, 506.6, 6878.1, 0.0005, 51.6, 322.25, 70.0},
+                   {2, 508.3, 499.8, 506.5, 6878.0, 0.0006, 51.7, 725.5, 71.0},    // unwrapped node: 725.5 -> 5.5
+                   {3, 508.2, 499.7, 506.4, 6877.9, 0.0007, 51.8, -10.25, 72.0}};  // -10.25 -> 349.75
+  // distinct values in every summary row (a swapped row or a unit slip must show)
+  r.insertion.target_a_km = 6878.125;
+  r.insertion.a_km = 6878.25;
+  r.insertion.da_m = 125.0;
+  r.insertion.target_e = 0.015625;
+  r.insertion.e = 0.03125;
+  r.insertion.de = 0.0078125;
+  r.insertion.target_incl_deg = 51.5;
+  r.insertion.incl_deg = 51.75;
+  r.insertion.di_deg = 0.25;
+  r.insertion.perigee_km = 499.5;
+  r.insertion.apogee_km = 500.5;
+  r.insertion.remaining_last_kg = 191.5;
+  r.insertion.remaining_kg = 192.25;
+  r.insertion.a_ok = true;
+  r.insertion.e_ok = false;
+  r.insertion.i_ok = false;
 
   const fs::path dir = fs::temp_directory_path() / fs::path(u8"fts 결과 저장 시험") / "result_20261214_120000";
   std::error_code ec;
@@ -277,12 +296,24 @@ TEST_CASE("CSV export writes and re-reads (Hangul folder)") {
   CHECK(lines(read(kCsvEvents)).back() == "3136.300,\"위성 분리\"");
   CHECK(lines(read(kCsvOrbit)).size() == 3);
   const std::vector<std::string> daily = lines(read(kCsvDaily));
-  REQUIRE(daily.size() == 2);
+  REQUIRE(daily.size() == 4);
   CHECK(daily[1] == "1,508.4000,499.9000,506.6000,6878.1000,0.00050000,51.600000,322.250000,70.00");
+  CHECK(daily[2] == "2,508.3000,499.8000,506.5000,6878.0000,0.00060000,51.700000,5.500000,71.00");
+  CHECK(daily[3] == "3,508.2000,499.7000,506.4000,6877.9000,0.00070000,51.800000,349.750000,72.00");
   const std::string summary = read(kCsvSummary);
   CHECK(summary.find("\"기울이기 각\",2.7112668103569257,\"°\"") != std::string::npos);
   CHECK(summary.find("\"계획 비행 수\",24,\"회\"") != std::string::npos);
   CHECK(summary.find("\"반장축 판정(1 km)\",\"기준 안\"") != std::string::npos);
+  for (const char* row : {"\"반장축 목표\",6878.125,\"km\"", "\"반장축\",6878.25,\"km\"", "\"반장축 차이\",125,\"m\"",
+                          "\"이심률 목표\",0.015625,", "\"이심률\",0.03125,", "\"이심률 차이\",0.0078125,",
+                          "\"이심률 판정(0.001)\",\"기준 밖\"", "\"경사각 목표\",51.5,\"°\"", "\"경사각\",51.75,\"°\"",
+                          "\"경사각 차이\",0.25,\"°\"", "\"경사각 판정(0.01°)\",\"기준 밖\"",
+                          "\"근지점 고도(적도 반지름 기준)\",499.5,\"km\"", "\"원지점 고도(적도 반지름 기준)\",500.5,\"km\"",
+                          "\"남은 추진제(마지막 단)\",191.5,\"kg\"",
+                          "\"남은 추진제(정지한 단과 그 위 단 합계)\",192.25,\"kg\""}) {
+    CAPTURE(std::string(row));
+    CHECK(summary.find(row) != std::string::npos);
+  }
   CHECK(result_folder_name(2026, 12, 14, 9, 5, 7) == "result_20261214_090507");
   fs::remove_all(dir.parent_path(), ec);
 }
