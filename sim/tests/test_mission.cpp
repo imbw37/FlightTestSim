@@ -67,7 +67,7 @@ MissionResult run(const MissionInputs& in) {
 }
 
 // One run per experiment mission in this process (the A 500 km run is shared by two cases).
-const MissionResult& experiment_run(const std::string& name) {
+const MissionResult& experiment_run(const char* name) {  // const char*: no temporary (-Wdangling-reference)
   static std::map<std::string, MissionResult> runs;
   auto it = runs.find(name);
   if (it == runs.end()) it = runs.emplace(name, run(experiment_inputs(name))).first;
@@ -161,7 +161,7 @@ void check_reached(const MissionInputs& in, const MissionResult& r) {
 // The 17-digit comparison with the experiment (`d4_guidance --run NAME`, experiment build).
 void check_experiment(const std::string& name, const std::map<std::string, std::string>& expected) {
   const MissionInputs in = experiment_inputs(name);
-  const MissionResult& r = experiment_run(name);
+  const MissionResult& r = experiment_run(name.c_str());
   CAPTURE(name);
   check_reached(in, r);
   const std::map<std::string, std::string> got = cutoff_metrics(in, r);
@@ -339,19 +339,58 @@ TEST_SUITE("slow") {
   // (baseline.hpp) in the same world, so every printed digit agrees.
   TEST_CASE("A 500 km equals the experiment") {
     check_experiment("A500", {
-                                 // REF_A500
+                                 {"f_da", "-0.00038757920265197754"},
+                                 {"f_de", "9.8958522086736892e-07"},
+                                 {"f_di_deg", "-7.991473548480863e-05"},
+                                 {"f_dr", "0.17979086004197598"},
+                                 {"f_fpa_deg", "5.6679187463031796e-05"},
+                                 {"f_hp_km", "499.99319310969861"},
+                                 {"f_ha_km", "500.00680611514298"},
+                                 {"f_t_end", "3135.7447537246362"},
+                                 {"f_remaining", "191.00398845826305"},
+                                 {"f_remaining_last", "191.00398845826305"},
+                                 {"p_theta_deg", "2.7927356182717338"},
+                                 {"p_psi_deg", "47.282793025716444"},
+                                 {"p_remaining", "191.00297439543425"},
+                                 {"p_flights", "23"},
                              });
   }
 
   TEST_CASE("B 400 km equals the experiment") {
     check_experiment("B400", {
-                                 // REF_B400
+                                 {"f_da", "-2.063065767288208e-05"},
+                                 {"f_de", "4.4804408736342708e-06"},
+                                 {"f_di_deg", "-0.00018002770364832941"},
+                                 {"f_dr", "-0.14827379211783409"},
+                                 {"f_fpa_deg", "0.00025670729354313338"},
+                                 {"f_hp_km", "399.96963093730716"},
+                                 {"f_ha_km", "400.03036902143157"},
+                                 {"f_t_end", "3244.8898565691893"},
+                                 {"f_remaining", "1365.3759576994944"},
+                                 {"f_remaining_last", "1365.3759576994944"},
+                                 {"p_theta_deg", "2.1909830056250525"},
+                                 {"p_psi_deg", "47.275757705931809"},
+                                 {"p_remaining", "1365.452385712837"},
+                                 {"p_flights", "19"},
                              });
   }
 
   TEST_CASE("B GTO equals the experiment") {
     check_experiment("BGTO", {
-                                 // REF_BGTO
+                                 {"f_da", "-0.0034557580947875977"},
+                                 {"f_de", "8.8007081622265559e-09"},
+                                 {"f_di_deg", "-1.4335202974383621e-05"},
+                                 {"f_dr", "-0.21516872383654118"},
+                                 {"f_fpa_deg", "-0.00044455580889703872"},
+                                 {"f_hp_km", "249.99978435783089"},
+                                 {"f_ha_km", "35786.000208730649"},
+                                 {"f_t_end", "572.38182649995133"},
+                                 {"f_remaining", "1038.5353355839868"},
+                                 {"f_remaining_last", "1038.5353355839868"},
+                                 {"p_theta_deg", "2.7682168706321328"},
+                                 {"p_psi_deg", "86.469107874378835"},
+                                 {"p_remaining", "1038.5838677341062"},
+                                 {"p_flights", "18"},
                              });
   }
 
