@@ -1,5 +1,6 @@
 #include "environment.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "fts/constants.hpp"

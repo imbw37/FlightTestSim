@@ -1,0 +1,35 @@
+### rocket A: 118 flights, missing 0, without a decided-rule match 0
+- pass (attitude, alpha, saturation, prerequisites): 118 / 118; decided rule: 118 / 118
+- attitude error outside windows (deg): amended 0.6419 (roll_sizing, M300@8km g90/m90 (roll 2 deg/s, all decided values)); decided 0.9389 (actuator_slow, M300@8km g0/m180)
+- inside windows (deg): amended 1.3675 (roll_sizing, M300@8km g90/m90 (roll 2 deg/s, all decided values)); decided 1.3642 (roll_sizing, M300@8km g90/m90 (roll 2 deg/s, all decided values))
+- alpha at q >= 0.8 q_max (deg): amended 2.6927 (cna_plus20, M300@8km g90/m90); decided 2.6919 (cna_plus20, M300@8km g90/m90)
+- gimbal angle max (deg): amended 3.0322 (cna_plus20, M300@8km g90/m90); decided 3.0289 (cna_plus20, M300@8km g90/m90)
+- gimbal rate max (deg/s): amended 8.0025 (cp_forward_1D, M300@8km g180/m0); decided 6.4799 (cna_plus20, C300@8km g90/m180 (design combination))
+- longest saturation (s): amended 0.0000 (reference, M300@8km g0/m180); decided 0.0000 (reference, M300@8km g0/m180)
+- error 0-5 s after ignitions (deg): amended 0.6249 (actuator_slow, M300@8km g0/m180); decided 1.0264 (actuator_slow, M300@8km g180/m0)
+- phase margin min (deg), reference case: amended 41.56 (reference, M300@8km g0/m180); decided 41.43 (reference)
+- phase margin min (deg), sensitivity cases: amended 34.58 (actuator_slow, M300@8km g0/m180); decided 34.40 (actuator_slow)
+- gain reduction min (dB), reference case: amended 9.93 (reference, M300@8km g0/m180); decided 9.91 (reference)
+- gain reduction min (dB), sensitivity cases: amended 8.88 (cna_plus20, M300@8km g0/m180); decided 8.85 (cna_plus20)
+- gain increase min (dB), reference case: amended 49.54 (reference, M300@8km g0/m180); decided 49.45 (reference)
+- gain increase min (dB), sensitivity cases: amended 48.67 (actuator_slow, M300@8km g0/m180); decided 48.57 (actuator_slow)
+- margins below the criterion (6 dB/30 deg reference, 3 dB/20 deg sensitivity): 0 flights
+- failing flights: none
+### rocket B: 118 flights, missing 0, without a decided-rule match 0
+- pass (attitude, alpha, saturation, prerequisites): 118 / 118; decided rule: 118 / 118
+- attitude error outside windows (deg): amended 0.6561 (roll_sizing, M300@6km g90/m90 (roll 2 deg/s, all decided values)); decided 0.6561 (roll_sizing, M300@6km g90/m90 (roll 2 deg/s, all decided values))
+- inside windows (deg): amended 1.9465 (roll_sizing, M300@6km g90/m90 (roll 2 deg/s, all decided values)); decided 1.9465 (roll_sizing, M300@6km g90/m90 (roll 2 deg/s, all decided values))
+- alpha at q >= 0.8 q_max (deg): amended 2.7414 (cna_plus20, M300@6km g270/m270); decided 2.7414 (cna_plus20, M300@6km g270/m270)
+- gimbal angle max (deg): amended 1.4444 (cna_plus20, M300@6km g90/m90); decided 1.4444 (cna_plus20, M300@6km g90/m90)
+- gimbal rate max (deg/s): amended 4.1000 (reference, M300@6km g0/m180); decided 4.1000 (reference, M300@6km g0/m180)
+- longest saturation (s): amended 0.0920 (cp_forward_1D, M300@6km g0/m180); decided 0.0920 (cp_forward_1D, M300@6km g0/m180)
+- error 0-5 s after ignitions (deg): amended 1.1356 (cp_forward_1D, M300@6km g0/m180); decided 1.1356 (cp_forward_1D, M300@6km g0/m180)
+- phase margin min (deg), reference case: amended 50.22 (reference, M300@6km g0/m180); decided 50.22 (reference)
+- phase margin min (deg), sensitivity cases: amended 45.96 (actuator_slow, M300@6km g0/m180); decided 45.96 (actuator_slow)
+- gain reduction min (dB), reference case: amended 12.06 (reference, M300@6km g0/m180); decided 12.06 (reference)
+- gain reduction min (dB), sensitivity cases: amended 11.12 (cna_plus20, M300@6km g0/m180); decided 11.12 (cna_plus20)
+- gain increase min (dB), reference case: amended 55.62 (reference, M300@6km g0/m180); decided 55.62 (reference)
+- gain increase min (dB), sensitivity cases: amended 55.21 (actuator_slow, M300@6km g0/m180); decided 55.21 (actuator_slow)
+- margins below the criterion (6 dB/30 deg reference, 3 dB/20 deg sensitivity): 0 flights
+- failing flights: none
+- flights with gimbal saturation: A 0 (decided 0) of 118; B 118 (decided 24) of 118 (the new episodes are rate saturation at the restart-test re-ignition with the kept integral; the longest stays 0.092 s)
