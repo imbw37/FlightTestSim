@@ -170,7 +170,9 @@ class AutoDemo {
         if (app.runner.active()) break;
         if (!app.run_error.empty()) return fail("mission failed: " + app.run_error);
         if (app.screen != Screen::Playback) return fail("mission did not finish");
-        std::printf("mission finished (%.1f s)\n", app.run_wall_s);
+        std::printf("mission finished (%.1f s: planning %.1f s, %d planner flights; flight %.1f s; orbit %.1f s)\n",
+                    app.run_wall_s, app.result.plan.seconds, app.result.plan.flights, app.result.flight_cpu_s,
+                    app.result.orbit_cpu_s);
         show(app, Step::Ascent);
         break;
       case Step::Ascent:
