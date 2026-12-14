@@ -360,11 +360,12 @@ TEST_SUITE("slow") {
                                  {"p_theta_deg", "2.7112668103569257"},
                                  {"p_psi_deg", "47.282793025716444"},
                                  {"p_remaining", "190.97728533931362"},
-                                 {"p_flights", "24"},
+                                 {"p_flights", "17"},
                              });
   }
 
-  // `d4_guidance --run A500-51.6 --set south=1` with the same settings (results/decided/f1.csv, F1_A500-51.6_S)
+  // `d4_guidance --run A500-51.6 --set south=1` with the same settings (results/decided/f1.csv, F1_A500-51.6_S;
+  // planner flights with the adaptive scan: results/adaptive_scan_check/plans.csv)
   TEST_CASE("A 500 km, south solution, equals the experiment") {
     check_experiment("A500S", {
                                   {"f_da", "-0.00038928911089897156"},
@@ -380,7 +381,7 @@ TEST_SUITE("slow") {
                                   {"p_theta_deg", "2.7434367119459777"},
                                   {"p_psi_deg", "132.71720697428358"},
                                   {"p_remaining", "192.1244209449128"},
-                                  {"p_flights", "25"},
+                                  {"p_flights", "18"},
                               });
   }
 
@@ -399,7 +400,7 @@ TEST_SUITE("slow") {
                                  {"p_theta_deg", "2.0999389659228336"},
                                  {"p_psi_deg", "47.275757705931809"},
                                  {"p_remaining", "1364.9275697056237"},
-                                 {"p_flights", "25"},
+                                 {"p_flights", "18"},
                              });
   }
 
@@ -418,7 +419,7 @@ TEST_SUITE("slow") {
                                  {"p_theta_deg", "2.6909830056250525"},
                                  {"p_psi_deg", "86.469107874378835"},
                                  {"p_remaining", "1038.3742292031923"},
-                                 {"p_flights", "19"},
+                                 {"p_flights", "12"},
                              });
   }
 
