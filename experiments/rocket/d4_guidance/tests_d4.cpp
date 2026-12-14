@@ -512,13 +512,15 @@ bool test_r1() {
   return ok;
 }
 
+constexpr double kR2BandLo = 3440, kR2BandHi = 3446;  // SPEC 5.2 revision 2, known limitation [m/s]
+
 // R2 (finding 2): a reduction is decided again in every pass; a transient reduction of the first
 // passes (crude v_go) must not stay. Start speeds around the point where stage 2 just suffices.
 bool test_r2() {
   say("== R2: stage reduction decided per pass (test rocket, one burn, start speed scan) ==");
   const fts::d3::VehicleSpec v = test_rocket(500);
   bool ok = true;
-  int n_red = 0, n_full = 0, n_trans = 0;
+  int n_red = 0, n_full = 0, n_trans = 0, n_known = 0;
   std::vector<double> speeds;
   for (double sp = 3000; sp <= 4600; sp += 100) speeds.push_back(sp);
   for (double sp = 3380; sp <= 3500 + 1e-9; sp += 2) speeds.push_back(sp);  // across the switch, 2 m/s
@@ -537,7 +539,13 @@ bool test_r2() {
     int first_pass_stage = -1;
     if (!f.gs.log.empty()) first_pass_stage = f.gs.log.front().final_stage;
     const bool reached = f.ok && std::fabs(da) <= 1000;
-    const bool pass = f.ok && (reached || f.remaining < 0);  // a real shortage (stage 3 used up) is allowed
+    const bool pass_flight = f.ok && (reached || f.remaining < 0);  // a real shortage (stage 3 used up) is allowed
+    // SPEC 5.2 revision 2: known limitation inside 3,440-3,446 m/s; there a flight may end as a PEG
+    // convergence failure (reported, not hidden), anything else is a failure of the test
+    const bool in_band = sp >= kR2BandLo - 1e-9 && sp <= kR2BandHi + 1e-9;
+    const bool known = !pass_flight && in_band && f.fail == "PEG convergence failure";
+    if (known) ++n_known;
+    const bool pass = pass_flight || known;
     if (f.gs.cut_stage1 == 1) ++n_red;
     else ++n_full;
     int transient = 0;  // calls whose first pass dropped stage 3 but whose last pass did not
@@ -563,7 +571,10 @@ bool test_r2() {
   say("  cut on stage 2: %d, on stage 3: %d; flights with a transient reduction (first pass reduced, last pass not): %d",
       n_red, n_full, n_trans);
   say("  continuity: largest change of J between neighbouring 2 m/s starts %.3f kg (at %.0f m/s)", max_jump, sp_jump);
-  say("  R2: %s", verdict(ok));
+  say("  known limitation (SPEC 5.2 revision 2): %d flight(s) inside %.0f-%.0f m/s ended as PEG convergence failures; "
+      "outside the band every flight must reach the target",
+      n_known, kR2BandLo, kR2BandHi);
+  say("  R2: %s%s", verdict(ok), n_known > 0 ? " (with the known limitation above)" : "");
   say("");
   return ok;
 }
