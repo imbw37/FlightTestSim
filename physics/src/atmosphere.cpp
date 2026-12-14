@@ -36,6 +36,13 @@ double SolarCycle::f107(double t) const {
   return f_min + (f_max - f_min) * g;
 }
 
+SolarCycle SolarCycle::shifted(double dt) const {
+  SolarCycle s = *this;
+  s.phase0 = std::fmod(phase0 + dt / (11.0 * 365.25 * c::DAY), 1.0);
+  if (s.phase0 < 0) s.phase0 += 1.0;
+  return s;
+}
+
 AtmosphereState msis(const Geodetic& g, double doy, double ut_seconds, double f107, double ap) {
   nrlmsise_flags flags;
   flags.switches[0] = 1;  // SI units

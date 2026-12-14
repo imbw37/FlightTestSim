@@ -70,4 +70,12 @@ WorldEpoch make_world_epoch(const LaunchTime& t) {
   return e;
 }
 
+WorldEpoch shift_epoch(const WorldEpoch& e, double dt) {
+  WorldEpoch s = e;
+  s.sun_lon0 += 2.0 * c::PI * dt / (c::SIDEREAL_YEAR_DAYS * c::DAY);
+  s.theta0 += c::OMEGA_EARTH * dt;
+  s.moon_days0 += dt / c::DAY;
+  return s;
+}
+
 }  // namespace fts

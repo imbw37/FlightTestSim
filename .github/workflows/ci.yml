@@ -49,3 +49,221 @@ jobs:
         run: cmake --build build --config Release
       - name: Test (fast + cli_smoke)
         run: ctest --test-dir build -C Release -R "fast|cli_smoke|cli_bad_out" --output-on-failure
+
+  # Demo app (FTS_BUILD_APP) on Linux: build, the app tests, and the auto-demo screenshots
+  # under a virtual X server (Mesa software OpenGL).
+  linux-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        # X11 and OpenGL headers for raylib's GLFW (X11 only, no Wayland), Mesa for software
+        # rendering, Xvfb, and Noto Sans CJK for the Korean screen text.
+        run: >
+          sudo apt-get update && sudo apt-get install -y doctest-dev nlohmann-json3-dev
+          libgl1-mesa-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
+          libgl1-mesa-dri fonts-noto-cjk xvfb
+      - name: Configure
+        run: cmake -S . -B build-app -DCMAKE_BUILD_TYPE=Release -DFTS_BUILD_APP=ON
+      - name: Build
+        run: cmake --build build-app -j
+      - name: Test (app_fast)
+        run: ctest --test-dir build-app -R app_fast --output-on-failure
+      - name: Auto-demo screenshots (A and B, 1 day of orbit)
+        run: |
+          for r in A B; do
+            xvfb-run -a -s "-screen 0 1920x1080x24" \
+              build-app/app/FlightTestSim --auto-demo shots/$r --rocket $r --days 1
+          done
+          ls -l shots/*
+          for r in A B; do
+            for n in 01_setup 02_progress 03_ascent 04_orbit 05_playing; do
+              test -s shots/$r/$n.png || { echo "shots/$r/$n.png missing"; exit 1; }
+            done
+          done
+          file shots/*/*.png
+          sha256sum shots/*/*.png
+      - name: No display (expects exit code 3, a clean refusal)
+        # Without a display no OpenGL 3.3 context can be made: the app must refuse with exit
+        # code 3 (app/gl_check.cpp) instead of crashing inside raylib.
+        run: |
+          set +e
+          env -u DISPLAY -u WAYLAND_DISPLAY build-app/app/FlightTestSim --auto-demo no-display
+          code=$?
+          echo "exit code $code"
+          test "$code" -eq 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-screenshots
+          path: shots/
+          if-no-files-found: error
+
+  # Demo app on Windows: Release build with MSVC, the app tests, and the package the user
+  # downloads (artifact FlightTestSim-demo-windows, a zip with the folder FlightTestSim-demo/).
+  windows-app:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Keep the repository's line endings
+        # The runner's git converts text files to CRLF; the packaged data file stays as committed.
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build-app -G "Visual Studio 17 2022" -DFTS_BUILD_APP=ON
+      - name: Build
+        run: cmake --build build-app --config Release --parallel
+      - name: Test (app_fast)
+        run: ctest --test-dir build-app -C Release -R app_fast --output-on-failure
+      - name: Check the exe (windowed, no VC++ runtime DLLs)
+        # The app links the static MSVC runtime (CMakeLists.txt), so the user needs no
+        # VC++ redistributable: the imports must not name VCRUNTIME*, MSVCP* or the UCRT DLLs.
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
+          $exe = "build-app\app\Release\FlightTestSim.exe"
+          $deps = & $dumpbin.FullName /dependents $exe
+          $deps
+          & $dumpbin.FullName /headers $exe | Select-String "subsystem"
+          if ($deps -match '(?i)vcruntime|msvcp|ucrtbase|api-ms-win-crt') { throw "the exe needs the VC++ runtime DLLs" }
+          if (-not (& $dumpbin.FullName /headers $exe | Select-String "Windows GUI")) { throw "the exe is not a windowed program" }
+      - name: Download the font (Noto Sans KR, SIL OFL 1.1)
+        # Pinned release tag and SHA256. If the download or the check fails, the package goes
+        # without the font and the app uses Malgun Gothic (C:\Windows\Fonts\malgun.ttf).
+        continue-on-error: true
+        run: |
+          $url = "https://github.com/notofonts/noto-cjk/releases/download/Sans2.004/17_NotoSansKR.zip"
+          $sha256 = "AC7EEB4E2B0D41DE8FF31B2D6E1E2A41CAF253FD5CEFB380BFA1F40F1747B612"  # of the zip, seen 2026-12-12
+          try {
+            Invoke-WebRequest $url -OutFile font.zip
+            $got = (Get-FileHash font.zip -Algorithm SHA256).Hash
+            Write-Host "font.zip SHA256 $got"
+            if ($got -ne $sha256) { throw "SHA256 mismatch" }
+            Expand-Archive font.zip -DestinationPath font
+            Get-ChildItem font -Recurse | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 300
+            $otf = Get-ChildItem font -Recurse -Filter NotoSansKR-Regular.otf | Select-Object -First 1
+            if (-not $otf) { throw "NotoSansKR-Regular.otf not in the archive" }
+            New-Item -ItemType Directory -Force fontdir | Out-Null
+            Copy-Item $otf.FullName fontdir\NotoSansKR-Regular.otf
+            $lic = Get-ChildItem font -Recurse -Include LICENSE*, OFL* | Select-Object -First 1
+            if ($lic) { Copy-Item $lic.FullName fontdir\OFL.txt; Get-Content fontdir\OFL.txt -TotalCount 4 }
+            Write-Host "NotoSansKR-Regular.otf SHA256 $((Get-FileHash fontdir\NotoSansKR-Regular.otf).Hash)"
+          } catch {
+            Write-Warning "font not packaged: $_"
+            Remove-Item -Recurse -Force fontdir -ErrorAction SilentlyContinue
+            exit 1
+          }
+      - name: Package
+        run: |
+          $pkg = "dist\FlightTestSim-demo"
+          New-Item -ItemType Directory -Force "$pkg\data\gravity" | Out-Null
+          Copy-Item build-app\app\Release\FlightTestSim.exe $pkg
+          Copy-Item data\gravity\EGM2008_120.gfc "$pkg\data\gravity"
+          Copy-Item app\README-demo.txt $pkg
+          if (Test-Path fontdir\NotoSansKR-Regular.otf) {
+            New-Item -ItemType Directory -Force "$pkg\data\fonts" | Out-Null
+            Copy-Item fontdir\* "$pkg\data\fonts"
+          }
+      - name: Check the package
+        run: |
+          $pkg = "dist\FlightTestSim-demo"
+          Get-ChildItem dist -Recurse -File | ForEach-Object { "{0,10}  {1}" -f $_.Length, $_.FullName.Substring((Resolve-Path dist).Path.Length + 1) }
+          foreach ($f in "FlightTestSim.exe", "README-demo.txt", "data\gravity\EGM2008_120.gfc") {
+            if (-not (Test-Path "$pkg\$f")) { throw "missing $f" }
+          }
+          $want = [int64](git cat-file -s HEAD:data/gravity/EGM2008_120.gfc)
+          $got = (Get-Item "$pkg\data\gravity\EGM2008_120.gfc").Length
+          if ($got -ne $want) { throw "EGM2008_120.gfc is $got bytes, the repository has $want" }
+          if (Test-Path "$pkg\data\fonts\NotoSansKR-Regular.otf") { "font: packaged" } else { "font: not packaged (Malgun Gothic fallback)" }
+          # The Mesa DLLs of the CI-only run below must never reach the user's package.
+          if (Get-ChildItem dist -Recurse -Include opengl32.dll, libgallium_wgl.dll) { throw "a Mesa DLL is in the package" }
+      - uses: actions/upload-artifact@v4
+        with:
+          # Downloaded as FlightTestSim-demo-windows.zip with the folder FlightTestSim-demo/ inside.
+          name: FlightTestSim-demo-windows
+          path: dist/
+          if-no-files-found: error
+      - name: Run the auto-demo (exit 0 = screenshots, exit 3 = no OpenGL 3.3 on the runner)
+        # The runner usually has no OpenGL 3.3 driver; then the app must refuse cleanly with
+        # exit code 3. Anything else (e.g. 0xC0000005, a crash) fails the job. A windowed
+        # program: Start-Process -Wait collects its output and exit code.
+        timeout-minutes: 15
+        run: |
+          $p = Start-Process dist\FlightTestSim-demo\FlightTestSim.exe -ArgumentList "--auto-demo", "win-shots", "--days", "1" `
+            -Wait -PassThru -RedirectStandardOutput demo-out.txt -RedirectStandardError demo-err.txt
+          Get-Content demo-out.txt, demo-err.txt
+          $code = $p.ExitCode
+          if ($code -eq 0) { Write-Host "auto-demo exit code 0: the window opened and the screenshots were written" }
+          elseif ($code -eq 3) { Write-Host "auto-demo exit code 3: clean refusal, the runner has no OpenGL 3.3" }
+          else { throw ("auto-demo exit code {0} (0x{0:X8}): neither screenshots nor a clean refusal" -f $code) }
+          exit 0
+      - name: Run the packaged exe under Mesa software OpenGL, from a Hangul folder (CI only)
+        # The runner has no OpenGL driver, so the exe runs with Mesa's llvmpipe (mesa-dist-win,
+        # pinned tag and SHA256 of the 7z, seen 2026-12-12). For this Mesa version the per-app
+        # deployment of desktop OpenGL needs exactly opengl32.dll and libgallium_wgl.dll (no
+        # libglapi.dll; checked with perappdeploy.cmd and the DLL imports). They go next to the
+        # exe in a COPY of the package under "mesa-run\시연 폴더" (Hangul and a space), never into
+        # dist\: this step stays after the package upload. A failed download or SHA256 check
+        # skips the run; once Mesa is in place, any failed check below fails the job.
+        timeout-minutes: 20
+        run: |
+          $tag = "25.2.7"
+          $sha256 = "476317BD7F0BA692965E26A449DC0B54EE6AB475297F0D644BFD1F795DB2887D"
+          try {
+            Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$tag/mesa3d-$tag-release-msvc.7z" -OutFile mesa.7z
+            $got = (Get-FileHash mesa.7z -Algorithm SHA256).Hash
+            Write-Host "mesa.7z SHA256 $got"
+            if ($got -ne $sha256) { throw "SHA256 mismatch" }
+            & "$env:ProgramFiles\7-Zip\7z.exe" e -y -omesa mesa.7z x64/opengl32.dll x64/libgallium_wgl.dll | Out-Null
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path mesa\libgallium_wgl.dll)) { throw "7z extraction failed" }
+          } catch {
+            Write-Warning "Mesa $tag not available, the run is skipped: $_"
+            exit 0
+          }
+          $run = New-Item -ItemType Directory -Force "mesa-run\시연 폴더"
+          Copy-Item -Recurse dist\FlightTestSim-demo $run.FullName
+          $app = Join-Path $run.FullName "FlightTestSim-demo"
+          Copy-Item mesa\opengl32.dll, mesa\libgallium_wgl.dll $app
+          $exe = Join-Path $app "FlightTestSim.exe"
+          Write-Host "exe: $exe"
+          Get-ChildItem $app -Name
+          # ASCII output folder (narrow argv); working directory without a data folder, so the
+          # data must be found next to the exe under the Hangul path.
+          $out = Join-Path (Get-Location).Path "mesa-shots"
+          # llvmpipe (CPU). Without this, Mesa picks its D3D12 driver on the runner's WARP device,
+          # whose pipeline creation needs dxil.dll, and Mesa then ends the process (0x80070057).
+          $env:GALLIUM_DRIVER = "llvmpipe"
+          $p = Start-Process $exe -ArgumentList "--auto-demo", $out, "--days", "1" -WorkingDirectory $env:RUNNER_TEMP `
+            -Wait -PassThru -RedirectStandardOutput mesa-out.txt -RedirectStandardError mesa-err.txt
+          Get-Content mesa-out.txt, mesa-err.txt
+          $code = $p.ExitCode
+          Write-Host ("Mesa auto-demo exit code {0} (0x{0:X8})" -f $code)
+          $font = Select-String -Path mesa-err.txt -Pattern "--auto-demo: font: " -SimpleMatch | Select-Object -First 1
+          Write-Host "font line: $(if ($font) { $font.Line } else { '(none)' })"
+          $fail = @()
+          if ($code -ne 0) { $fail += "exit code $code" }
+          # A blank 1600x900 frame compresses to a few kB; the real screens are 78-262 kB on Linux.
+          foreach ($n in "01_setup", "02_progress", "03_ascent", "04_orbit", "05_playing") {
+            $f = Join-Path $out "$n.png"
+            if (-not (Test-Path $f)) { $fail += "$n.png missing"; continue }
+            $len = (Get-Item $f).Length
+            Write-Host ("{0}.png {1} bytes SHA256 {2}" -f $n, $len, (Get-FileHash $f).Hash)
+            if ($len -lt 20000) { $fail += "$n.png is only $len bytes" }
+          }
+          if ((Test-Path "$app\data\fonts\NotoSansKR-Regular.otf") -and -not ($font -and $font.Line -match "Noto Sans KR")) {
+            $fail += "the packaged Noto Sans KR was not loaded"
+          }
+          if ($fail) {
+            # Windows Error Reporting names the faulting module and exception of a crash.
+            Get-WinEvent -FilterHashtable @{ LogName = "Application"; StartTime = (Get-Date).AddMinutes(-20) } -ErrorAction SilentlyContinue |
+              Where-Object { $_.ProviderName -match "Application Error|Windows Error Reporting|Application Hang" } |
+              Select-Object -First 6 | Format-List TimeCreated, ProviderName, Id, Message | Out-String -Width 400
+            Write-Host ("Mesa run failed: " + ($fail -join "; "))
+            exit 1
+          }
+          Write-Host "Mesa run passed"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-screenshots-windows
+          path: mesa-shots/
+          if-no-files-found: ignore

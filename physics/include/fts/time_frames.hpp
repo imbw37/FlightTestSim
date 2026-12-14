@@ -36,4 +36,7 @@ struct WorldEpoch {
 // Throws std::invalid_argument if the date is invalid or hour is outside [0, 24).
 WorldEpoch make_world_epoch(const LaunchTime& t);
 
+// Epoch whose time 0 corresponds to time dt of epoch e.
+WorldEpoch shift_epoch(const WorldEpoch& e, double dt);
+
 }  // namespace fts

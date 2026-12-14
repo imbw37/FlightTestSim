@@ -6,7 +6,7 @@
 //
 // THREAD SAFETY: NRLMSISE-00 is not thread-safe; use one World per process/thread and call
 // atmosphere() from one thread only.
-#include <string>
+#include <filesystem>
 
 #include "d3_math.hpp"
 #include "fts/atmosphere.hpp"
@@ -28,7 +28,7 @@ struct WorldConfig {
   double local_solar_hour = 12.0;
   SolarCycle solar;            // plan-1 defaults: F10.7 70-180, phase 0, Ap 15
   int gravity_degree = 36;
-  std::string gravity_file;    // EGM2008 .gfc
+  std::filesystem::path gravity_file;  // EGM2008 .gfc
 };
 
 struct LocalFrame {  // ECI unit vectors at a point

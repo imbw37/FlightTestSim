@@ -479,6 +479,9 @@ void Flight::record(const Diag& d) {
     L.wy = y_.w.y;
     L.wz = y_.w.z;
     L.heating = d.heating;
+    L.r_eci = y_.r;
+    L.v_eci = y_.v;
+    L.q_body_to_eci = y_.q;
     log_.push_back(L);
   }
 }
@@ -685,7 +688,14 @@ State Flight::integrate(const State& y0, double len) const {
 
 void Flight::run() {
   const auto t0 = std::chrono::steady_clock::now();
-  while (!done_) step_frame();
+  cancelled_ = false;
+  for (long n = 0; !done_; ++n) {
+    if (cfg_.cancel && n % 1000 == 0 && cfg_.cancel->load(std::memory_order_relaxed)) {
+      cancelled_ = true;
+      break;
+    }
+    step_frame();
+  }
   m_.cpu_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
   finish();
 }

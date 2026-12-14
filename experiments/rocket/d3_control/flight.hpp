@@ -10,6 +10,7 @@
 // Condition-based events (fairing separation, command phase changes) are handled at frame
 // boundaries.
 #include <array>
+#include <atomic>
 #include <limits>
 #include <memory>
 #include <string>
@@ -67,6 +68,9 @@ struct FlightConfig {
   // D4 guided flights: Earth-relative launch azimuth [rad] from the guidance plan. NaN (the
   // default, D3) = launch_azimuth() of the vehicle's target.
   double azimuth_relative = std::numeric_limits<double>::quiet_NaN();
+  // Checked by run() every 1,000 frames (also before the first); when set, run() stops early
+  // and cancelled() is true.
+  const std::atomic<bool>* cancel = nullptr;
 };
 
 struct FlightEvent {
@@ -78,6 +82,8 @@ struct LogRow {
   double t, alt, speed_air, q_inf, mach, alpha, err, err_p, err_y, err_r, gp, gy, gp_cmd, gy_cmd;
   double mass, s_cg, it, thrust, c_aero, c_jet, idot_t, coriolis_ratio, rcs_x, rcs_y, rcs_z;
   double wn, kp, kd, m_alpha, m_delta, gust, phase, wx, wy, wz, heating, lambda_aero;
+  Vec3 r_eci, v_eci;   // playback: ECI position of the CG [m], velocity [m/s]
+  Quat q_body_to_eci;  // playback: attitude
 };
 
 struct FlightMetrics {
@@ -163,6 +169,7 @@ class Flight {
   Flight(const FlightConfig& cfg, const World& world);
 
   bool done() const { return done_; }
+  bool cancelled() const { return cancelled_; }  // run() stopped by FlightConfig::cancel
   void step_frame();
   void run();
   void finish();  // computes the metrics that need the whole flight
@@ -277,6 +284,7 @@ class Flight {
   FlightGuidance* guide_ = nullptr;
   int cut_stage_ = -1;
   void guided_cutoff();
+  bool cancelled_ = false;
 };
 
 }  // namespace fts::d3
