@@ -374,7 +374,8 @@ MetricMap run_mission(const Mission& m0, const RunSettings& s, std::vector<std::
   o["f_cpu"] = cpu6;
   o["f_frames"] = fm.frames;
   o["f_frames_coast"] = st.frames_coast;
-  const bool reached = gf.guidance().phase() == GuidePhase::Done && !st.depleted;
+  // reached: guidance done, no depletion and no guidance failure (same meaning as the planner's ok)
+  const bool reached = gf.guidance().phase() == GuidePhase::Done && !st.depleted && !gs.failed();
   o["f_reached"] = reached;
   o["f_depleted"] = st.depleted;
   o["f_remaining_last"] = y.prop[v.n_stages() - 1];

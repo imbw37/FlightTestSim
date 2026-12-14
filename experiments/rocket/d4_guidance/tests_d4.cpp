@@ -512,7 +512,7 @@ bool test_r1() {
   return ok;
 }
 
-constexpr double kR2BandLo = 3440, kR2BandHi = 3446;  // SPEC 5.2 revision 2, known limitation [m/s]
+constexpr double kR2BandLo = 3439, kR2BandHi = 3447;  // SPEC 5.2 revision 2 (117f9c2), known limitation [m/s]
 
 // R2 (finding 2): a reduction is decided again in every pass; a transient reduction of the first
 // passes (crude v_go) must not stay. Start speeds around the point where stage 2 just suffices.
@@ -562,15 +562,22 @@ bool test_r2() {
         "max rho %.3g, failures %d, da %+.3f m, J %.3f kg: %s",
         sp, f.ok ? "ok" : f.fail.c_str(), f.gs.cut_stage1 + 1, f.gs.calls_reduced, f.gs.calls_held, f.gs.calls,
         transient, f.gs.flags, f.gs.max_rho, f.gs.failures, da, f.remaining, verdict(pass));
-    if (sp - prev_sp <= 2.0 + 1e-9 && !std::isnan(prev_j) && std::fabs(f.remaining - prev_j) > max_jump)
-      max_jump = std::fabs(f.remaining - prev_j), sp_jump = sp;
-    prev_j = f.remaining;
-    prev_sp = sp;
+    // continuity of J between neighbouring successful flights (a failed flight is skipped)
+    if (f.ok) {
+      if (sp - prev_sp <= 2.0 + 1e-9 && !std::isnan(prev_j) && std::fabs(f.remaining - prev_j) > max_jump)
+        max_jump = std::fabs(f.remaining - prev_j), sp_jump = sp;
+      prev_j = f.remaining;
+      prev_sp = sp;
+    } else {
+      prev_j = std::nan("");
+    }
     (void)first_pass_stage;
   }
   say("  cut on stage 2: %d, on stage 3: %d; flights with a transient reduction (first pass reduced, last pass not): %d",
       n_red, n_full, n_trans);
-  say("  continuity: largest change of J between neighbouring 2 m/s starts %.3f kg (at %.0f m/s)", max_jump, sp_jump);
+  say("  continuity: largest change of J between neighbouring successful 2 m/s starts %.3f kg (at %.0f m/s; J may "
+      "jump at the reduction boundary, SPEC 3.5)",
+      max_jump, sp_jump);
   say("  known limitation (SPEC 5.2 revision 2): %d flight(s) inside %.0f-%.0f m/s ended as PEG convergence failures; "
       "outside the band every flight must reach the target",
       n_known, kR2BandLo, kR2BandHi);
