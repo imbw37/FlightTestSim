@@ -335,6 +335,7 @@ TEST_CASE("CSV export writes and re-reads (Hangul folder)") {
   CHECK(summary.find("\"계획 비행 수\",24,\"회\"") != std::string::npos);
   CHECK(summary.find("\"반장축 판정(1 km)\",\"기준 안\"") != std::string::npos);
   CHECK(summary.find("\"발사 방향 해\",\"남쪽\"") != std::string::npos);  // the input, not the default
+  CHECK(summary.find("\"외란\",\"꺼짐\",") != std::string::npos);
   for (const char* row : {"\"반장축 목표\",6878.125,\"km\"", "\"반장축\",6878.25,\"km\"", "\"반장축 차이\",125,\"m\"",
                           "\"이심률 목표\",0.015625,", "\"이심률\",0.03125,", "\"이심률 차이\",0.0078125,",
                           "\"이심률 판정(0.001)\",\"기준 밖\"", "\"경사각 목표\",51.5,\"°\"", "\"경사각\",51.75,\"°\"",
@@ -347,6 +348,21 @@ TEST_CASE("CSV export writes and re-reads (Hangul folder)") {
   }
   CHECK(result_folder_name(2026, 12, 14, 9, 5, 7) == "result_20261214_090507");
   fs::remove_all(dir.parent_path(), ec);
+}
+
+TEST_CASE("summary: the disturbances in one line") {
+  DisturbanceInputs d;
+  CHECK(disturbance_text(d) == "꺼짐");
+  d.misalign_deg = 0.3;  // values of a switched-off disturbance are not shown
+  CHECK(disturbance_text(d) == "꺼짐");
+  d.misalign_on = true, d.misalign_az_deg = 270;
+  CHECK(disturbance_text(d) == "추력 비정렬 0.3°(방위 270°)");
+  d.sep_rate_on = true, d.sep_pitch_dps = 2, d.sep_yaw_dps = -2;
+  d.gust = GustModel::Model1997, d.gust_size_m = 300, d.gust_base_km = 8, d.gust_dir_deg = 90;
+  CHECK(disturbance_text(d) ==
+        "추력 비정렬 0.3°(방위 270°) · 분리 각속도 피치 2°/s, 요 -2°/s · 돌풍 1997 모형 반폭 300 m, 바닥 8 km, 방향 90°");
+  d.misalign_on = false, d.sep_rate_on = false, d.gust = GustModel::Classical, d.gust_size_m = 60;
+  CHECK(disturbance_text(d) == "돌풍 고전 모형 두께 60 m, 바닥 8 km, 방향 90°");
 }
 
 TEST_CASE("summary: a difference that rounds to zero carries no sign") {

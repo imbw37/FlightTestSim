@@ -105,6 +105,10 @@ struct AscentCallbacks {
   std::function<void(double t, double t_expected)> flying;
 };
 
+// The 6DOF flight's disturbances of the inputs (the D4 experiment's d3.* keys: degrees to
+// radians as x * pi / 180, gust base altitude km to m); switched-off disturbances are zero.
+d3::Disturbances flight_disturbances(const DisturbanceInputs& d);
+
 // Guidance target of the inputs (orbit altitudes, altitude_ref.hpp; inclination).
 d4::Target guidance_target(const MissionInputs& in);
 

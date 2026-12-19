@@ -35,7 +35,9 @@ std::string path_utf8(const std::filesystem::path& p);
 bool window_drawable(int w, int h);
 
 // Sets the rocket and the kind of target and the payload default for them (design 8.1):
-// A 300 kg; B 5,000 kg for a circular target, 1,500 kg for an elliptical one (GTO).
+// A 300 kg; B 5,000 kg for a circular target, 1,500 kg for an elliptical one (GTO). A change of
+// rocket also proposes the gust base altitude where that rocket's gust case was worst (decision
+// 0006 section 5): A 8 km, B 6 km.
 void apply_rocket_defaults(MissionInputs& in, RocketId rocket, TargetKind kind);
 
 // Remaining time (maximum) = elapsed x (1 - fraction) / fraction [s]; nullopt while

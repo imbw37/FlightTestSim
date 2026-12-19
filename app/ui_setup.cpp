@@ -177,6 +177,56 @@ void solar_row(sim::MissionInputs& in) {
   number("##phase", &in.solar.phase0, "%g", "(0 = 극소, 0.36 = 극대)");
 }
 
+// A further row of the group above (empty name column).
+void next_row() {
+  ImGui::TableNextRow();
+  ImGui::TableSetColumnIndex(1);
+}
+
+void disturbance_rows(sim::MissionInputs& in) {
+  sim::DisturbanceInputs& d = in.dist;
+  group("외란");
+  ImGui::AlignTextToFramePadding();
+  ImGui::TextDisabled("선택, 기본 꺼짐. 6자유도 비행에만 들어가고 발사 전 계획은 모릅니다(결정 0006 2.8).");
+  next_row();
+  ImGui::Checkbox("추력 비정렬", &d.misalign_on);
+  ImGui::BeginDisabled(!d.misalign_on);
+  ImGui::SameLine();
+  number("##misalign", &d.misalign_deg, "%g", "°");
+  ImGui::SameLine();
+  label("방위");
+  number("##misalign_az", &d.misalign_az_deg, "%g", "° (비정렬 각 0 ~ 0.40°)");
+  ImGui::EndDisabled();
+  next_row();
+  ImGui::Checkbox("분리 각속도", &d.sep_rate_on);
+  ImGui::BeginDisabled(!d.sep_rate_on);
+  ImGui::SameLine();
+  label("피치");
+  number("##sep_p", &d.sep_pitch_dps, "%g", "°/s");
+  ImGui::SameLine();
+  label("요");
+  number("##sep_y", &d.sep_yaw_dps, "%g", "°/s (축마다 -2 ~ 2°/s)");
+  ImGui::EndDisabled();
+  next_row();
+  label("돌풍:");
+  if (ImGui::RadioButton("없음", d.gust == sim::GustModel::None)) d.gust = sim::GustModel::None;
+  ImGui::SameLine();
+  if (ImGui::RadioButton("고전 모형", d.gust == sim::GustModel::Classical)) d.gust = sim::GustModel::Classical;
+  ImGui::SameLine();
+  if (ImGui::RadioButton("1997 모형", d.gust == sim::GustModel::Model1997)) d.gust = sim::GustModel::Model1997;
+  ImGui::BeginDisabled(d.gust == sim::GustModel::None);
+  gap();
+  label(d.gust == sim::GustModel::Classical ? "두께" : "반폭");
+  number("##gust_size", &d.gust_size_m, "%g", d.gust == sim::GustModel::Classical ? "m (60 ~ 300)" : "m (150, 300)");
+  ImGui::SameLine();
+  label("바닥 고도");
+  number("##gust_base", &d.gust_base_km, "%g", "km (2 ~ 14)");
+  ImGui::SameLine();
+  label("방향");
+  number("##gust_dir", &d.gust_dir_deg, "%g", "° (발사 방향 기준, 90 = 옆바람)");
+  ImGui::EndDisabled();
+}
+
 void duration_row(sim::MissionInputs& in) {
   group("기간");
   bool listed = false;
@@ -213,6 +263,7 @@ void draw_setup(AppState& app, float top) {
       satellite_row(in);
       solar_row(in);
       duration_row(in);
+      disturbance_rows(in);
       ImGui::EndTable();
     }
 

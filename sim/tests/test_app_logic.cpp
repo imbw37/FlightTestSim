@@ -197,6 +197,18 @@ TEST_CASE("rocket defaults switch payload") {
   CHECK(other.orbit_days == 1826);
 }
 
+TEST_CASE("rocket defaults propose the gust base altitude of the rocket (decision 0006)") {
+  MissionInputs in;
+  CHECK(in.dist.gust_base_km == 8);  // rocket A's worst base altitude
+  apply_rocket_defaults(in, RocketId::B, TargetKind::Circular);
+  CHECK(in.dist.gust_base_km == 6);  // rocket B's
+  in.dist.gust_base_km = 10;
+  apply_rocket_defaults(in, RocketId::B, TargetKind::Elliptical);  // the same rocket: kept
+  CHECK(in.dist.gust_base_km == 10);
+  apply_rocket_defaults(in, RocketId::A, TargetKind::Elliptical);
+  CHECK(in.dist.gust_base_km == 8);
+}
+
 TEST_CASE("remaining time is the linear estimate") {
   // remaining (maximum) = elapsed x (1 - fraction) / fraction
   REQUIRE(remaining_time_s(8.0, 0.38).has_value());

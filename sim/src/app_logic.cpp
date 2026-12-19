@@ -53,6 +53,7 @@ std::string path_utf8(const fs::path& p) {
 bool window_drawable(int w, int h) { return w > 0 && h > 0; }
 
 void apply_rocket_defaults(MissionInputs& in, RocketId rocket, TargetKind kind) {
+  if (in.rocket != rocket) in.dist.gust_base_km = rocket == RocketId::A ? 8 : 6;
   in.rocket = rocket;
   in.kind = kind;
   if (rocket == RocketId::A) in.payload_kg = 300;

@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <exception>
 #include <initializer_list>
+#include <utility>
 
 #include "fts/sim/app_logic.hpp"  // inclination_range_text
 #include "fts/time_frames.hpp"    // day_of_year
@@ -25,6 +26,40 @@ std::string km_text(double km) {
   return buf;
 }
 }  // namespace
+
+std::string check_disturbances(const DisturbanceInputs& d) {
+  char buf[160];
+  if (d.misalign_on) {
+    if (!finite_all({d.misalign_deg, d.misalign_az_deg})) return "추력 비정렬에 숫자가 아닌 값이 있습니다.";
+    if (!(d.misalign_deg >= 0 && d.misalign_deg <= 0.40)) {
+      std::snprintf(buf, sizeof buf, "추력 비정렬 %g°는 확인한 범위(0 ~ 0.40°) 밖입니다.", d.misalign_deg);
+      return buf;
+    }
+  }
+  if (d.sep_rate_on) {
+    if (!finite_all({d.sep_pitch_dps, d.sep_yaw_dps})) return "분리 각속도에 숫자가 아닌 값이 있습니다.";
+    for (const auto& [name, x] : {std::pair{"피치", d.sep_pitch_dps}, std::pair{"요", d.sep_yaw_dps}}) {
+      if (!(std::fabs(x) <= 2.0)) {
+        std::snprintf(buf, sizeof buf, "분리 각속도(%s) %g°/s는 확인한 범위(-2 ~ 2°/s) 밖입니다.", name, x);
+        return buf;
+      }
+    }
+  }
+  if (d.gust != GustModel::None) {
+    if (!finite_all({d.gust_size_m, d.gust_base_km, d.gust_dir_deg})) return "돌풍에 숫자가 아닌 값이 있습니다.";
+    if (d.gust == GustModel::Model1997 && d.gust_size_m != 150 && d.gust_size_m != 300)
+      return "1997 모형 돌풍의 반폭은 150 m나 300 m여야 합니다.";
+    if (d.gust == GustModel::Classical && !(d.gust_size_m >= 60 && d.gust_size_m <= 300)) {
+      std::snprintf(buf, sizeof buf, "고전 돌풍의 두께 %g m는 확인한 범위(60 ~ 300 m) 밖입니다.", d.gust_size_m);
+      return buf;
+    }
+    if (!(d.gust_base_km >= 2 && d.gust_base_km <= 14)) {
+      std::snprintf(buf, sizeof buf, "돌풍 바닥 고도 %g km는 확인한 범위(2 ~ 14 km) 밖입니다.", d.gust_base_km);
+      return buf;
+    }
+  }
+  return "";
+}
 
 std::string check_mission_inputs(const MissionInputs& in) {
   if (!finite_all({in.payload_kg, in.site_lat_deg, in.site_lon_deg, in.local_solar_hour, in.alt_km, in.perigee_km,
@@ -61,6 +96,7 @@ std::string check_mission_inputs(const MissionInputs& in) {
 
 std::string validate_inputs(const MissionInputs& in) {
   if (std::string e = check_mission_inputs(in); !e.empty()) return e;
+  if (std::string e = check_disturbances(in.dist); !e.empty()) return e;
   const std::string range = km_text(kTargetAltitudeMinKm) + " ~ " + km_text(kTargetAltitudeMaxKm) + " km";
   char buf[256];
   if (in.kind == TargetKind::Circular) {

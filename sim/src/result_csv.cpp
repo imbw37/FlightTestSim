@@ -92,6 +92,7 @@ bool write_summary(const std::filesystem::path& file, const MissionResult& r, co
   }
   v("목표 경사각", g17(in.incl_deg), "°");
   v("발사 방향 해", text(in.launch == LaunchSolution::North ? "북쪽" : "남쪽"), "");
+  v("외란", text(disturbance_text(in.dist)), "");
   v("위성 항력계수×면적÷질량", g17(in.drag_bc), "m²/kg");
   v("위성 복사압 계수×면적÷질량", g17(in.srp_bc), "m²/kg");
   v("F10.7 최저", g17(in.solar.f_min), "");

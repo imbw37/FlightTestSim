@@ -314,6 +314,7 @@ void result_summary_window(AppState& app) {
     ImGui::SeparatorText("추진제와 발사 전 계획");
     if (begin_rows("##plan", {"##value"})) {
       for (const sim::ValueRow& v : sim::plan_rows(r)) row({v.name, v.value});
+      row({"외란", sim::disturbance_text(app.inputs.dist)});
       ImGui::EndTable();
     }
   }

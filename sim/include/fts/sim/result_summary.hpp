@@ -32,4 +32,8 @@ struct ValueRow {
 // Remaining propellant, the plan's numbers and the computation times.
 std::vector<ValueRow> plan_rows(const MissionResult& r);
 
+// The switched-on disturbances of the inputs in one line ("꺼짐" when none), for the result
+// summary and summary.csv.
+std::string disturbance_text(const DisturbanceInputs& d);
+
 }  // namespace fts::sim

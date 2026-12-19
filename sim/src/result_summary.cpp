@@ -117,4 +117,18 @@ std::vector<ValueRow> plan_rows(const MissionResult& r) {
   return v;
 }
 
+std::string disturbance_text(const DisturbanceInputs& d) {
+  std::vector<std::string> parts;
+  if (d.misalign_on) parts.push_back(fmt("추력 비정렬 %g°(방위 %g°)", d.misalign_deg, d.misalign_az_deg));
+  if (d.sep_rate_on) parts.push_back(fmt("분리 각속도 피치 %g°/s, 요 %g°/s", d.sep_pitch_dps, d.sep_yaw_dps));
+  if (d.gust == GustModel::Classical)
+    parts.push_back(fmt("돌풍 고전 모형 두께 %g m, 바닥 %g km, 방향 %g°", d.gust_size_m, d.gust_base_km, d.gust_dir_deg));
+  else if (d.gust == GustModel::Model1997)
+    parts.push_back(fmt("돌풍 1997 모형 반폭 %g m, 바닥 %g km, 방향 %g°", d.gust_size_m, d.gust_base_km, d.gust_dir_deg));
+  if (parts.empty()) return "꺼짐";
+  std::string s;
+  for (const std::string& p : parts) s += (s.empty() ? "" : " · ") + p;
+  return s;
+}
+
 }  // namespace fts::sim
