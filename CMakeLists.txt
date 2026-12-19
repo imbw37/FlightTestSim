@@ -28,9 +28,9 @@ add_subdirectory(physics)
 add_subdirectory(tools)
 add_subdirectory(tests)
 
-# Libraries fts_d2_aero / fts_d3_control are shared; experiment executables only with
-# FTS_BUILD_EXPERIMENTS (see experiments/rocket/*/CMakeLists.txt).
-if(FTS_BUILD_EXPERIMENTS OR FTS_BUILD_APP)
+# The rocket libraries are in physics/rocket/ (built with FTS_BUILD_EXPERIMENTS or FTS_BUILD_APP);
+# the experiment programs of plan 2 only with FTS_BUILD_EXPERIMENTS.
+if(FTS_BUILD_EXPERIMENTS)
   add_subdirectory(experiments/rocket)
 endif()
 if(FTS_BUILD_APP)

@@ -8,3 +8,8 @@ else()
 endif()
 target_link_libraries(fts_physics PUBLIC nlohmann_json::nlohmann_json
   PRIVATE nrlmsise00)
+
+# The rocket ascent libraries (physics/rocket/), for the experiments and the app.
+if(FTS_BUILD_EXPERIMENTS OR FTS_BUILD_APP)
+  add_subdirectory(rocket)
+endif()

@@ -2,7 +2,7 @@
 // The ascent of a mission: pre-launch planning (D4 3DOF planner, theta_k search, launch
 // direction, transfer-apogee bias, attitude-program table) and the 6DOF guided flight (D3
 // flight + D4 guidance), both with the baseline settings of the D4 experiment
-// (experiments/rocket/d4_guidance/baseline.hpp) and the one world of the mission.
+// (physics/rocket/guidance/baseline.hpp) and the one world of the mission.
 //
 // THREAD SAFETY: as run_mission (mission.hpp): one ascent at a time per process.
 #include <atomic>

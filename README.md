@@ -52,12 +52,16 @@ Windows판은 CI(빌드 서버)에서 빌드·시험하고, 소프트웨어 Open
 |---|---|
 | `docs/decisions/` | 확정된 설계 결정과 그 근거 |
 | `physics/` | 물리 핵심 라이브러리 `fts_physics` (중력, 대기, 힘 모델, DOP853, 궤도 실행기) |
+| `physics/rocket/` | 로켓 상승 라이브러리: 공기 힘(`aero/`, 결정 0005), 6자유도 비행·자세 제어(`control/`, 결정 0006), 유도(`guidance/`, 결정 0007) |
+| `sim/` | 임무 실행기(상승 → 위성 분리 → 궤도, 위성만 계산), 결과 요약·저장, 설정 파일 |
+| `app/` | Windows 화면 프로그램(설정, 진행, 3D 재생). 사용법은 `app/README-demo.txt` |
 | `tools/` | 명령줄 도구 `fts_orbit` |
 | `tests/` | 자동 시험(doctest)과 시험 자료 |
 | `third_party/nrlmsise00/` | NRLMSISE-00 C 원본(수정본) |
 | `data/` | 실행에 필요한 자료 (EGM2008 중력 계수) |
 | `experiments/gravity/` | 중력 모델 결정의 근거가 된 실험 코드와 원자료 |
 | `experiments/atmosphere/` | 대기 모델 결정의 근거가 된 실험 코드와 원자료 (NRLMSISE-00 C 원본 포함) |
+| `experiments/rocket/` | 로켓 결정(0004–0007)의 실험 프로그램, 명세, 결과 |
 
 ## 고지
 
