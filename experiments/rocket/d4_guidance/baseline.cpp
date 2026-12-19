@@ -7,6 +7,7 @@ AscentSettings product_settings() {
   s.h_plan = kProductPlanStep;
   s.h_coast = kProductCoastFrame;
   s.amendment_0007 = true;
+  s.coast_align = kProductCoastAlign;
   return s;
 }
 
@@ -30,6 +31,7 @@ PlanConfig baseline_plan_config(const fts::d3::VehicleSpec& v, const Target& tar
   g.fairing_known = s.fairing_known;
   g.peg.gravity = s.gravity == 1 ? GravityPrediction::NumericJ2 : GravityPrediction::Kepler;
   g.peg_start_stage = s.peg_start_stage - 1;
+  g.coast_align = s.coast_align;
   c.h_plan = s.h_plan;
   c.south = s.south;
   return c;

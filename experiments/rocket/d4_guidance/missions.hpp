@@ -52,6 +52,7 @@ struct RunSettings {
   bool inc_due_east = false;    // inclination = geocentric latitude of the site (due east)
   std::vector<std::string> d3_settings;  // "key=value" of the D3 flight configuration (disturbances)
   bool keep_integrator_restart = false;  // variant: gimbal integrator kept across the restart coast
+  double coast_align = -1;  // variant: GuidanceConfig::coast_align [s] (< 0: as first written)
 };
 void apply_run_setting(RunSettings& s, const std::string& kv);
 

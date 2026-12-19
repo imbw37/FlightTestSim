@@ -1,0 +1,244 @@
+  F1_A300-51.6_N (A300-51.6)
+    planner: ok, remaining 216.468 kg, da -0.0005 m, de +2.72e-07, di -0.000032 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 0.7226 s, late 0, failed 0, flags 0, max rho 0.0439
+    6DOF: reached, remaining 216.487 kg, da -0.0003 m, de +4.45e-07, di -0.000032 deg, hp/ha 300.0/300.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9993 / 0.7226 s, late 0, failed 0, flags 0, max rho 0.0439
+    V5 5.62e-04 m; D3: attitude 1 (err 0.280 / 0.097 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 29 s
+  F1_A300-51.6_S (A300-51.6)
+    planner: ok, remaining 217.674 kg, da -0.0005 m, de +6.32e-07, di +0.000028 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 0.6639 s, late 0, failed 0, flags 0, max rho 0.0438
+    6DOF: reached, remaining 217.691 kg, da -0.0001 m, de +7.47e-07, di +0.000028 deg, hp/ha 300.0/300.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9998 / 0.6640 s, late 0, failed 0, flags 0, max rho 0.0439
+    V5 5.08e-04 m; D3: attitude 1 (err 0.315 / 0.100 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 29 s
+  F1_A500-51.6_N (A500-51.6)
+    planner: ok, remaining 190.977 kg, da -0.0000 m, de +9.91e-07, di -0.000080 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.044
+    6DOF: reached, remaining 190.995 kg, da -0.0004 m, de +9.19e-07, di -0.000078 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9996 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.044
+    V5 6.49e-04 m; D3: attitude 1 (err 0.280 / 0.097 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 28 s
+  F1_A500-51.6_S (A500-51.6)
+    planner: ok, remaining 192.124 kg, da -0.0001 m, de +1.46e-06, di +0.000079 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 1.9927 s, late 0, failed 0, flags 0, max rho 0.0465
+    6DOF: reached, remaining 192.142 kg, da -0.0004 m, de +1.58e-06, di +0.000078 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9995 / 1.9928 s, late 0, failed 0, flags 0, max rho 0.0468
+    V5 7.23e-04 m; D3: attitude 1 (err 0.320 / 0.099 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 40.9 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 28 s
+  F1_A800-51.6_N (A800-51.6)
+    planner: ok, remaining 156.291 kg, da -0.0003 m, de +1.71e-06, di -0.000125 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 3.7852 s, late 0, failed 0, flags 0, max rho 0.045
+    6DOF: reached, remaining 156.307 kg, da -0.0004 m, de +1.59e-06, di -0.000123 deg, hp/ha 800.0/800.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9999 / 3.7852 s, late 0, failed 0, flags 0, max rho 0.045
+    V5 4.02e-04 m; D3: attitude 1 (err 0.285 / 0.096 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 31 s
+  F1_A800-51.6_S (A800-51.6)
+    planner: ok, remaining 157.350 kg, da -0.0001 m, de +2.26e-06, di +0.000129 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 3.7419 s, late 0, failed 0, flags 0, max rho 0.046
+    6DOF: reached, remaining 157.367 kg, da -0.0005 m, de +2.44e-06, di +0.000127 deg, hp/ha 800.0/800.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9991 / 3.7420 s, late 0, failed 0, flags 0, max rho 0.0464
+    V5 4.63e-04 m; D3: attitude 1 (err 0.317 / 0.099 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 40.9 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 31 s
+  F1_A1200-51.6_N (A1200-51.6)
+    planner: ok, remaining 115.567 kg, da -0.0561 m, de +2.23e-06, di -0.000153 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.046
+    6DOF: reached, remaining 115.584 kg, da -0.0005 m, de +2.07e-06, di -0.000151 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9999 / 4.9998 s, late 0, failed 0, flags 0, max rho 0.046
+    V5 5.61e-02 m; D3: attitude 1 (err 0.282 / 0.096 deg), alpha 1 (0.021 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 31 s
+  F1_A1200-51.6_S (A1200-51.6)
+    planner: ok, remaining 116.529 kg, da -0.0670 m, de +2.82e-06, di +0.000164 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0458
+    6DOF: reached, remaining 116.544 kg, da -0.0002 m, de +3.03e-06, di +0.000162 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9998 / 4.9995 s, late 0, failed 0, flags 0, max rho 0.0458
+    V5 6.70e-02 m; D3: attitude 1 (err 0.322 / 0.097 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 40.9 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 11 s, 6DOF 30 s
+  F1_A300-97.6_N (A300-97.6)
+    planner: ok, remaining 135.427 kg, da -0.0006 m, de +2.18e-07, di +0.000008 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 0.6745 s, late 0, failed 0, flags 0, max rho 0.0481
+    6DOF: reached, remaining 135.444 kg, da -0.0004 m, de +7.19e-07, di +0.000008 deg, hp/ha 300.0/300.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9991 / 0.6743 s, late 0, failed 0, flags 0, max rho 0.0481
+    V5 5.92e-04 m; D3: attitude 1 (err 0.283 / 0.101 deg), alpha 1 (0.021 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 11 s, 6DOF 28 s
+  F1_A300-97.6_S (A300-97.6)
+    planner: ok, remaining 136.930 kg, da -0.0007 m, de +7.66e-07, di -0.000005 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 0.6143 s, late 0, failed 0, flags 0, max rho 0.0496
+    6DOF: reached, remaining 136.944 kg, da -0.0003 m, de +9.22e-07, di -0.000005 deg, hp/ha 300.0/300.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9998 / 0.6144 s, late 0, failed 0, flags 0, max rho 0.0499
+    V5 8.58e-04 m; D3: attitude 1 (err 0.317 / 0.102 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 31 s
+  F1_A500-97.6_N (A500-97.6)
+    planner: ok, remaining 112.423 kg, da -0.0008 m, de +1.30e-06, di +0.000021 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 1.8694 s, late 0, failed 0, flags 0, max rho 0.0486
+    6DOF: reached, remaining 112.439 kg, da -0.0002 m, de +1.25e-06, di +0.000022 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9993 / 1.8694 s, late 0, failed 0, flags 0, max rho 0.0486
+    V5 7.96e-04 m; D3: attitude 1 (err 0.286 / 0.101 deg), alpha 1 (0.021 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 13 s, 6DOF 28 s
+  F1_A500-97.6_S (A500-97.6)
+    planner: ok, remaining 113.955 kg, da -0.0005 m, de +1.73e-06, di -0.000015 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 1.8069 s, late 0, failed 0, flags 0, max rho 0.05
+    6DOF: reached, remaining 113.970 kg, da -0.0004 m, de +1.87e-06, di -0.000014 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9993 / 1.8070 s, late 0, failed 0, flags 0, max rho 0.0498
+    V5 6.14e-04 m; D3: attitude 1 (err 0.314 / 0.102 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 29 s
+  F1_A800-97.6_N (A800-97.6)
+    planner: ok, remaining 81.281 kg, da -0.0008 m, de +2.38e-06, di +0.000034 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 3.4270 s, late 0, failed 0, flags 0, max rho 0.0499
+    6DOF: reached, remaining 81.296 kg, da -0.0004 m, de +2.25e-06, di +0.000035 deg, hp/ha 800.0/800.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 3.4271 s, late 0, failed 0, flags 0, max rho 0.0492
+    V5 9.19e-04 m; D3: attitude 1 (err 0.286 / 0.101 deg), alpha 1 (0.021 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 30 s
+  F1_A800-97.6_S (A800-97.6)
+    planner: ok, remaining 82.718 kg, da -0.0009 m, de +2.65e-06, di -0.000024 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 3.3740 s, late 0, failed 0, flags 0, max rho 0.0512
+    6DOF: reached, remaining 82.732 kg, da -0.0006 m, de +2.85e-06, di -0.000023 deg, hp/ha 800.0/800.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9992 / 3.3741 s, late 0, failed 0, flags 0, max rho 0.0509
+    V5 9.17e-04 m; D3: attitude 1 (err 0.312 / 0.102 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 29 s
+  F1_A1200-97.6_N (A1200-97.6)
+    planner: ok, remaining 44.754 kg, da -0.0001 m, de +3.16e-06, di +0.000043 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0503
+    6DOF: reached, remaining 44.769 kg, da -0.0005 m, de +2.98e-06, di +0.000044 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9999 / 4.9990 s, late 0, failed 0, flags 0, max rho 0.0504
+    V5 1.15e-03 m; D3: attitude 1 (err 0.283 / 0.101 deg), alpha 1 (0.021 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 29 s
+  F1_A1200-97.6_S (A1200-97.6)
+    planner: ok, remaining 46.067 kg, da -0.0819 m, de +3.28e-06, di -0.000031 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0524
+    6DOF: reached, remaining 46.081 kg, da -0.0007 m, de +3.54e-06, di -0.000030 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9995 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0529
+    V5 8.19e-02 m; D3: attitude 1 (err 0.312 / 0.101 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 8 s, 6DOF 29 s
+  F1_B400_N (B400)
+    planner: ok, remaining 1364.928 kg, da -0.0138 m, de +4.48e-06, di -0.000180 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.05
+    6DOF: reached, remaining 1364.973 kg, da -0.0000 m, de +4.55e-06, di -0.000177 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9993 / 4.9997 s, late 0, failed 0, flags 0, max rho 0.0502
+    V5 2.98e-02 m; D3: attitude 1 (err 0.375 / 0.151 deg), alpha 1 (0.041 deg), saturation 1 (0.000 s), margins 1 (PM 49.8 deg, GR 11.70 dB); events D3 1 / D4 1; cpu plan 12 s, 6DOF 37 s
+  F1_B400_S (B400)
+    planner: ok, remaining 1380.133 kg, da -0.0621 m, de +5.60e-06, di +0.000172 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 4.9342 s, late 0, failed 0, flags 0, max rho 0.0428
+    6DOF: reached, remaining 1380.196 kg, da -0.0000 m, de +5.68e-06, di +0.000170 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9998 / 4.9343 s, late 0, failed 0, flags 0, max rho 0.0429
+    V5 6.21e-02 m; D3: attitude 1 (err 0.376 / 0.152 deg), alpha 1 (0.040 deg), saturation 1 (0.000 s), margins 1 (PM 49.8 deg, GR 11.70 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 37 s
+  F1_BGTO_N (BGTO)
+    planner: ok, remaining 1038.374 kg, da -0.0011 m, de +1.21e-08, di -0.000016 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    6DOF: reached, remaining 1038.383 kg, da -0.0054 m, de +8.80e-09, di -0.000014 deg, hp/ha 250.0/35786.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9995 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    V5 5.44e-03 m; D3: attitude 1 (err 0.358 / 0.153 deg), alpha 1 (0.037 deg), saturation 1 (0.000 s), margins 1 (PM 48.8 deg, GR 11.01 dB); events D3 1 / D4 1; cpu plan 8 s, 6DOF 34 s
+  F1_BGTO_S (BGTO)
+    planner: ok, remaining 1038.509 kg, da -0.0011 m, de +1.22e-08, di +0.000042 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    6DOF: reached, remaining 1038.518 kg, da -0.0020 m, de +8.98e-09, di +0.000039 deg, hp/ha 250.0/35786.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9998 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    V5 2.05e-03 m; D3: attitude 1 (err 0.358 / 0.153 deg), alpha 1 (0.037 deg), saturation 1 (0.000 s), margins 1 (PM 48.8 deg, GR 11.01 dB); events D3 1 / D4 1; cpu plan 8 s, 6DOF 34 s
+  F3_A500_mis0 (A500)
+    planner: ok, remaining 190.977 kg, da -0.0000 m, de +9.91e-07, di -0.000080 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.044
+    6DOF: reached, remaining 190.985 kg, da -0.0004 m, de +4.64e-06, di -0.000077 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9996 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.044
+    V5 6.32e-04 m; D3: attitude 1 (err 0.533 / 0.495 deg), alpha 1 (0.027 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 28 s
+  F3_A500_mis90 (A500)
+    planner: ok, remaining 190.977 kg, da -0.0000 m, de +9.91e-07, di -0.000080 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.044
+    6DOF: reached, remaining 190.993 kg, da -0.0004 m, de +8.77e-07, di +0.000036 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9998 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.044
+    V5 4.39e-04 m; D3: attitude 1 (err 0.640 / 0.626 deg), alpha 1 (0.023 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 27 s
+  F3_A500_mis180 (A500)
+    planner: ok, remaining 190.977 kg, da -0.0000 m, de +9.91e-07, di -0.000080 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.044
+    6DOF: reached, remaining 191.003 kg, da -0.0004 m, de +2.82e-06, di -0.000080 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9997 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.0441
+    V5 5.40e-04 m; D3: attitude 1 (err 0.688 / 0.673 deg), alpha 1 (0.017 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 29 s
+  F3_A500_mis270 (A500)
+    planner: ok, remaining 190.977 kg, da -0.0000 m, de +9.91e-07, di -0.000080 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.044
+    6DOF: reached, remaining 190.995 kg, da -0.0004 m, de +9.61e-07, di -0.000193 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9996 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.044
+    V5 6.88e-04 m; D3: attitude 1 (err 0.568 / 0.553 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 28 s
+  F3_A500_gust (A500)
+    planner: ok, remaining 190.977 kg, da -0.0000 m, de +9.91e-07, di -0.000080 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.044
+    6DOF: reached, remaining 190.986 kg, da -0.0004 m, de +8.76e-07, di +0.000036 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9995 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.0441
+    V5 7.16e-04 m; D3: attitude 1 (err 0.640 / 0.626 deg), alpha 1 (2.465 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 29 s
+  F3_A500_sep (A500)
+    planner: ok, remaining 190.977 kg, da -0.0000 m, de +9.91e-07, di -0.000080 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.044
+    6DOF: reached, remaining 190.995 kg, da -0.0004 m, de +9.19e-07, di -0.000078 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9996 / 2.0452 s, late 0, failed 0, flags 0, max rho 0.044
+    V5 6.51e-04 m; D3: attitude 1 (err 0.280 / 1.025 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 30 s
+  F3_A1200_mis0 (A1200)
+    planner: ok, remaining 44.754 kg, da -0.0001 m, de +3.16e-06, di +0.000043 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0503
+    6DOF: reached, remaining 44.762 kg, da -0.0006 m, de +3.07e-06, di +0.000044 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9997 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0505
+    V5 1.14e-03 m; D3: attitude 1 (err 0.509 / 0.495 deg), alpha 1 (0.027 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 30 s
+  F3_A1200_mis90 (A1200)
+    planner: ok, remaining 44.754 kg, da -0.0001 m, de +3.16e-06, di +0.000043 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0503
+    6DOF: reached, remaining 44.767 kg, da -0.0005 m, de +2.98e-06, di +0.000049 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9991 / 4.9990 s, late 0, failed 0, flags 0, max rho 0.0504
+    V5 9.01e-04 m; D3: attitude 1 (err 0.648 / 0.634 deg), alpha 1 (0.023 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 31 s
+  F3_A1200_mis180 (A1200)
+    planner: ok, remaining 44.754 kg, da -0.0001 m, de +3.16e-06, di +0.000043 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0503
+    6DOF: reached, remaining 44.775 kg, da -0.0004 m, de +2.90e-06, di +0.000044 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9992 / 4.9991 s, late 0, failed 0, flags 0, max rho 0.0504
+    V5 4.86e-04 m; D3: attitude 1 (err 0.689 / 0.674 deg), alpha 1 (0.016 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 30 s
+  F3_A1200_mis270 (A1200)
+    planner: ok, remaining 44.754 kg, da -0.0001 m, de +3.16e-06, di +0.000043 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0503
+    6DOF: reached, remaining 44.769 kg, da -0.0005 m, de +2.98e-06, di +0.000040 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9999 / 4.9990 s, late 0, failed 0, flags 0, max rho 0.0504
+    V5 1.19e-03 m; D3: attitude 1 (err 0.560 / 0.545 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 11 s, 6DOF 30 s
+  F3_A1200_gust (A1200)
+    planner: ok, remaining 44.754 kg, da -0.0001 m, de +3.16e-06, di +0.000043 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0503
+    6DOF: reached, remaining 44.761 kg, da -0.0006 m, de +2.98e-06, di +0.000049 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9998 / 4.9999 s, late 0, failed 0, flags 0, max rho 0.0504
+    V5 1.19e-03 m; D3: attitude 1 (err 0.648 / 0.634 deg), alpha 1 (2.470 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 31 s
+  F3_A1200_sep (A1200)
+    planner: ok, remaining 44.754 kg, da -0.0001 m, de +3.16e-06, di +0.000043 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0503
+    6DOF: reached, remaining 44.769 kg, da -0.0005 m, de +2.98e-06, di +0.000044 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9999 / 4.9990 s, late 0, failed 0, flags 0, max rho 0.0504
+    V5 1.15e-03 m; D3: attitude 1 (err 0.280 / 1.012 deg), alpha 1 (0.021 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 11 s, 6DOF 29 s
+  F3_B400_mis0 (B400)
+    planner: ok, remaining 1364.928 kg, da -0.0138 m, de +4.48e-06, di -0.000180 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.05
+    6DOF: reached, remaining 1364.876 kg, da -0.0000 m, de +4.63e-06, di -0.000177 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9995 / 4.9997 s, late 0, failed 0, flags 0, max rho 0.0502
+    V5 2.98e-02 m; D3: attitude 1 (err 0.467 / 0.248 deg), alpha 1 (0.049 deg), saturation 1 (0.061 s), margins 1 (PM 49.8 deg, GR 11.70 dB); events D3 1 / D4 1; cpu plan 13 s, 6DOF 36 s
+  F3_B400_mis90 (B400)
+    planner: ok, remaining 1364.928 kg, da -0.0138 m, de +4.48e-06, di -0.000180 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.05
+    6DOF: reached, remaining 1364.968 kg, da -0.0000 m, de +4.55e-06, di -0.000174 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9995 / 4.9997 s, late 0, failed 0, flags 0, max rho 0.0502
+    V5 2.98e-02 m; D3: attitude 1 (err 0.390 / 0.284 deg), alpha 1 (0.042 deg), saturation 1 (0.060 s), margins 1 (PM 49.8 deg, GR 11.70 dB); events D3 1 / D4 1; cpu plan 13 s, 6DOF 36 s
+  F3_B400_mis180 (B400)
+    planner: ok, remaining 1364.928 kg, da -0.0138 m, de +4.48e-06, di -0.000180 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.05
+    6DOF: reached, remaining 1365.065 kg, da -0.0000 m, de +4.46e-06, di -0.000177 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9994 / 4.9998 s, late 0, failed 0, flags 0, max rho 0.0501
+    V5 2.98e-02 m; D3: attitude 1 (err 0.454 / 0.399 deg), alpha 1 (0.032 deg), saturation 1 (0.061 s), margins 1 (PM 49.8 deg, GR 11.70 dB); events D3 1 / D4 1; cpu plan 12 s, 6DOF 35 s
+  F3_B400_mis270 (B400)
+    planner: ok, remaining 1364.928 kg, da -0.0138 m, de +4.48e-06, di -0.000180 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.05
+    6DOF: reached, remaining 1364.972 kg, da -0.0000 m, de +4.55e-06, di -0.000179 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9994 / 4.9997 s, late 0, failed 0, flags 0, max rho 0.0502
+    V5 2.98e-02 m; D3: attitude 1 (err 0.381 / 0.297 deg), alpha 1 (0.041 deg), saturation 1 (0.062 s), margins 1 (PM 49.8 deg, GR 11.70 dB); events D3 1 / D4 1; cpu plan 13 s, 6DOF 37 s
+  F3_B400_gust (B400)
+    planner: ok, remaining 1364.928 kg, da -0.0138 m, de +4.48e-06, di -0.000180 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.05
+    6DOF: reached, remaining 1364.942 kg, da -0.0000 m, de +4.55e-06, di -0.000174 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9997 / 4.9997 s, late 0, failed 0, flags 0, max rho 0.0502
+    V5 2.98e-02 m; D3: attitude 1 (err 0.390 / 0.284 deg), alpha 1 (0.242 deg), saturation 1 (0.060 s), margins 1 (PM 49.8 deg, GR 11.70 dB); events D3 1 / D4 1; cpu plan 12 s, 6DOF 38 s
+  F3_B400_sep (B400)
+    planner: ok, remaining 1364.928 kg, da -0.0138 m, de +4.48e-06, di -0.000180 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.05
+    6DOF: reached, remaining 1364.955 kg, da -0.0000 m, de +4.55e-06, di -0.000177 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9991 / 4.9997 s, late 0, failed 0, flags 0, max rho 0.0502
+    V5 2.98e-02 m; D3: attitude 1 (err 0.459 / 1.941 deg), alpha 1 (0.041 deg), saturation 1 (0.146 s), margins 1 (PM 49.8 deg, GR 11.70 dB); events D3 1 / D4 1; cpu plan 13 s, 6DOF 37 s
+  F3_BGTO_mis0 (BGTO)
+    planner: ok, remaining 1038.374 kg, da -0.0011 m, de +1.21e-08, di -0.000016 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    6DOF: reached, remaining 1038.337 kg, da -0.0056 m, de +8.80e-09, di -0.000014 deg, hp/ha 250.0/35786.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9994 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    V5 5.57e-03 m; D3: attitude 1 (err 0.499 / 0.322 deg), alpha 1 (0.044 deg), saturation 1 (0.000 s), margins 1 (PM 48.8 deg, GR 11.01 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 32 s
+  F3_BGTO_mis90 (BGTO)
+    planner: ok, remaining 1038.374 kg, da -0.0011 m, de +1.21e-08, di -0.000016 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    6DOF: reached, remaining 1038.382 kg, da -0.0050 m, de +8.80e-09, di -0.000014 deg, hp/ha 250.0/35786.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9995 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    V5 5.04e-03 m; D3: attitude 1 (err 0.393 / 0.344 deg), alpha 1 (0.038 deg), saturation 1 (0.000 s), margins 1 (PM 48.8 deg, GR 11.01 dB); events D3 1 / D4 1; cpu plan 8 s, 6DOF 34 s
+  F3_BGTO_mis180 (BGTO)
+    planner: ok, remaining 1038.374 kg, da -0.0011 m, de +1.21e-08, di -0.000016 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    6DOF: reached, remaining 1038.427 kg, da -0.0040 m, de +8.81e-09, di -0.000014 deg, hp/ha 250.0/35786.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9996 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    V5 4.00e-03 m; D3: attitude 1 (err 0.529 / 0.465 deg), alpha 1 (0.030 deg), saturation 1 (0.000 s), margins 1 (PM 48.8 deg, GR 11.01 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 34 s
+  F3_BGTO_mis270 (BGTO)
+    planner: ok, remaining 1038.374 kg, da -0.0011 m, de +1.21e-08, di -0.000016 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    6DOF: reached, remaining 1038.382 kg, da -0.0051 m, de +8.80e-09, di -0.000014 deg, hp/ha 250.0/35786.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9995 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    V5 5.09e-03 m; D3: attitude 1 (err 0.400 / 0.350 deg), alpha 1 (0.038 deg), saturation 1 (0.000 s), margins 1 (PM 48.8 deg, GR 11.01 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 32 s
+  F3_BGTO_gust (BGTO)
+    planner: ok, remaining 1038.374 kg, da -0.0011 m, de +1.21e-08, di -0.000016 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    6DOF: reached, remaining 1038.375 kg, da -0.0005 m, de +8.85e-09, di -0.000014 deg, hp/ha 250.0/35786.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9998 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    V5 1.12e-03 m; D3: attitude 1 (err 0.393 / 0.344 deg), alpha 1 (0.106 deg), saturation 1 (0.000 s), margins 1 (PM 48.8 deg, GR 11.01 dB); events D3 1 / D4 1; cpu plan 8 s, 6DOF 35 s
+  F3_BGTO_sep (BGTO)
+    planner: ok, remaining 1038.374 kg, da -0.0011 m, de +1.21e-08, di -0.000016 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    6DOF: reached, remaining 1038.386 kg, da -0.0057 m, de +8.79e-09, di -0.000014 deg, hp/ha 250.0/35786.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9994 / -1.0000 s, late 0, failed 0, flags 34, max rho 0.202
+    V5 5.70e-03 m; D3: attitude 1 (err 0.358 / 1.257 deg), alpha 1 (0.037 deg), saturation 1 (0.000 s), margins 1 (PM 48.8 deg, GR 11.01 dB); events D3 1 / D4 1; cpu plan 8 s, 6DOF 32 s
+  X01_lat0_A1200-97.6 (A1200-97.6)
+    planner: ok, remaining 46.767 kg, da -0.0392 m, de +5.06e-06, di +0.000019 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0516
+    6DOF: reached, remaining 46.782 kg, da -0.0007 m, de +5.34e-06, di +0.000020 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9992 / 4.9993 s, late 0, failed 0, flags 0, max rho 0.0518
+    V5 3.92e-02 m; D3: attitude 1 (err 0.315 / 0.086 deg), alpha 1 (0.021 deg), saturation 1 (0.000 s), margins 1 (PM 40.5 deg, GR 9.74 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 31 s
+  X02_lat0_A1200-97.6_mis90 (A1200-97.6)
+    planner: ok, remaining 46.767 kg, da -0.0392 m, de +5.06e-06, di +0.000019 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0516
+    6DOF: reached, remaining 46.781 kg, da -0.0007 m, de +5.34e-06, di +0.000027 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9993 / 4.9993 s, late 0, failed 0, flags 0, max rho 0.0519
+    V5 3.92e-02 m; D3: attitude 1 (err 0.598 / 0.584 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 40.5 deg, GR 9.74 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 30 s
+  X03_lat0_A1200-97.6_mis270 (A1200-97.6)
+    planner: ok, remaining 46.767 kg, da -0.0392 m, de +5.06e-06, di +0.000019 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0516
+    6DOF: reached, remaining 46.781 kg, da -0.0007 m, de +5.33e-06, di +0.000013 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9993 / 4.9993 s, late 0, failed 0, flags 0, max rho 0.0518
+    V5 3.92e-02 m; D3: attitude 1 (err 0.608 / 0.594 deg), alpha 1 (0.021 deg), saturation 1 (0.000 s), margins 1 (PM 40.5 deg, GR 9.74 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 28 s
+  X04_lat-35_A500-51.6_mirror (A500-51.6)
+    planner: ok, remaining 191.665 kg, da -0.0000 m, de +1.04e-06, di -0.000078 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 2.0474 s, late 0, failed 0, flags 0, max rho 0.0445
+    6DOF: reached, remaining 191.682 kg, da -0.0003 m, de +9.71e-07, di -0.000076 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9998 / 2.0474 s, late 0, failed 0, flags 0, max rho 0.0446
+    V5 4.95e-04 m; D3: attitude 1 (err 0.282 / 0.099 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 11 s, 6DOF 28 s
+  X05_lat60_A500-97.6 (A500-97.6)
+    planner: ok, remaining 112.033 kg, da -0.0000 m, de +4.98e-06, di +0.000015 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 1.9452 s, late 0, failed 0, flags 0, max rho 0.0485
+    6DOF: reached, remaining 112.047 kg, da -0.0005 m, de +4.98e-06, di +0.000015 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9998 / 1.9452 s, late 0, failed 0, flags 0, max rho 0.0488
+    V5 8.79e-04 m; D3: attitude 1 (err 0.280 / 0.112 deg), alpha 1 (0.023 deg), saturation 1 (0.000 s), margins 1 (PM 41.6 deg, GR 9.93 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 28 s
+  X06_lat35_A500_due_east (A500-51.6)
+    planner: ok, remaining 215.087 kg, da -0.0003 m, de +2.64e-07, di +0.000038 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 2.0559 s, late 0, failed 0, flags 0, max rho 0.0433
+    6DOF: reached, remaining 215.104 kg, da -0.0002 m, de +3.61e-07, di +0.000037 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9995 / 2.0559 s, late 0, failed 0, flags 0, max rho 0.0433
+    V5 1.53e-02 m; D3: attitude 1 (err 0.280 / 0.093 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 40.9 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 26 s
+  X07_A200-51.6 (A200-51.6)
+    planner: ok, remaining 229.841 kg, da -0.0736 m, de +1.57e-06, di -0.000318 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / -1.0000 s, late 0, failed 0, flags 0, max rho 0.044
+    6DOF: reached, remaining 229.859 kg, da -0.0002 m, de +3.07e-06, di -0.000283 deg, hp/ha 200.0/200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9991 / -1.0000 s, late 0, failed 0, flags 0, max rho 0.0443
+    V5 7.36e-02 m; D3: attitude 1 (err 0.264 / 0.098 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 8 s, 6DOF 24 s
+  X08_A250-51.6 (A250-51.6)
+    planner: ok, remaining 199.490 kg, da -0.0843 m, de +3.31e-06, di -0.000316 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / -1.0000 s, late 0, failed 0, flags 1, max rho 0.0488
+    6DOF: reached, remaining 199.506 kg, da -0.0003 m, de +2.57e-06, di -0.000283 deg, hp/ha 250.0/250.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9992 / -1.0000 s, late 0, failed 0, flags 1, max rho 0.0489
+    V5 8.43e-02 m; D3: attitude 1 (err 0.229 / 0.120 deg), alpha 1 (0.020 deg), saturation 1 (0.000 s), margins 1 (PM 41.2 deg, GR 9.86 dB); events D3 1 / D4 1; cpu plan 8 s, 6DOF 24 s
+  X09_A260-51.6 (A260-51.6)
+    planner: ok, remaining 221.877 kg, da -0.0002 m, de +9.29e-08, di -0.000021 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 0.4348 s, late 0, failed 0, flags 0, max rho 0.0436
+    6DOF: reached, remaining 221.896 kg, da -0.0002 m, de +6.69e-07, di -0.000021 deg, hp/ha 260.0/260.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9991 / 0.4347 s, late 0, failed 0, flags 0, max rho 0.0436
+    V5 5.38e-04 m; D3: attitude 1 (err 0.280 / 0.097 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 27 s
+  X10_A300x1000-51.6 (A300x1000-51.6)
+    planner: ok, remaining 174.054 kg, da -0.0931 m, de -1.27e-08, di -0.000224 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0439
+    6DOF: reached, remaining 174.071 kg, da -0.0003 m, de -3.42e-07, di -0.000221 deg, hp/ha 300.0/1000.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9993 / 4.9991 s, late 0, failed 0, flags 0, max rho 0.0439
+    V5 9.31e-02 m; D3: attitude 1 (err 0.280 / 0.097 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 27 s
+  X11_A800x1500-51.6 (A800x1500-51.6)
+    planner: ok, remaining 120.933 kg, da -0.0767 m, de -1.01e-08, di -0.000177 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.045
+    6DOF: reached, remaining 120.948 kg, da -0.0002 m, de -6.81e-08, di -0.000179 deg, hp/ha 800.0/1500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 4.9994 s, late 0, failed 0, flags 0, max rho 0.045
+    V5 7.67e-02 m; D3: attitude 1 (err 0.285 / 0.096 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 9 s, 6DOF 27 s
+  X12_A1200-97.6_Mmax345 (A1200-97.6)
+    planner: ok, remaining 3.218 kg, da -0.0001 m, de +3.21e-06, di +0.000044 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0508
+    6DOF: reached, remaining 3.232 kg, da -0.0006 m, de +3.05e-06, di +0.000044 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9998 / 4.9999 s, late 0, failed 0, flags 0, max rho 0.0501
+    V5 9.77e-04 m; D3: attitude 1 (err 0.296 / 0.101 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.2 deg, GR 9.86 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 27 s
+  X13_A1200-97.6_1.1Mmax (A1200-97.6)
+    planner: ok, remaining -28.714 kg, da -0.0001 m, de +3.25e-06, di +0.000044 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0511
+    6DOF: NOT reached (propellant depleted), remaining 0.000 kg, da -505934.8179 m, de +6.99e-02, di +0.000071 deg, hp/ha 200.0/1188.1 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9996 / 4.9991 s, late 0, failed 0, flags 0, max rho 0.0512
+    V5 7.25e-04 m; D3: attitude 1 (err 0.286 / 0.102 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 41.3 deg, GR 9.88 dB); events D3 1 / D4 0; cpu plan 9 s, 6DOF 28 s
+  C_A2000_p200 (A2000-51.6)
+    planner: ok, remaining 140.289 kg, da -0.0631 m, de +1.83e-06, di -0.000116 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.048
+    6DOF: reached, remaining 140.303 kg, da -0.0007 m, de +1.81e-06, di -0.000116 deg, hp/ha 2000.0/2000.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9991 / 4.9994 s, late 0, failed 0, flags 0, max rho 0.0483
+    V5 6.31e-02 m; D3: attitude 1 (err 0.285 / 0.093 deg), alpha 1 (0.022 deg), saturation 1 (0.000 s), margins 1 (PM 40.6 deg, GR 9.76 dB); events D3 1 / D4 1; cpu plan 7 s, 6DOF 28 s
+  C_B1500_97_p3000 (B1500-97.6)
+    planner: ok, remaining 1391.328 kg, da -0.0324 m, de +5.54e-06, di +0.000042 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0585
+    6DOF: reached, remaining 1391.343 kg, da -0.0001 m, de +5.58e-06, di +0.000043 deg, hp/ha 1500.0/1500.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9992 / 4.9990 s, late 0, failed 0, flags 0, max rho 0.0586
+    V5 9.36e-02 m; D3: attitude 1 (err 0.376 / 0.151 deg), alpha 1 (0.040 deg), saturation 1 (0.000 s), margins 1 (PM 49.5 deg, GR 11.36 dB); events D3 1 / D4 1; cpu plan 11 s, 6DOF 36 s
+  C_B20200c_p1000 (B20200-55.0)
+    planner: ok, remaining 550.106 kg, da -0.0033 m, de +6.56e-08, di +0.000046 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 1, max rho 0.0793
+    6DOF: reached, remaining 550.116 kg, da -0.0018 m, de +5.76e-08, di +0.000046 deg, hp/ha 20200.0/20200.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9991 / 4.9992 s, late 0, failed 0, flags 1, max rho 0.0792
+    V5 3.31e-03 m; D3: attitude 1 (err 0.375 / 0.148 deg), alpha 1 (0.040 deg), saturation 1 (0.000 s), margins 1 (PM 49.0 deg, GR 11.04 dB); events D3 1 / D4 1; cpu plan 11 s, 6DOF 42 s
+  C_B35786c_p500 (B35786-35.0)
+    planner: ok, remaining 803.211 kg, da -0.0005 m, de +4.45e-09, di -0.000032 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 1, max rho 0.0931
+    6DOF: reached, remaining 803.216 kg, da -0.0077 m, de +1.58e-08, di -0.000032 deg, hp/ha 35786.0/35786.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 4.9998 s, late 0, failed 0, flags 1, max rho 0.093
+    V5 1.22e-02 m; D3: attitude 1 (err 0.369 / 0.146 deg), alpha 1 (0.041 deg), saturation 1 (0.000 s), margins 1 (PM 48.8 deg, GR 11.02 dB); events D3 1 / D4 1; cpu plan 10 s, 6DOF 49 s

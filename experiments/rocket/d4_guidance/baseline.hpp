@@ -20,6 +20,10 @@ namespace fts::d4 {
 // (the last setting for rocket A only: decision 0007 section 2.10).
 inline constexpr double kProductPlanStep = 0.05;    // h_plan: planner RK4 step [s]
 inline constexpr double kProductCoastFrame = 0.05;  // h_coast: guided-coast frame of the 6DOF [s]
+// Coast attitude of the product (GuidanceConfig::coast_align): the nose follows the inertial
+// velocity during the coast and takes the second burn's direction this long before the
+// predicted re-ignition [s].
+inline constexpr double kProductCoastAlign = 60.0;
 
 // The settings of one ascent that the experiment varies; the defaults are the experiment's
 // baseline (SPEC 9.0: q_PEG 1 kPa, T_g 1 s, N_it 10, gravity prediction K, T_freeze 5 s, fairing time
@@ -42,6 +46,8 @@ struct AscentSettings {
   // Decision 0007's amendments of decision 0006 (d3::apply_amendment_0007): off in the
   // experiment's baseline, on in the product.
   bool amendment_0007 = false;
+  // GuidanceConfig::coast_align [s]; < 0: the second burn's direction all through the coast
+  double coast_align = -1;
 };
 
 // The product's settings (decision 0007): the baseline above with the stage-S calculation-time

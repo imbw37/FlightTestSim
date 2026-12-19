@@ -155,6 +155,57 @@ void check_reached(const MissionInputs& in, const MissionResult& r) {
   CHECK_FALSE(has_event(r, "엔진 정지 (연료 소진)"));
   CHECK_FALSE(has_event(r, "재진입"));
 
+  // coast attitude (decision 0007 section 2.6 as amended): from 30 s after the first cutoff
+  // until the turn to the second burn's direction (kProductCoastAlign before the re-ignition)
+  // the nose follows the inertial velocity and the same side (body +z) faces the Earth; after
+  // the turn (a few degrees at 2 deg/s, settled within 15 s) the nose holds the direction it
+  // has at the re-ignition
+  const auto coast = std::find_if(r.events.begin(), r.events.end(),
+                                  [](const MissionEvent& e) { return e.label_ko == "관성 비행"; });
+  if (coast != r.events.end()) {
+    const auto reign = std::find_if(coast, r.events.end(), [](const MissionEvent& e) {
+      return e.label_ko == "재점화" || e.label_ko.find("둘째 연소") != std::string::npos;
+    });
+    REQUIRE(reign != r.events.end());
+    const auto angle = [](const Vec3& a, const Vec3& b) {
+      return std::acos(std::clamp(dot(a, b) / (norm(a) * norm(b)), -1.0, 1.0));
+    };
+    const double t_turn = reign->t - d4::kProductCoastAlign;
+    const AscentSample* at_ig = nullptr;      // the last sample before the re-ignition
+    const AscentSample* before_turn = nullptr;  // the last sample 1 s or more before the turn
+    for (const AscentSample& s : r.ascent) {
+      if (s.t <= t_turn - 1) before_turn = &s;
+      if (s.t <= reign->t) at_ig = &s;
+    }
+    REQUIRE(at_ig != nullptr);
+    REQUIRE(before_turn != nullptr);
+    const Vec3 nose_ig = d3::rotate(at_ig->q, {1, 0, 0});
+    double worst = 0, worst_side = 0, worst_hold = 0;
+    int n = 0, n_hold = 0;
+    for (const AscentSample& s : r.ascent) {
+      const Vec3 nose = d3::rotate(s.q, {1, 0, 0});
+      if (s.t >= coast->t + 30 && s.t <= t_turn - 1) {
+        worst = std::max(worst, angle(nose, s.v));
+        worst_side = std::max(worst_side, angle(d3::rotate(s.q, {0, 0, 1}), -1.0 * s.r));
+        ++n;
+      }
+      if (s.t >= t_turn + 15 && s.t <= reign->t) {
+        worst_hold = std::max(worst_hold, angle(nose, nose_ig));
+        ++n_hold;
+      }
+    }
+    MESSAGE("coast: nose within " << worst / kDeg << " deg of the velocity and body +z within "
+                                  << worst_side / kDeg << " deg of the nadir over " << n << " samples; turn of "
+                                  << angle(d3::rotate(before_turn->q, {1, 0, 0}), nose_ig) / kDeg
+                                  << " deg; held within " << worst_hold / kDeg << " deg over " << n_hold
+                                  << " samples");
+    CHECK(n > 1000);
+    CHECK(worst <= 0.1 * kDeg);
+    CHECK(worst_side <= 10 * kDeg);
+    CHECK(n_hold > 400);
+    CHECK(worst_hold <= 0.01 * kDeg);
+  }
+
   // the orbit run starts at the separation from the cutoff state
   REQUIRE_FALSE(r.orbit.snapshots.empty());
   CHECK(r.orbit.snapshots.front().t == ins.sep_time);
@@ -310,6 +361,12 @@ TEST_CASE("product settings: decision 0006 as amended by decision 0007 (section 
     CHECK(b.keep_integrator_restart);
     CHECK(b.ctl.wn_min == 2.0);
   }
+  // coast attitude: the product follows the velocity, the experiment's baseline does not
+  const d4::Target tgt;
+  CHECK(d4::baseline_plan_config(d4::example_vehicle("A", 300.0), tgt, d4::product_settings()).guidance.coast_align ==
+        d4::kProductCoastAlign);
+  CHECK(d4::baseline_plan_config(d4::example_vehicle("A", 300.0), tgt, d4::AscentSettings{}).guidance.coast_align < 0);
+  CHECK(d4::kProductCoastAlign == 60.0);
   // the experiment's baseline stays decision 0006 as first decided (D3 results, D4 test V9)
   for (const char* rocket : {"A", "B"}) {
     CAPTURE(std::string(rocket));
@@ -371,13 +428,19 @@ TEST_CASE("mission cancel during planning stops quickly") {
 
 TEST_SUITE("slow") {
   // Reference values: the experiment's flights with the product's configuration (decision 0007:
-  // the calculation-time settings and the amended control rules, baseline.hpp product_settings),
-  //   d4_guidance --run <NAME> --set hplan=0.05 --set hcoast=0.05 --set keepig=1 [--set d3.wn_min=2.5]
+  // the calculation-time settings, the amended control rules and the coast attitude, baseline.hpp
+  // product_settings),
+  //   d4_guidance --run <NAME> --set hplan=0.05 --set hcoast=0.05 --set keepig=1 --set coastalign=60
+  //               [--set d3.wn_min=2.5]
   // (the last setting for rocket A only), METRICS line (%.17g), as recorded in the experiment's
-  // results: results/t_timing_quiet_c3acbe9.csv (F1_A500-51.6_N, F1_B400_N, F1_BGTO_N; the same
-  // values as results/amended/all.csv, which was flown before the adaptive scan and so has more
-  // planner flights). The product sets the same fields through d3::apply_amendment_0007 instead
-  // of the experiment's --set keys and flies in the same world, so every printed digit agrees.
+  // results: results/coast_attitude/ca60.csv (F1_A500-51.6_N, F1_A500-51.6_S, F1_B400_N,
+  // F1_BGTO_N). The three north flights are digit for digit the values flown before the coast
+  // attitude rule (results/t_timing_quiet_c3acbe9.csv; results/amended/all.csv has the same
+  // values except p_flights: it was flown before the adaptive scan and so has more planner
+  // flights). The south flight differs from results/amended/all.csv in the last digits of f_de
+  // and f_fpa_deg (and in p_flights, for the reason above). The product sets the same fields
+  // through d3::apply_amendment_0007 and product_settings instead of the experiment's --set
+  // keys and flies in the same world, so every printed digit agrees.
   TEST_CASE("A 500 km equals the experiment") {
     check_experiment("A500", {
                                  {"f_da", "-0.00038997549563646317"},
@@ -397,15 +460,15 @@ TEST_SUITE("slow") {
                              });
   }
 
-  // `d4_guidance --run A500-51.6 --set south=1` with the same settings (results/amended/all.csv,
-  // F1_A500-51.6_S; planner flights with the adaptive scan: results/adaptive_scan_check/plans.csv)
+  // `d4_guidance --run A500-51.6 --set south=1` with the same settings
+  // (results/coast_attitude/ca60.csv, F1_A500-51.6_S)
   TEST_CASE("A 500 km, south solution, equals the experiment") {
     check_experiment("A500S", {
                                   {"f_da", "-0.00038938689976930618"},
-                                  {"f_de", "1.577586054972232e-06"},
+                                  {"f_de", "1.577586055008507e-06"},
                                   {"f_di_deg", "7.7770490712903616e-05"},
                                   {"f_dr", "-0.99161496944725513"},
-                                  {"f_fpa_deg", "-9.0011092379818004e-05"},
+                                  {"f_fpa_deg", "-9.0011092381905134e-05"},
                                   {"f_hp_km", "499.98914875759834"},
                                   {"f_ha_km", "500.01085046362783"},
                                   {"f_t_end", "3178.4250111610568"},

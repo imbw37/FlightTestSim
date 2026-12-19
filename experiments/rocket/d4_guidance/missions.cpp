@@ -96,6 +96,7 @@ void apply_run_setting(RunSettings& s, const std::string& kv) {
   else if (k == "payload") s.payload = x;
   else if (k == "east") s.inc_due_east = x != 0;
   else if (k == "keepig") s.keep_integrator_restart = x != 0;
+  else if (k == "coastalign") s.coast_align = x;
   else if (k.rfind("d3.", 0) == 0) {  // D3 flight configuration (checked when applied)
     fts::d3::FlightConfig probe;
     fts::d3::apply_setting(probe, kv.substr(3));
@@ -160,6 +161,7 @@ AscentSettings ascent_settings(const RunSettings& s) {
   a.dt = s.dt;
   a.h_coast = s.h_coast;
   a.log_dt = s.log_dt;
+  a.coast_align = s.coast_align;
   return a;
 }
 }  // namespace

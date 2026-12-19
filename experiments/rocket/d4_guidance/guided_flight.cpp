@@ -101,6 +101,9 @@ fts::d3::Quat GuidedFlight::raw_command(const Flight& f) {
   Vec3 dir;
   if (g_.peg_active()) {
     dir = g_.direction(y.t);
+    // coast attitude variant (GuidanceConfig::coast_align): nose along the inertial velocity
+    const double lead = g_.config().coast_align;
+    if (g_.phase() == GuidePhase::Coast && lead >= 0 && y.t < g_.stats().t_ig - lead) dir = y.v;
     if (!was_active) {
       st_.t_peg_start = y.t;
       const Vec3 ax = fts::d3::rotate(f.command().command(), {1, 0, 0});

@@ -52,6 +52,14 @@ struct GuidanceConfig {
   double stage_coast = 2.0;    // [s]
   PegSettings peg;
   double coast_rtol = 1e-13;   // DOP853 of the coast prediction (plan-1 default)
+  // Commanded attitude of the 6DOF flight during the coast before the re-ignition (the planner
+  // jumps over the coast and restarts its command at the second burn's direction).
+  // < 0: the second burn's direction from the first cutoff on (SPEC 6.2 as first written: a
+  // turn of up to ~170 deg right after the cutoff, then an inertial hold).
+  // >= 0: the nose follows the inertial velocity (it turns at the orbital rate) until
+  // coast_align seconds before the predicted re-ignition, then the second burn's direction
+  // (decision 0007 section 2.6 as amended; sources: REFERENCES.md 2.4).
+  double coast_align = -1;     // [s]
 };
 
 // Navigation input (true state, S7).
