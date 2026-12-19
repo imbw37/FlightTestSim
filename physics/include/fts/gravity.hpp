@@ -1,7 +1,7 @@
 #pragma once
 #include <cstddef>
+#include <filesystem>
 #include <iosfwd>
-#include <string>
 #include <vector>
 
 #include "fts/vec3.hpp"
@@ -13,7 +13,8 @@ namespace fts {
 // accel_ecef/potential are const and thread-compatible.
 class GravityField {
  public:
-  static GravityField load_gfc(const std::string& path, int nmax);
+  // The path stays a std::filesystem::path to the file stream (non-ASCII folders on Windows).
+  static GravityField load_gfc(const std::filesystem::path& path, int nmax);
   static GravityField parse_gfc(std::istream& in, int nmax);
 
   int max_degree() const { return nmax_; }

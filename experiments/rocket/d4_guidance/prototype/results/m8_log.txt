@@ -1,0 +1,158 @@
+== A baseline burn 2
+A_300_51.6   rem  217.43 | da   +0.01 m de +5.162e-04 di +0.000002 | hp 296.55 ha 303.45 km | apo dr   +3448 m | plan dv 32.68 tb 0.797 | burn dv 28.71 dur 0.700 s acc 40.81-41.16 [vel_a] | peg calls 1 it1 2 nonconv 0 rate 0.000 | lat ig -39.91
+A_300_97.6   rem  136.30 | da   +0.01 m de +1.671e-03 di -0.000000 | hp 288.84 ha 311.16 km | apo dr  +11162 m | plan dv 40.70 tb 0.888 | burn dv 27.80 dur 0.607 s acc 45.58-45.96 [vel_a] | peg calls 1 it1 2 nonconv 0 rate 0.000 | lat ig -39.75
+A_500_51.6   rem  191.92 | da   -0.00 m de +5.175e-04 di +0.000002 | hp 496.44 ha 503.56 km | apo dr   +3560 m | plan dv 89.01 tb 2.117 | burn dv 85.08 dur 2.024 s acc 41.50-42.56 [vel_a] | peg calls 3 it1 2 nonconv 0 rate 0.000 | lat ig -41.52
+A_500_97.6   rem  113.30 | da   +0.00 m de +1.623e-03 di -0.000000 | hp 488.84 ha 511.16 km | apo dr  +11161 m | plan dv 97.06 tb 2.064 | burn dv 84.72 dur 1.805 s acc 46.35-47.53 [vel_a] | peg calls 2 it1 2 nonconv 0 rate 0.000 | lat ig -44.05
+A_800_51.6   rem  157.19 | da   -0.00 m de +5.351e-04 di +0.000005 | hp 796.16 ha 803.84 km | apo dr   +3841 m | plan dv 168.00 tb 3.856 | burn dv 164.02 dur 3.767 s acc 42.51-44.62 [vel_a] | peg calls 4 it1 2 nonconv 0 rate 0.000 | lat ig -41.95
+A_800_97.6   rem   82.12 | da   +0.00 m de +1.599e-03 di -0.000001 | hp 788.52 ha 811.48 km | apo dr  +11480 m | plan dv 175.70 tb 3.606 | burn dv 163.81 dur 3.368 s acc 47.48-49.83 [vel_a] | peg calls 4 it1 2 nonconv 0 rate 0.000 | lat ig -45.30
+A_1200_51.6  rem  116.42 | da   +0.00 m de +5.600e-04 di +0.000008 | hp 1195.76 ha 1204.24 km | apo dr   +4244 m | plan dv 264.48 tb 5.808 | burn dv 260.43 dur 5.723 s acc 43.80-47.31 [vel_a] | peg calls 6 it1 2 nonconv 0 rate 0.000 | lat ig -42.17
+A_1200_97.6  rem   45.56 | da   -0.00 m de +1.583e-03 di -0.000001 | hp 1188.01 ha 1211.99 km | apo dr  +11994 m | plan dv 271.71 tb 5.336 | burn dv 260.26 dur 5.119 s acc 48.93-52.84 [vel_a] | peg calls 6 it1 2 nonconv 0 rate 0.000 | lat ig -45.89
+B_400_51.6   rem 1368.35 | da   +0.00 m de +8.658e-04 di +0.000009 | hp 394.13 ha 405.87 km | apo dr   +5868 m | plan dv 63.98 tb 5.696 | burn dv 57.36 dur 5.111 s acc 11.13-11.32 [vel_a] | peg calls 6 it1 2 nonconv 0 rate 0.000 | lat ig -45.39
+== B ignition time offset (relative to t_apo - t_b2/2)
+A_300_51.6   rule: rem 217.433 de 5.162e-04 | best rem at offset -45 s: 217.472 (+0.040 kg) | smallest |de| at offset -120 s: 4.429e-04
+     -60: +0.036 kg, da +0.0, de 4.98e-04, di +0.0000 | -30: +0.035 kg, da +0.0, de 5.12e-04, di +0.0000 | -10: +0.015 kg, da +0.0, de 5.16e-04, di +0.0000 | -5: +0.008 kg, da +0.0, de 5.16e-04, di +0.0000 | +5: -0.009 kg, da +0.0, de 5.16e-04, di +0.0000 | +10: -0.019 kg, da +0.0, de 5.16e-04, di +0.0000 | +30: -0.067 kg, da +0.0, de 5.12e-04, di +0.0000 | +60: -0.165 kg, da +0.0, de 4.98e-04, di +0.0000
+A_300_97.6   rule: rem 136.298 de 1.671e-03 | best rem at offset -60 s: 136.374 (+0.075 kg) | smallest |de| at offset -120 s: 1.589e-03
+     -60: +0.075 kg, da +0.0, de 1.65e-03, di -0.0000 | -30: +0.058 kg, da +0.0, de 1.67e-03, di -0.0000 | -10: +0.024 kg, da +0.0, de 1.67e-03, di -0.0000 | -5: +0.013 kg, da +0.0, de 1.67e-03, di -0.0000 | +5: -0.014 kg, da +0.0, de 1.67e-03, di -0.0000 | +10: -0.028 kg, da +0.0, de 1.67e-03, di -0.0000 | +30: -0.098 kg, da +0.0, de 1.67e-03, di -0.0000 | +60: -0.232 kg, da +0.0, de 1.65e-03, di -0.0000
+A_500_51.6   rule: rem 191.920 de 5.175e-04 | best rem at offset -15 s: 191.932 (+0.011 kg) | smallest |de| at offset -120 s: 3.210e-04
+     -60: -0.079 kg, da +0.0, de 4.68e-04, di +0.0000 | -30: +0.002 kg, da +0.0, de 5.05e-04, di +0.0000 | -10: +0.010 kg, da +0.0, de 5.16e-04, di +0.0000 | -5: +0.006 kg, da +0.0, de 5.17e-04, di +0.0000 | +5: -0.008 kg, da +0.0, de 5.17e-04, di +0.0000 | +10: -0.019 kg, da +0.0, de 5.16e-04, di +0.0000 | +30: -0.084 kg, da +0.0, de 5.05e-04, di +0.0000 | +60: -0.248 kg, da +0.0, de 4.69e-04, di -0.0000
+A_500_97.6   rule: rem 113.298 de 1.623e-03 | best rem at offset -30 s: 113.326 (+0.028 kg) | smallest |de| at offset -120 s: 1.419e-03
+     -60: -0.025 kg, da +0.0, de 1.57e-03, di -0.0000 | -30: +0.028 kg, da +0.0, de 1.61e-03, di -0.0000 | -10: +0.018 kg, da +0.0, de 1.62e-03, di -0.0000 | -5: +0.010 kg, da +0.0, de 1.62e-03, di -0.0000 | +5: -0.013 kg, da +0.0, de 1.62e-03, di -0.0000 | +10: -0.027 kg, da +0.0, de 1.62e-03, di -0.0000 | +30: -0.108 kg, da +0.0, de 1.61e-03, di -0.0000 | +60: -0.294 kg, da +0.0, de 1.57e-03, di +0.0000
+A_800_51.6   rule: rem 157.194 de 5.351e-04 | best rem at offset -10 s: 157.198 (+0.004 kg) | smallest |de| at offset -120 s: 1.972e-04
+     -60: -0.197 kg, da +0.0, de 4.50e-04, di +0.0000 | -30: -0.032 kg, da +0.0, de 5.14e-04, di +0.0000 | -10: +0.004 kg, da +0.0, de 5.33e-04, di +0.0000 | -5: +0.004 kg, da +0.0, de 5.34e-04, di +0.0000 | +5: -0.008 kg, da +0.0, de 5.35e-04, di +0.0000 | +10: -0.019 kg, da +0.0, de 5.33e-04, di +0.0000 | +30: -0.100 kg, da +0.0, de 5.14e-04, di +0.0000 | +60: -0.331 kg, da +0.0, de 4.51e-04, di -0.0000
+A_800_97.6   rule: rem 82.123 de 1.599e-03 | best rem at offset -15 s: 82.135 (+0.012 kg) | smallest |de| at offset -120 s: 1.255e-03
+     -60: -0.138 kg, da +0.0, de 1.51e-03, di -0.0000 | -30: -0.007 kg, da +0.0, de 1.58e-03, di -0.0000 | -10: +0.011 kg, da +0.0, de 1.60e-03, di -0.0000 | -5: +0.007 kg, da +0.0, de 1.60e-03, di -0.0000 | +5: -0.011 kg, da +0.0, de 1.60e-03, di -0.0000 | +10: -0.025 kg, da +0.0, de 1.60e-03, di -0.0000 | +30: -0.116 kg, da +0.0, de 1.58e-03, di +0.0000 | +60: -0.354 kg, da +0.0, de 1.51e-03, di +0.0000
+A_1200_51.6  rule: rem 116.424 de 5.600e-04 | best rem at offset -5 s: 116.426 (+0.002 kg) | smallest |de| at offset +120 s: 9.442e-05
+     -60: -0.284 kg, da -0.0, de 4.44e-04, di +0.0000 | -30: -0.058 kg, da -0.0, de 5.31e-04, di +0.0000 | -10: -0.001 kg, da +0.0, de 5.57e-04, di +0.0000 | -5: +0.002 kg, da +0.0, de 5.59e-04, di +0.0000 | +5: -0.007 kg, da -0.0, de 5.59e-04, di +0.0000 | +10: -0.018 kg, da -0.0, de 5.57e-04, di +0.0000 | +30: -0.110 kg, da +0.0, de 5.31e-04, di +0.0000 | +60: -0.386 kg, da +0.0, de 4.44e-04, di +0.0000
+A_1200_97.6  rule: rem 45.557 de 1.583e-03 | best rem at offset -10 s: 45.563 (+0.005 kg) | smallest |de| at offset -120 s: 1.113e-03
+     -60: -0.224 kg, da +0.0, de 1.47e-03, di -0.0000 | -30: -0.035 kg, da +0.0, de 1.55e-03, di -0.0000 | -10: +0.005 kg, da +0.0, de 1.58e-03, di -0.0000 | -5: +0.005 kg, da +0.0, de 1.58e-03, di -0.0000 | +5: -0.009 kg, da -0.0, de 1.58e-03, di -0.0000 | +10: -0.022 kg, da -0.0, de 1.58e-03, di -0.0000 | +30: -0.118 kg, da -0.0, de 1.55e-03, di +0.0000 | +60: -0.389 kg, da +0.0, de 1.47e-03, di +0.0000
+B_400_51.6   rule: rem 1368.349 de 8.658e-04 | best rem at offset -20 s: 1368.463 (+0.114 kg) | smallest |de| at offset -120 s: 7.271e-04
+     -60: -0.379 kg, da +0.0, de 8.31e-04, di +0.0000 | -30: +0.081 kg, da +0.0, de 8.57e-04, di +0.0000 | -10: +0.087 kg, da +0.0, de 8.65e-04, di +0.0000 | -5: +0.051 kg, da +0.0, de 8.66e-04, di +0.0000 | +5: -0.066 kg, da +0.0, de 8.66e-04, di +0.0000 | +10: -0.147 kg, da +0.0, de 8.65e-04, di +0.0000 | +30: -0.618 kg, da +0.0, de 8.57e-04, di +0.0000 | +60: -1.761 kg, da +0.0, de 8.32e-04, di -0.0000
+== C burn-2 mode
+A_300_51.6   vel_a  retarget rem  217.43 | da     +0.01 m de +5.162e-04 di +0.000002 | burn dv 28.71 dur 0.700 s [vel_a] | peg calls 1 it1 2 nonconv 0 rate 0.000
+A_300_51.6   vel_a  current  rem  217.43 | da     +0.01 m de +5.162e-04 di +0.002862 | burn dv 28.70 dur 0.700 s [vel_a] | peg calls 1 it1 2 nonconv 0 rate 0.000
+A_300_51.6   vel_c  retarget rem  216.52 | da  +6898.64 m de +5.162e-04 di +0.000002 | burn dv 32.69 dur 0.797 s [vel_c] | peg calls 1 it1 2 nonconv 0 rate 0.000
+A_300_51.6   vel_c  current  rem  216.52 | da  +6898.64 m de +5.162e-04 di +0.002862 | burn dv 32.69 dur 0.797 s [vel_c] | peg calls 1 it1 2 nonconv 0 rate 0.000
+['A_300_51.6', 'std', 'retarget', 'FAIL propellant_exhausted']
+['A_300_51.6', 'std', 'current', 'FAIL propellant_exhausted']
+A_300_97.6   vel_a  retarget rem  136.30 | da     +0.01 m de +1.671e-03 di -0.000000 | burn dv 27.80 dur 0.607 s [vel_a] | peg calls 1 it1 2 nonconv 0 rate 0.000
+A_300_97.6   vel_a  current  rem  136.30 | da     +0.01 m de +1.671e-03 di -0.001336 | burn dv 27.80 dur 0.607 s [vel_a] | peg calls 1 it1 2 nonconv 0 rate 0.000
+A_300_97.6   vel_c  retarget rem  133.65 | da +22361.58 m de +1.671e-03 di -0.000001 | burn dv 40.71 dur 0.888 s [vel_c] | peg calls 1 it1 2 nonconv 0 rate 0.000
+A_300_97.6   vel_c  current  rem  133.65 | da +22361.58 m de +1.671e-03 di -0.001336 | burn dv 40.71 dur 0.888 s [vel_c] | peg calls 1 it1 2 nonconv 0 rate 0.000
+['A_300_97.6', 'std', 'retarget', 'FAIL propellant_exhausted']
+['A_300_97.6', 'std', 'current', 'FAIL propellant_exhausted']
+A_500_51.6   vel_a  retarget rem  191.92 | da     -0.00 m de +5.175e-04 di +0.000002 | burn dv 85.08 dur 2.024 s [vel_a] | peg calls 3 it1 2 nonconv 0 rate 0.000
+A_500_51.6   vel_a  current  rem  191.92 | da     +0.00 m de +5.175e-04 di +0.001375 | burn dv 85.08 dur 2.024 s [vel_a] | peg calls 3 it1 2 nonconv 0 rate 0.000
+A_500_51.6   vel_c  retarget rem  191.05 | da  +7123.02 m de +5.175e-04 di +0.000003 | burn dv 89.02 dur 2.117 s [vel_c] | peg calls 3 it1 2 nonconv 0 rate 0.000
+A_500_51.6   vel_c  current  rem  191.05 | da  +7123.02 m de +5.175e-04 di +0.001375 | burn dv 89.02 dur 2.117 s [vel_c] | peg calls 3 it1 2 nonconv 0 rate 0.000
+['A_500_51.6', 'std', 'retarget', 'FAIL propellant_exhausted']
+['A_500_51.6', 'std', 'current', 'FAIL propellant_exhausted']
+A_500_97.6   vel_a  retarget rem  113.30 | da     +0.00 m de +1.623e-03 di -0.000000 | burn dv 84.72 dur 1.805 s [vel_a] | peg calls 2 it1 2 nonconv 0 rate 0.000
+A_500_97.6   vel_a  current  rem  113.30 | da     +0.00 m de +1.623e-03 di -0.000498 | burn dv 84.72 dur 1.805 s [vel_a] | peg calls 2 it1 2 nonconv 0 rate 0.000
+A_500_97.6   vel_c  retarget rem  110.85 | da +22358.87 m de +1.623e-03 di -0.000001 | burn dv 97.07 dur 2.064 s [vel_c] | peg calls 3 it1 2 nonconv 0 rate 0.000
+A_500_97.6   vel_c  current  rem  110.85 | da +22358.87 m de +1.623e-03 di -0.000498 | burn dv 97.07 dur 2.064 s [vel_c] | peg calls 3 it1 2 nonconv 0 rate 0.000
+['A_500_97.6', 'std', 'retarget', 'FAIL propellant_exhausted']
+['A_500_97.6', 'std', 'current', 'FAIL propellant_exhausted']
+A_800_51.6   vel_a  retarget rem  157.19 | da     -0.00 m de +5.351e-04 di +0.000005 | burn dv 164.02 dur 3.767 s [vel_a] | peg calls 4 it1 2 nonconv 0 rate 0.000
+A_800_51.6   vel_a  current  rem  157.19 | da     +0.00 m de +5.351e-04 di +0.001461 | burn dv 164.02 dur 3.767 s [vel_a] | peg calls 4 it1 2 nonconv 0 rate 0.000
+A_800_51.6   vel_c  retarget rem  156.35 | da  +7686.00 m de +5.351e-04 di +0.000005 | burn dv 168.01 dur 3.856 s [vel_c] | peg calls 4 it1 2 nonconv 0 rate 0.000
+A_800_51.6   vel_c  current  rem  156.35 | da  +7686.00 m de +5.351e-04 di +0.001461 | burn dv 168.01 dur 3.856 s [vel_c] | peg calls 4 it1 2 nonconv 0 rate 0.000
+['A_800_51.6', 'std', 'retarget', 'FAIL propellant_exhausted']
+['A_800_51.6', 'std', 'current', 'FAIL propellant_exhausted']
+A_800_97.6   vel_a  retarget rem   82.12 | da     +0.00 m de +1.599e-03 di -0.000001 | burn dv 163.81 dur 3.368 s [vel_a] | peg calls 4 it1 2 nonconv 0 rate 0.000
+A_800_97.6   vel_a  current  rem   82.12 | da     +0.00 m de +1.599e-03 di -0.000290 | burn dv 163.81 dur 3.368 s [vel_a] | peg calls 4 it1 2 nonconv 0 rate 0.000
+A_800_97.6   vel_c  retarget rem   79.87 | da +22997.69 m de +1.599e-03 di -0.000001 | burn dv 175.72 dur 3.606 s [vel_c] | peg calls 4 it1 2 nonconv 0 rate 0.000
+A_800_97.6   vel_c  current  rem   79.87 | da +22997.69 m de +1.599e-03 di -0.000290 | burn dv 175.72 dur 3.606 s [vel_c] | peg calls 4 it1 2 nonconv 0 rate 0.000
+['A_800_97.6', 'std', 'retarget', 'FAIL propellant_exhausted']
+['A_800_97.6', 'std', 'current', 'FAIL propellant_exhausted']
+A_1200_51.6  vel_a  retarget rem  116.42 | da     +0.00 m de +5.600e-04 di +0.000008 | burn dv 260.43 dur 5.723 s [vel_a] | peg calls 6 it1 2 nonconv 0 rate 0.000
+A_1200_51.6  vel_a  current  rem  116.42 | da     -0.00 m de +5.600e-04 di +0.001910 | burn dv 260.43 dur 5.723 s [vel_a] | peg calls 6 it1 2 nonconv 0 rate 0.000
+A_1200_51.6  vel_c  retarget rem  115.61 | da  +8491.83 m de +5.600e-04 di +0.000009 | burn dv 264.49 dur 5.808 s [vel_c] | peg calls 6 it1 2 nonconv 0 rate 0.000
+A_1200_51.6  vel_c  current  rem  115.61 | da  +8491.83 m de +5.600e-04 di +0.001910 | burn dv 264.49 dur 5.808 s [vel_c] | peg calls 6 it1 2 nonconv 0 rate 0.000
+['A_1200_51.6', 'std', 'retarget', 'FAIL propellant_exhausted']
+['A_1200_51.6', 'std', 'current', 'FAIL propellant_exhausted']
+A_1200_97.6  vel_a  retarget rem   45.56 | da     -0.00 m de +1.583e-03 di -0.000001 | burn dv 260.26 dur 5.119 s [vel_a] | peg calls 6 it1 2 nonconv 0 rate 0.000
+A_1200_97.6  vel_a  current  rem   45.56 | da     -0.00 m de +1.583e-03 di -0.000229 | burn dv 260.26 dur 5.119 s [vel_a] | peg calls 6 it1 2 nonconv 0 rate 0.000
+A_1200_97.6  vel_c  retarget rem   43.51 | da +24025.28 m de +1.583e-03 di -0.000001 | burn dv 271.73 dur 5.336 s [vel_c] | peg calls 6 it1 2 nonconv 0 rate 0.000
+A_1200_97.6  vel_c  current  rem   43.51 | da +24025.28 m de +1.583e-03 di -0.000229 | burn dv 271.73 dur 5.336 s [vel_c] | peg calls 6 it1 2 nonconv 0 rate 0.000
+['A_1200_97.6', 'std', 'retarget', 'FAIL propellant_exhausted']
+['A_1200_97.6', 'std', 'current', 'FAIL propellant_exhausted']
+B_400_51.6   vel_a  retarget rem 1368.35 | da     +0.00 m de +8.658e-04 di +0.000009 | burn dv 57.36 dur 5.111 s [vel_a] | peg calls 6 it1 2 nonconv 0 rate 0.000
+B_400_51.6   vel_a  current  rem 1368.35 | da     -0.00 m de +8.658e-04 di +0.001487 | burn dv 57.36 dur 5.111 s [vel_a] | peg calls 6 it1 2 nonconv 0 rate 0.000
+B_400_51.6   vel_c  retarget rem 1354.49 | da +11746.83 m de +8.658e-04 di +0.000010 | burn dv 64.00 dur 5.697 s [vel_c] | peg calls 6 it1 2 nonconv 0 rate 0.000
+B_400_51.6   vel_c  current  rem 1354.49 | da +11746.83 m de +8.658e-04 di +0.001487 | burn dv 64.00 dur 5.697 s [vel_c] | peg calls 6 it1 2 nonconv 0 rate 0.000
+['B_400_51.6', 'std', 'retarget', 'FAIL propellant_exhausted']
+['B_400_51.6', 'std', 'current', 'FAIL propellant_exhausted']
+== D burn-1 apogee bias
+A_300_51.6   pass 0                  bias      +0.0 m | rem  217.43 | apo dr  +3447.5 m | da   +0.01 de +5.162e-04 di +0.000002 | hp 296.552 ha 303.448 | burn2 dv 28.71 dur 0.700
+A_300_51.6   pass 1                  bias   -3447.5 m | rem  217.43 | apo dr     +1.3 m | da   +0.01 de +1.887e-07 di +0.000002 | hp 299.999 ha 300.001 | burn2 dv 29.69 dur 0.725
+A_300_51.6   pass 2                  bias   -3448.8 m | rem  217.43 | apo dr     +0.0 m | da   +0.01 de +8.045e-10 di +0.000002 | hp 300.000 ha 300.000 | burn2 dv 29.69 dur 0.725
+A_300_51.6   pass 3                  bias   -3448.8 m | rem  217.43 | apo dr     +0.0 m | da   +0.01 de +8.831e-10 di +0.000002 | hp 300.000 ha 300.000 | burn2 dv 29.69 dur 0.725
+A_300_51.6   pass 3 + energy cutoff  bias   -3448.8 m | rem  217.43 | apo dr     -0.1 m | da   +0.00 de +1.118e-08 di +0.000002 | hp 300.000 ha 300.000 | burn2 dv 29.69 dur 0.725
+A_300_97.6   pass 0                  bias      +0.0 m | rem  136.30 | apo dr +11162.1 m | da   +0.01 de +1.671e-03 di -0.000000 | hp 288.838 ha 311.162 | burn2 dv 27.80 dur 0.607
+A_300_97.6   pass 1                  bias  -11162.1 m | rem  136.32 | apo dr    +29.2 m | da   +0.00 de +4.377e-06 di -0.000000 | hp 299.971 ha 300.029 | burn2 dv 30.91 dur 0.676
+A_300_97.6   pass 2                  bias  -11191.3 m | rem  136.32 | apo dr     +0.1 m | da   +0.00 de +1.286e-08 di -0.000000 | hp 300.000 ha 300.000 | burn2 dv 30.92 dur 0.676
+A_300_97.6   pass 3                  bias  -11191.4 m | rem  136.32 | apo dr     +0.0 m | da   +0.00 de +4.174e-10 di -0.000000 | hp 300.000 ha 300.000 | burn2 dv 30.92 dur 0.676
+A_300_97.6   pass 3 + energy cutoff  bias  -11191.4 m | rem  136.32 | apo dr     -0.3 m | da   +0.00 de +3.887e-08 di -0.000000 | hp 300.000 ha 300.000 | burn2 dv 30.92 dur 0.676
+A_500_51.6   pass 0                  bias      +0.0 m | rem  191.92 | apo dr  +3559.7 m | da   -0.00 de +5.175e-04 di +0.000002 | hp 496.440 ha 503.560 | burn2 dv 85.08 dur 2.024
+A_500_51.6   pass 1                  bias   -3559.7 m | rem  191.92 | apo dr     -3.0 m | da   -0.00 de +4.431e-07 di +0.000002 | hp 499.997 ha 500.003 | burn2 dv 86.08 dur 2.049
+A_500_51.6   pass 2                  bias   -3556.6 m | rem  191.92 | apo dr     +0.0 m | da   -0.00 de +1.876e-10 di +0.000002 | hp 500.000 ha 500.000 | burn2 dv 86.07 dur 2.048
+A_500_51.6   pass 3                  bias   -3556.6 m | rem  191.92 | apo dr     -0.0 m | da   -0.00 de +3.266e-10 di +0.000002 | hp 500.000 ha 500.000 | burn2 dv 86.07 dur 2.048
+A_500_51.6   pass 3 + energy cutoff  bias   -3556.6 m | rem  191.92 | apo dr     -0.2 m | da   +0.00 de +2.571e-08 di +0.000002 | hp 500.000 ha 500.000 | burn2 dv 86.07 dur 2.048
+A_500_97.6   pass 0                  bias      +0.0 m | rem  113.30 | apo dr +11161.3 m | da   +0.00 de +1.623e-03 di -0.000000 | hp 488.839 ha 511.161 | burn2 dv 84.72 dur 1.805
+A_500_97.6   pass 1                  bias  -11161.3 m | rem  113.30 | apo dr     -8.9 m | da   +0.00 de +1.292e-06 di -0.000001 | hp 499.991 ha 500.009 | burn2 dv 87.84 dur 1.872
+A_500_97.6   pass 2                  bias  -11152.4 m | rem  113.30 | apo dr     +0.0 m | da   +0.00 de +7.365e-10 di -0.000001 | hp 500.000 ha 500.000 | burn2 dv 87.84 dur 1.872
+A_500_97.6   pass 3                  bias  -11152.4 m | rem  113.30 | apo dr     -0.0 m | da   +0.00 de +4.632e-10 di -0.000001 | hp 500.000 ha 500.000 | burn2 dv 87.84 dur 1.872
+A_500_97.6   pass 3 + energy cutoff  bias  -11152.4 m | rem  113.30 | apo dr     -0.1 m | da   +0.00 de +8.238e-09 di -0.000001 | hp 500.000 ha 500.000 | burn2 dv 87.84 dur 1.872
+A_800_51.6   pass 0                  bias      +0.0 m | rem  157.19 | apo dr  +3841.0 m | da   -0.00 de +5.351e-04 di +0.000005 | hp 796.159 ha 803.841 | burn2 dv 164.02 dur 3.767
+A_800_51.6   pass 1                  bias   -3841.0 m | rem  157.19 | apo dr     -3.8 m | da   -0.00 de +5.259e-07 di +0.000005 | hp 799.996 ha 800.004 | burn2 dv 165.04 dur 3.791
+A_800_51.6   pass 2                  bias   -3837.2 m | rem  157.19 | apo dr     +0.0 m | da   -0.00 de +3.852e-10 di +0.000005 | hp 800.000 ha 800.000 | burn2 dv 165.04 dur 3.791
+A_800_51.6   pass 3                  bias   -3837.2 m | rem  157.19 | apo dr     -0.0 m | da   -0.00 de +8.714e-10 di +0.000005 | hp 800.000 ha 800.000 | burn2 dv 165.04 dur 3.791
+A_800_51.6   pass 3 + energy cutoff  bias   -3837.2 m | rem  157.19 | apo dr     -0.2 m | da   +0.00 de +2.316e-08 di +0.000005 | hp 800.000 ha 800.000 | burn2 dv 165.04 dur 3.791
+A_800_97.6   pass 0                  bias      +0.0 m | rem   82.12 | apo dr +11480.5 m | da   +0.00 de +1.599e-03 di -0.000001 | hp 788.520 ha 811.480 | burn2 dv 163.81 dur 3.368
+A_800_97.6   pass 1                  bias  -11480.5 m | rem   82.12 | apo dr    -13.8 m | da   -0.00 de +1.918e-06 di -0.000001 | hp 799.986 ha 800.014 | burn2 dv 166.87 dur 3.432
+A_800_97.6   pass 2                  bias  -11466.7 m | rem   82.12 | apo dr     +0.0 m | da   -0.00 de +1.313e-09 di -0.000001 | hp 800.000 ha 800.000 | burn2 dv 166.86 dur 3.432
+A_800_97.6   pass 3                  bias  -11466.7 m | rem   82.12 | apo dr     -0.0 m | da   -0.00 de +1.142e-09 di -0.000001 | hp 800.000 ha 800.000 | burn2 dv 166.86 dur 3.432
+A_800_97.6   pass 3 + energy cutoff  bias  -11466.7 m | rem   82.12 | apo dr     -0.3 m | da   +0.00 de +3.978e-08 di -0.000001 | hp 800.000 ha 800.000 | burn2 dv 166.86 dur 3.432
+A_1200_51.6  pass 0                  bias      +0.0 m | rem  116.42 | apo dr  +4243.6 m | da   +0.00 de +5.600e-04 di +0.000008 | hp 1195.756 ha 1204.244 | burn2 dv 260.43 dur 5.723
+A_1200_51.6  pass 1                  bias   -4243.6 m | rem  116.42 | apo dr     -4.4 m | da   +0.00 de +5.760e-07 di +0.000009 | hp 1199.996 ha 1200.004 | burn2 dv 261.49 dur 5.747
+A_1200_51.6  pass 2                  bias   -4239.2 m | rem  116.42 | apo dr     +0.0 m | da   +0.00 de +9.827e-10 di +0.000009 | hp 1200.000 ha 1200.000 | burn2 dv 261.49 dur 5.747
+A_1200_51.6  pass 3                  bias   -4239.2 m | rem  116.42 | apo dr     -0.0 m | da   +0.00 de +1.572e-09 di +0.000009 | hp 1200.000 ha 1200.000 | burn2 dv 261.49 dur 5.747
+A_1200_51.6  pass 3 + energy cutoff  bias   -4239.2 m | rem  116.42 | apo dr     -0.3 m | da   +0.00 de +4.313e-08 di +0.000009 | hp 1200.000 ha 1200.000 | burn2 dv 261.49 dur 5.747
+A_1200_97.6  pass 0                  bias      +0.0 m | rem   45.56 | apo dr +11993.7 m | da   -0.00 de +1.583e-03 di -0.000001 | hp 1188.006 ha 1211.994 | burn2 dv 260.26 dur 5.119
+A_1200_97.6  pass 1                  bias  -11993.7 m | rem   45.55 | apo dr    -16.1 m | da   +0.00 de +2.128e-06 di -0.000001 | hp 1199.984 ha 1200.016 | burn2 dv 263.25 dur 5.181
+A_1200_97.6  pass 2                  bias  -11977.6 m | rem   45.55 | apo dr     +0.0 m | da   +0.00 de +8.888e-10 di -0.000001 | hp 1200.000 ha 1200.000 | burn2 dv 263.25 dur 5.181
+A_1200_97.6  pass 3                  bias  -11977.6 m | rem   45.55 | apo dr     -0.0 m | da   +0.00 de +1.967e-09 di -0.000001 | hp 1200.000 ha 1200.000 | burn2 dv 263.25 dur 5.181
+A_1200_97.6  pass 3 + energy cutoff  bias  -11977.6 m | rem   45.55 | apo dr     -0.4 m | da   +0.00 de +4.912e-08 di -0.000001 | hp 1200.000 ha 1200.000 | burn2 dv 263.25 dur 5.181
+B_400_51.6   pass 0                  bias      +0.0 m | rem 1368.35 | apo dr  +5868.4 m | da   +0.00 de +8.658e-04 di +0.000009 | hp 394.132 ha 405.868 | burn2 dv 57.36 dur 5.111
+B_400_51.6   pass 1                  bias   -5868.4 m | rem 1368.32 | apo dr     -9.1 m | da   +0.00 de +1.342e-06 di +0.000010 | hp 399.991 ha 400.009 | burn2 dv 59.04 dur 5.262
+B_400_51.6   pass 2                  bias   -5859.3 m | rem 1368.32 | apo dr     +0.0 m | da   +0.00 de +1.277e-09 di +0.000010 | hp 400.000 ha 400.000 | burn2 dv 59.03 dur 5.262
+B_400_51.6   pass 3                  bias   -5859.3 m | rem 1368.32 | apo dr     -0.0 m | da   +0.00 de +3.342e-09 di +0.000010 | hp 400.000 ha 400.000 | burn2 dv 59.03 dur 5.262
+B_400_51.6   pass 3 + energy cutoff  bias   -5859.3 m | rem 1368.32 | apo dr     -0.0 m | da   +0.00 de +8.484e-09 di +0.000010 | hp 400.000 ha 400.000 | burn2 dv 59.04 dur 5.262
+== E 0.5 deg out-of-plane thrust error in burn 2
+A_300_51.6   vel_a  +0.5 deg | burn 0.700 s acc 40.81-41.16 dv 28.71 | di -0.00107 deg (bound 0.00186, with cos u 0.00107; lat -39.9 cos u 0.574) | da -11.85 m de +1.78e-06 rem +0.000 kg | calls 1
+A_300_51.6   vel_a  -0.5 deg | burn 0.700 s acc 40.81-41.16 dv 28.71 | di +0.00107 deg (bound 0.00186, with cos u 0.00107; lat -39.9 cos u 0.574) | da +8.10 m de -1.21e-06 rem +0.000 kg | calls 1
+['A_300_51.6', 'std', 'FAIL propellant_exhausted']
+A_300_97.6   vel_a  +0.5 deg | burn 0.607 s acc 45.58-45.96 dv 27.80 | di -0.00138 deg (bound 0.00180, with cos u 0.00137; lat -39.7 cos u 0.764) | da +1.69 m de -2.53e-07 rem +0.000 kg | calls 1
+A_300_97.6   vel_a  -0.5 deg | burn 0.607 s acc 45.58-45.96 dv 27.80 | di +0.00138 deg (bound 0.00180, with cos u 0.00137; lat -39.7 cos u 0.764) | da -5.33 m de +7.99e-07 rem +0.000 kg | calls 1
+['A_300_97.6', 'std', 'FAIL propellant_exhausted']
+A_500_51.6   vel_a  +0.5 deg | burn 2.024 s acc 41.50-42.56 dv 85.08 | di -0.00299 deg (bound 0.00559, with cos u 0.00298; lat -41.5 cos u 0.533) | da +413.28 m de -6.01e-05 rem -0.052 kg | calls 3
+A_500_51.6   vel_a  -0.5 deg | burn 2.024 s acc 41.50-42.56 dv 85.08 | di +0.00298 deg (bound 0.00559, with cos u 0.00298; lat -41.5 cos u 0.533) | da +423.40 m de -6.16e-05 rem -0.052 kg | calls 3
+['A_500_51.6', 'std', 'FAIL propellant_exhausted']
+A_500_97.6   vel_a  +0.5 deg | burn 1.805 s acc 46.35-47.53 dv 84.72 | di -0.00397 deg (bound 0.00556, with cos u 0.00397; lat -44.0 cos u 0.713) | da +2.76 m de -4.02e-07 rem -0.001 kg | calls 2
+A_500_97.6   vel_a  -0.5 deg | burn 1.805 s acc 46.35-47.53 dv 84.72 | di +0.00397 deg (bound 0.00556, with cos u 0.00397; lat -44.0 cos u 0.713) | da +0.00 m de -1.57e-10 rem -0.001 kg | calls 2
+['A_500_97.6', 'std', 'FAIL propellant_exhausted']
+A_800_51.6   vel_a  +0.5 deg | burn 3.767 s acc 42.51-44.62 dv 164.02 | di -0.00573 deg (bound 0.01101, with cos u 0.00574; lat -42.0 cos u 0.522) | da +28.69 m de -4.00e-06 rem -0.005 kg | calls 4
+A_800_51.6   vel_a  -0.5 deg | burn 3.767 s acc 42.51-44.62 dv 164.02 | di +0.00573 deg (bound 0.01101, with cos u 0.00574; lat -42.0 cos u 0.522) | da +39.61 m de -5.52e-06 rem -0.005 kg | calls 4
+['A_800_51.6', 'std', 'FAIL propellant_exhausted']
+A_800_97.6   vel_a  +0.5 deg | burn 3.368 s acc 47.48-49.83 dv 163.81 | di -0.00766 deg (bound 0.01099, with cos u 0.00766; lat -45.3 cos u 0.697) | da +84.39 m de -1.18e-05 rem -0.009 kg | calls 4
+A_800_97.6   vel_a  -0.5 deg | burn 3.368 s acc 47.48-49.83 dv 163.81 | di +0.00766 deg (bound 0.01099, with cos u 0.00766; lat -45.3 cos u 0.697) | da +82.82 m de -1.16e-05 rem -0.009 kg | calls 4
+['A_800_97.6', 'std', 'FAIL propellant_exhausted']
+A_1200_51.6  vel_a  +0.5 deg | burn 5.723 s acc 43.80-47.31 dv 260.43 | di -0.00767 deg (bound 0.01795, with cos u 0.00926; lat -42.2 cos u 0.516) | da +76.23 m de -1.01e-05 rem -0.009 kg | calls 6
+A_1200_51.6  vel_a  -0.5 deg | burn 5.723 s acc 43.80-47.31 dv 260.43 | di +0.00767 deg (bound 0.01795, with cos u 0.00926; lat -42.2 cos u 0.516) | da +88.76 m de -1.17e-05 rem -0.009 kg | calls 6
+['A_1200_51.6', 'std', 'FAIL propellant_exhausted']
+A_1200_97.6  vel_a  +0.5 deg | burn 5.119 s acc 48.93-52.84 dv 260.26 | di -0.01003 deg (bound 0.01794, with cos u 0.01237; lat -45.9 cos u 0.689) | da +525.03 m de -6.94e-05 rem -0.046 kg | calls 6
+A_1200_97.6  vel_a  -0.5 deg | burn 5.119 s acc 48.93-52.84 dv 260.26 | di +0.01003 deg (bound 0.01794, with cos u 0.01237; lat -45.9 cos u 0.689) | da +524.06 m de -6.93e-05 rem -0.046 kg | calls 6
+['A_1200_97.6', 'std', 'FAIL propellant_exhausted']
+B_400_51.6   vel_a  +0.5 deg | burn 5.111 s acc 11.13-11.32 dv 57.36 | di -0.00126 deg (bound 0.00374, with cos u 0.00156; lat -45.4 cos u 0.418) | da +101.41 m de -1.50e-05 rem -0.129 kg | calls 6
+B_400_51.6   vel_a  -0.5 deg | burn 5.111 s acc 11.13-11.32 dv 57.36 | di +0.00125 deg (bound 0.00374, with cos u 0.00156; lat -45.4 cos u 0.418) | da +111.76 m de -1.65e-05 rem -0.129 kg | calls 6
+['B_400_51.6', 'std', 'FAIL propellant_exhausted']

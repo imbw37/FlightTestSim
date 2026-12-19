@@ -1,0 +1,351 @@
+D2 aerodynamic model validation (MODEL.md section 6)
+
+== Supporting checks (not V cases) ==
+Geometry, tangent ogive f=3: Ap/d2 2.01107 (ref 2.01107), V/d3 1.26656 (1.26656), xc/d 1.87083 (1.87083), As/d2 6.38722 (6.38722)
+Taylor-Maccoll solver at gamma 1.405 vs REFERENCES 6.A (3-decimal TM table): max |diff| 0.00055
+Cone attachment limit: M 1.5 -> 30.56 deg, M 2 -> 40.69 deg, M 3 -> 49.34 deg (gamma 1.4)
+Skin friction C_F/C_Fi (R1 1e7, T1 392 R): M0 1.000 M1 0.926 M2 0.767 M3 0.608 M5 0.389 M10 0.177; max |diff| vs REFERENCES 4.3 = 0.0005
+  Kármán-Schoenherr Cf_i: Re 1e6 0.00441, 1e7 0.00293, 1e8 0.00207, 1e9 0.00153
+  Sensitivity to the static temperature (Re 1e8): C_F(216.65 K)/C_F(288.15 K) at M 0.5 1.0002, M 2 1.0031, M 5 1.0095, M 10 1.0145, M 25 1.0200
+eta*Cdn (l/d 12) vs Jorgensen figure 5 readings: max |diff| 0.079 at Mn 0.66 (figure-5 reading uncertainty 0.02-0.04)
+eta curve check vs figure 6 readings: l/d 10 at Mn 0.25/0.45/0.55 = 0.697/0.745/0.793 (0.696/0.74/0.79), l/d 12 = 0.710/0.753/0.796 (0.715/0.76/0.80)
+K_W(B) at r/s 0.1/0.5/0.9: 1.077/1.450/1.886 (ref 1.077/1.450/1.886); K_B(W): 0.133/0.800/1.724 (0.133/0.800/1.724)
+Tabulated nose vs analytic (nose pressure CA0): cone (2 points) at M 1.5-25 max |diff| 5.6e-15 (below 1.5 the tabulated path uses the ogive M-1 relation by design); tangent ogive f 3 from 41 points at M 1.1-25 max |diff| 3.0e-07 (tip angle 18.92 vs 18.92 deg, Ap/d2 2.01107 vs 2.01107, V/d3 1.26656 vs 1.26656, As/d2 6.3872 vs 6.3872)
+Hart nose radius [in] table I vs tangent ogive f 3.5: 1.00: 0.25/0.28 2.00: 0.48/0.55 3.00: 0.71/0.79 4.25: 0.99/1.08 5.00: 1.15/1.24 7.50: 1.58/1.69 10.00: 1.96/2.05 12.50: 2.26/2.30 15.00: 2.44/2.45
+Figure 2 ratio r(Re_n) = Cdn/1.22: 1e+05: 1.000 2e+05: 0.934 2.5e+05: 0.857 3e+05: 0.754 3.5e+05: 0.639 4e+05: 0.471 4.5e+05: 0.219 5e+05: 0.197 7e+05: 0.205 1e+06: 0.246 2e+06: 0.377 3e+06: 0.443 5e+06: 0.508 1e+07: 0.529 3e+07: 0.529
+Mach fade w(Mn), Mn 0.4 -> 0.6: Mn 0.40 1.000, 0.45 0.844, 0.50 0.500, 0.55 0.156, 0.60 0.000
+Mach fade vs Jorgensen figure 3 (Jones et al., 12 points, Mn 0.25-0.50): model - Jones Cdn: fade Mn 0.4 -> 0.6 RMS 0.115, max |0.225|; first fade 0.4 -> 0.5 RMS 0.151, max |0.340|
+  implied w = (1 - Cdn_Jones/Cdn_1)/(1 - r): Mn 0.25: 1.11, 0.93, 1.17; Mn 0.30: 1.08, 0.94, 1.18; Mn 0.40: 0.90, 0.63, 1.10; Mn 0.45: 0.69; Mn 0.50: 0.24, 0.52
+
+== V1: local-cone approximation applied to cones vs REFERENCES 6.A (criterion +-0.004) ==
+| M | 5.00° | 7.50° | 10.0° | 12.5° | 15.0° | 20.0° | 
+| 1.50 | 0.0397 (-0.0003) | 0.0774 (+0.0004) | 0.1238 (-0.0002) | 0.1781 (+0.0001) | 0.2400 (+0.0000) | 0.3870 (-0.0000) |
+| 2.00 | 0.0340 (-0.0000) | 0.0656 (-0.0004) | 0.1045 (-0.0005) | 0.1501 (+0.0001) | 0.2022 (+0.0002) | 0.3255 (-0.0005) |
+| 3.00 | 0.0282 (+0.0002) | 0.0545 (-0.0005) | 0.0875 (-0.0005) | 0.1270 (+0.0000) | 0.1731 (+0.0001) | 0.2843 (+0.0003) |
+| 5.00 | 0.0230 (+0.0000) | 0.0454 (-0.0006) | 0.0748 (-0.0002) | 0.1110 (+0.0000) | 0.1542 (+0.0002) | 0.2605 (-0.0005) |
+| 10.0 | 0.0187 (-0.0003) | 0.0390 (-0.0000) | 0.0667 (-0.0003) | 0.1018 (-0.0002) | 0.1441 (+0.0001) | 0.2489 (-0.0001) |
+M = infinity column (solver at M = 200, outside the model range): max |diff| 0.0004
+Mach interpolation of the nose table between knots: max |table - direct| 6.97e-07 (rocket A, M 4.950)
+V1 PASS: max |diff| 0.0006 over 30 points (M 1.5-10)
+
+== V2: tangent ogive f_N = 3, nose pressure + friction vs Seiff & Sandahl (+-10%) ==
+Reynolds number (nose length) 4e6 [assumption: TR 1386, same Ames facility], turbulent friction (model), T = 216.65 K
+| M | wave (local cone) | friction | total | Seiff & Sandahl | error | verdict |
+| 2.75 | 0.1008 | 0.0182 | 0.1190 | 0.116 | +2.5% | PASS |
+| 3.50 | 0.0931 | 0.0153 | 0.1085 | 0.103 | +5.3% | PASS |
+| 4.00 | 0.0898 | 0.0137 | 0.1035 | 0.097 | +6.7% | PASS |
+Sensitivity (ogive total): Re 2e6 / 8e6 at M 2.75: 0.1216 / 0.1168; at M 4: 0.1056 / 0.1018
+Same procedure on the f_N = 3 cone (information; Taylor-Maccoll wave drag is exact here):
+  cone M 2.75: wave 0.0826 + friction 0.0136 = 0.0962 vs measured 0.089 (+8.1%); measured - wave = 0.0064
+  cone M 3.50: wave 0.0755 + friction 0.0115 = 0.0869 vs measured 0.083 (+4.8%); measured - wave = 0.0075
+  cone M 4.00: wave 0.0723 + friction 0.0103 = 0.0825 vs measured 0.080 (+3.2%); measured - wave = 0.0077
+V2 PASS
+
+== V3: Hart body friction, M 0.68-0.88, Re_L 3e7 vs Hart turbulent estimate (+-10%) ==
+Nose contour from RM L52E06 table I (tabulated); static temperature 288.15 K (low-altitude free flight) [assumption]
+Hart body: D 0.1270 m, L 1.3985 m (l/d 11.01), Ln 0.4445 m, wetted/S 39.15 (tangent-ogive approximation of the first run: 39.50)
+| M | model friction CA | Hart estimate | error | verdict | (tangent-ogive nose: value, error) |
+| 0.68 | 0.0931 | 0.098 | -5.0% | PASS | 0.0939, -4.2% |
+| 0.78 | 0.0920 | 0.097 | -5.1% | PASS | 0.0928, -4.3% |
+| 0.88 | 0.0908 | 0.093 | -2.3% | PASS | 0.0916, -1.5% |
+V3 PASS
+
+== V4: Hart body nose pressure, M 1.04-1.24 vs measured fore drag - viscous estimate (+-0.02) ==
+Target = measured fore drag - Hart's own fully turbulent viscous estimate (both read from figure 12); Hart notes that the low subsonic fore drag indicates laminar flow, i.e. the viscous estimate is high and the target correspondingly low.
+Nose (table I contour, f_N 3.5): largest surface angle 14.57 deg at the tip, M_att 1.112, local cone from M 1.50, Barrowman 4-43 at M 1: 0.0312; tangent ogive f 3.5: tip 16.26 deg, M_att 1.140
+| M | model nose pressure | measured fore drag | Hart viscous | target | diff | verdict | (tangent ogive: value, diff) |
+| 1.04 | 0.0395 | 0.133 | 0.087 | 0.046 | -0.0065 | PASS | 0.0400, -0.0060 |
+| 1.06 | 0.0437 | 0.142 | 0.086 | 0.056 | -0.0123 | PASS | 0.0445, -0.0115 |
+| 1.08 | 0.0477 | 0.150 | 0.083 | 0.067 | -0.0193 | PASS | 0.0488, -0.0182 |
+| 1.12 | 0.0557 | 0.150 | 0.083 | 0.067 | -0.0113 | PASS | 0.0574, -0.0096 |
+| 1.16 | 0.0633 | 0.150 | 0.083 | 0.067 | -0.0037 | PASS | 0.0658, -0.0012 |
+| 1.22 | 0.0739 | 0.147 | 0.082 | 0.065 | +0.0089 | PASS | 0.0774, +0.0124 |
+| 1.24 | 0.0771 | 0.147 | 0.082 | 0.065 | +0.0121 | PASS | 0.0810, +0.0160 |
+Model nose pressure (table I contour) at M 1.0 / 1.3 / 1.4 / 1.5 / 2.0 / 3.0: 0.0312 / 0.0858 / 0.0962 / 0.1000 / 0.0845 / 0.0709
+V4 PASS: not contradicted by Hart's data (largest |diff| 0.0193 of the 0.02 allowed); this does not confirm the shape of the transonic bridge.
+
+== V5: continuity, M 0-25 step 0.001, alpha 0-15 deg step 0.01 deg (Re_L 1e8) ==
+Criterion: no neighbour difference larger than 20 x the mean |difference| over a window of +-50 steps around it (differences below 1e-10 x max|f| of the sweep ignored)
+  A                 CA   Mach -sweep: max ratio   2.10 at M 1.503, alpha 12.31 deg; points over 20: 0
+  A                 CA   alpha-sweep: max ratio   1.02 at M 21.532, alpha 14.99 deg; points over 20: 0
+  A                 CN   Mach -sweep: max ratio   2.35 at M 24.999, alpha 2.51 deg; points over 20: 0
+  A                 CN   alpha-sweep: max ratio   2.05 at M 3.883, alpha 14.99 deg; points over 20: 0
+  A                 x_cp Mach -sweep: max ratio   2.35 at M 24.999, alpha 2.51 deg; points over 20: 0
+  A                 x_cp alpha-sweep: max ratio   3.33 at M 3.869, alpha 14.99 deg; points over 20: 0
+  A                 seams (M +- eps at the switching points): max change 3.22e-09 (eps 1e-9), 3.22e-10 (eps 1e-10) (CA, CN; x_cp in D)
+  A                 seams (alpha +- eps rad at Mn = 0.4/0.6 and at the figure-2 knots, 75 points): max change 1.38e-07 (eps 1e-9), 1.38e-08 (eps 1e-10)
+  A engine on       CA   Mach -sweep: max ratio   2.15 at M 1.503, alpha 4.59 deg; points over 20: 0
+  A engine on       CA   alpha-sweep: max ratio   1.02 at M 16.714, alpha 14.99 deg; points over 20: 0
+  A engine on       CN   Mach -sweep: max ratio   2.35 at M 24.999, alpha 2.51 deg; points over 20: 0
+  A engine on       CN   alpha-sweep: max ratio   2.05 at M 3.883, alpha 14.99 deg; points over 20: 0
+  A engine on       x_cp Mach -sweep: max ratio   2.35 at M 24.999, alpha 2.51 deg; points over 20: 0
+  A engine on       x_cp alpha-sweep: max ratio   3.33 at M 3.869, alpha 14.99 deg; points over 20: 0
+  A engine on       seams (M +- eps at the switching points): max change 2.86e-09 (eps 1e-9), 2.86e-10 (eps 1e-10) (CA, CN; x_cp in D)
+  A engine on       seams (alpha +- eps rad at Mn = 0.4/0.6 and at the figure-2 knots, 75 points): max change 1.38e-07 (eps 1e-9), 1.38e-08 (eps 1e-10)
+  B                 CA   Mach -sweep: max ratio   2.38 at M 1.400, alpha 1.35 deg; points over 20: 0
+  B                 CA   alpha-sweep: max ratio   1.02 at M 7.936, alpha 14.99 deg; points over 20: 0
+  B                 CN   Mach -sweep: max ratio   2.35 at M 24.999, alpha 2.51 deg; points over 20: 0
+  B                 CN   alpha-sweep: max ratio   2.07 at M 3.883, alpha 14.99 deg; points over 20: 0
+  B                 x_cp Mach -sweep: max ratio   2.35 at M 24.999, alpha 2.51 deg; points over 20: 0
+  B                 x_cp alpha-sweep: max ratio   3.33 at M 3.869, alpha 14.99 deg; points over 20: 0
+  B                 seams (M +- eps at the switching points): max change 2.94e-09 (eps 1e-9), 2.94e-10 (eps 1e-10) (CA, CN; x_cp in D)
+  B                 seams (alpha +- eps rad at Mn = 0.4/0.6 and at the figure-2 knots, 75 points): max change 1.47e-07 (eps 1e-9), 1.47e-08 (eps 1e-10)
+  A + default fins  CA   Mach -sweep: max ratio   2.07 at M 1.503, alpha 0.07 deg; points over 20: 0
+  A + default fins  CA   alpha-sweep: max ratio   1.02 at M 24.950, alpha 14.99 deg; points over 20: 0
+  A + default fins  CN   Mach -sweep: max ratio   2.17 at M 24.999, alpha 2.40 deg; points over 20: 0
+  A + default fins  CN   alpha-sweep: max ratio   1.72 at M 3.889, alpha 14.99 deg; points over 20: 0
+  A + default fins  x_cp Mach -sweep: max ratio   8.98 at M 0.999, alpha 15.00 deg; points over 20: 0
+  A + default fins  x_cp alpha-sweep: max ratio   2.78 at M 5.663, alpha 3.12 deg; points over 20: 0
+  A + default fins  seams (M +- eps at the switching points): max change 3.22e-09 (eps 1e-9), 3.22e-10 (eps 1e-10) (CA, CN; x_cp in D)
+  A + default fins  seams (alpha +- eps rad at Mn = 0.4/0.6 and at the figure-2 knots, 75 points): max change 6.37e-08 (eps 1e-9), 6.37e-09 (eps 1e-10)
+x_cp change along Mach (not judged; the window test cannot see steep continuous changes). Fade of the crossflow Reynolds effect: current Mn 0.4 -> 0.6, first 0.4 -> 0.5; 'figure 1 only' = AeroOptions{false}. Re_L 1e8, engine off.
+  Largest |dx_cp/dM| on the V5 grid [D per Mach]:
+  | shape | fade 0.4-0.6 | fade 0.4-0.5 | figure 1 only |
+  |---|---|---|---|
+  | A | 3.23 (M 1.8035, α 15.00°) | 6.01 (M 1.6715, α 15.00°) | 0.63 (M 2.3925, α 15.00°) |
+  | B | 3.43 (M 1.7975, α 15.00°) | 6.40 (M 1.6685, α 15.00°) | 0.64 (M 2.3935, α 15.00°) |
+  Fade span at fixed alpha: x_cp at the start and end of the span, travel and steepest |dx_cp/dM| inside (dM 0.001):
+  | shape | model | α [deg] | M span | x_cp start -> end [m] | travel [D] | peak [D/Mach] at M |
+  |---|---|---|---|---|---|---|
+  | A | fade 0.4-0.6 | 2 | 11.461-17.192 | 2.740 -> 3.344 | +0.43 | 0.10 at 14.871 |
+  | A | fade 0.4-0.6 | 5 | 4.589-6.884 | 2.295 -> 4.976 | +1.91 | 1.22 at 5.504 |
+  | A | fade 0.4-0.6 | 10 | 2.304-3.455 | 3.716 -> 6.361 | +1.89 | 2.46 at 2.710 |
+  | A | fade 0.4-0.6 | 15 | 1.545-2.318 | 4.798 -> 7.106 | +1.65 | 3.23 at 1.804 |
+  | A | fade 0.4-0.5 | 2 | 11.461-14.327 | 2.740 -> 3.141 | +0.29 | 0.13 at 12.987 |
+  | A | fade 0.4-0.5 | 5 | 4.589-5.737 | 2.295 -> 4.697 | +1.72 | 2.27 at 5.025 |
+  | A | fade 0.4-0.5 | 10 | 2.304-2.879 | 3.716 -> 6.090 | +1.70 | 4.57 at 2.500 |
+  | A | fade 0.4-0.5 | 15 | 1.545-1.932 | 4.798 -> 6.868 | +1.48 | 6.01 at 1.671 |
+  | A | figure 1 only | 2 | 11.461-17.192 | 2.998 -> 3.344 | +0.25 | 0.06 at 17.192 |
+  | A | figure 1 only | 5 | 4.589-6.884 | 4.491 -> 4.976 | +0.35 | 0.19 at 6.884 |
+  | A | figure 1 only | 10 | 2.304-3.455 | 5.881 -> 6.361 | +0.34 | 0.36 at 3.455 |
+  | A | figure 1 only | 15 | 1.545-2.318 | 6.680 -> 7.106 | +0.30 | 0.47 at 2.318 |
+  | B | fade 0.4-0.6 | 2 | 11.461-17.192 | 6.977 -> 8.243 | +0.42 | 0.09 at 14.922 |
+  | B | fade 0.4-0.6 | 5 | 4.589-6.884 | 5.803 -> 11.933 | +2.04 | 1.31 at 5.487 |
+  | B | fade 0.4-0.6 | 10 | 2.304-3.455 | 9.030 -> 15.007 | +1.99 | 2.61 at 2.702 |
+  | B | fade 0.4-0.6 | 15 | 1.545-2.318 | 11.446 -> 16.639 | +1.73 | 3.43 at 1.798 |
+  | B | fade 0.4-0.5 | 2 | 11.461-14.327 | 6.977 -> 7.789 | +0.27 | 0.12 at 13.006 |
+  | B | fade 0.4-0.5 | 5 | 4.589-5.737 | 5.803 -> 11.322 | +1.84 | 2.44 at 5.018 |
+  | B | fade 0.4-0.5 | 10 | 2.304-2.879 | 9.030 -> 14.423 | +1.80 | 4.88 at 2.497 |
+  | B | fade 0.4-0.5 | 15 | 1.545-1.932 | 11.446 -> 16.132 | +1.56 | 6.40 at 1.669 |
+  | B | figure 1 only | 2 | 11.461-17.192 | 7.467 -> 8.243 | +0.26 | 0.06 at 17.192 |
+  | B | figure 1 only | 5 | 4.589-6.884 | 10.868 -> 11.933 | +0.36 | 0.20 at 6.884 |
+  | B | figure 1 only | 10 | 2.304-3.455 | 13.970 -> 15.007 | +0.35 | 0.37 at 3.455 |
+  | B | figure 1 only | 15 | 1.545-2.318 | 15.729 -> 16.639 | +0.30 | 0.47 at 2.318 |
+V5 PASS
+
+== V6: cost per evaluate() after construction (criterion <= 10 us) ==
+Build: optimised (NDEBUG defined)
+  A                 2000000 random (M 0-25, alpha 0-15 deg, Re 1e6-1e9, engine on/off): 358 ns per call (construction 0.401 s; checksum 1.235074e+07)
+  B                 2000000 random (M 0-25, alpha 0-15 deg, Re 1e6-1e9, engine on/off): 322 ns per call (construction 0.435 s; checksum 2.690291e+07)
+  A + default fins  2000000 random (M 0-25, alpha 0-15 deg, Re 1e6-1e9, engine on/off): 513 ns per call (construction 0.358 s; checksum 2.018649e+07)
+V6 PASS
+
+== V7: example rockets A and B (report only) ==
+Re_L at illustrative ascent points (US 1976 atmosphere, Sutherland viscosity):
+| h [km] | M | Re_L A (17.8 m) | Re_L B (40.5 m) |
+|---|---|---|---|
+| 0 | 0.3 | 1.24e+08 | 2.83e+08 |
+| 5 | 0.8 | 2.06e+08 | 4.70e+08 |
+| 10 | 1.2 | 1.81e+08 | 4.13e+08 |
+| 20 | 3 | 9.76e+07 | 2.22e+08 |
+| 30 | 5 | 3.28e+07 | 7.46e+07 |
+| 40 | 7 | 9.86e+06 | 2.24e+07 |
+| 50 | 10 | 3.54e+06 | 8.05e+06 |
+Summary tables use Re_L = 1e8 (A in the dense, transonic part of the ascent); CA0 is also given at 1e7 and 1e9. CN and x_cp depend on Re_L only through the crossflow Reynolds number Re_n = Re_L (D/L) sin(alpha) (MODEL.md 7.2).
+Upper stages alone (not tabulated): A_e = 0.8 S = 1.232 m2 (A), 5.655 m2 (B) [assumption]
+
+Rocket A: D 1.40 m, L 17.80 m (l/d 12.71), tangent-ogive nose Ln 3.00 m (f_N 2.143, tip half-angle 26.27 deg), S 1.5394 m2
+  A_e (stage 1) = 0.2443 m2 = 0.159 S; wetted area 74.17 m2 (48.18 S); planform 23.550 m2, centroid 9.374 m; x_pot 1.375 m
+  eta(Mn=0) = 0.6983 (figure 4, l/d 12.71); M_att 1.364; local cone from M 1.50; nose CA at M 1 (4-43) 0.0693
+  Mass: lift-off 19030 kg, x_cg 10.668 m; stage-1 burnout 4530 kg, x_cg 6.406 m (fairing+payload CG at 0.684 Ln = ogive-volume centroid)
+  Fairing-mass assumption sensitivity (lift-off x_cg): uniform cone 10.673 m, uniform cylinder 10.656 m (vs ogive 10.668 m; static margin shift -0.003 / +0.009 D)
+  Axial force at alpha 0 (Re_L 1e8):
+  | M | CA0 off | CA0 on | friction | base off | nose pressure |
+  |---|---|---|---|---|---|
+  | 0 | 0.2558 | 0.2311 | 0.0998 | 0.1560 | 0.0000 |
+  | 0.5 | 0.2538 | 0.2290 | 0.0978 | 0.1560 | 0.0000 |
+  | 0.8 | 0.2492 | 0.2247 | 0.0947 | 0.1545 | 0.0000 |
+  | 0.9 | 0.2480 | 0.2235 | 0.0934 | 0.1546 | 0.0000 |
+  | 0.95 | 0.2886 | 0.2621 | 0.0928 | 0.1673 | 0.0286 |
+  | 1 | 0.3772 | 0.3429 | 0.0921 | 0.2158 | 0.0693 |
+  | 1.05 | 0.4239 | 0.3860 | 0.0914 | 0.2390 | 0.0935 |
+  | 1.1 | 0.4451 | 0.4075 | 0.0906 | 0.2370 | 0.1174 |
+  | 1.2 | 0.4708 | 0.4360 | 0.0891 | 0.2195 | 0.1622 |
+  | 1.5 | 0.4902 | 0.4629 | 0.0842 | 0.1719 | 0.2341 |
+  | 2 | 0.4168 | 0.3938 | 0.0754 | 0.1445 | 0.1969 |
+  | 3 | 0.3260 | 0.3106 | 0.0589 | 0.0970 | 0.1701 |
+  | 5 | 0.2373 | 0.2298 | 0.0366 | 0.0475 | 0.1532 |
+  | 10 | 0.1718 | 0.1699 | 0.0156 | 0.0122 | 0.1441 |
+  | 25 | 0.1476 | 0.1473 | 0.0047 | 0.0019 | 0.1410 |
+  Normal force, centre of pressure and static margin SM = (x_cp - x_cg)/D (Re_L 1e8, Cdn with the crossflow Reynolds effect). alpha->0 = conventional margin (potential term only); 2 deg includes the viscous crossflow term:
+  | M | CNa [1/rad] | CN(5°) | x_cp(α→0) [m] | x_cp(2°) [m] | SM α→0 lift-off | SM α→0 burnout | SM 2° lift-off | SM 2° burnout |
+  |---|---|---|---|---|---|---|---|---|
+  | 0 | 2.000 | 0.1933 | 1.375 | 2.602 | -6.64 | -3.59 | -5.76 | -2.72 |
+  | 0.5 | 2.000 | 0.1933 | 1.375 | 2.602 | -6.64 | -3.59 | -5.76 | -2.72 |
+  | 0.8 | 2.000 | 0.1934 | 1.375 | 2.602 | -6.64 | -3.59 | -5.76 | -2.72 |
+  | 0.9 | 2.000 | 0.1934 | 1.375 | 2.602 | -6.64 | -3.59 | -5.76 | -2.72 |
+  | 0.95 | 2.000 | 0.1934 | 1.375 | 2.602 | -6.64 | -3.59 | -5.76 | -2.72 |
+  | 1 | 2.000 | 0.1934 | 1.375 | 2.602 | -6.64 | -3.59 | -5.76 | -2.72 |
+  | 1.05 | 2.000 | 0.1934 | 1.375 | 2.602 | -6.64 | -3.59 | -5.76 | -2.72 |
+  | 1.1 | 2.000 | 0.1934 | 1.375 | 2.602 | -6.64 | -3.59 | -5.76 | -2.72 |
+  | 1.2 | 2.000 | 0.1934 | 1.375 | 2.603 | -6.64 | -3.59 | -5.76 | -2.72 |
+  | 1.5 | 2.000 | 0.1934 | 1.375 | 2.603 | -6.64 | -3.59 | -5.76 | -2.72 |
+  | 2 | 2.000 | 0.1935 | 1.375 | 2.604 | -6.64 | -3.59 | -5.76 | -2.72 |
+  | 3 | 2.000 | 0.1938 | 1.375 | 2.606 | -6.64 | -3.59 | -5.76 | -2.71 |
+  | 5 | 2.000 | 0.2045 | 1.375 | 2.612 | -6.64 | -3.59 | -5.75 | -2.71 |
+  | 10 | 2.000 | 0.3523 | 1.375 | 2.690 | -6.64 | -3.59 | -5.70 | -2.65 |
+  | 25 | 2.000 | 0.3347 | 1.375 | 3.706 | -6.64 | -3.59 | -4.97 | -1.93 |
+  Crossflow Reynolds effect at Re_L 1e8 (before = figure 1 only -> after):
+  | M | Re_n(2°) | Cdn(2°) before -> after | CN(5°) | x_cp(2°) [m] | SM 2° lift-off | SM 2° burnout |
+  |---|---|---|---|---|---|---|
+  | 0 | 2.74e+05 | 1.200 -> 0.970 | 0.2709 -> 0.1933 | 2.839 -> 2.602 | -5.59 -> -5.76 | -2.55 -> -2.72 |
+  | 0.5 | 2.74e+05 | 1.200 -> 0.970 | 0.2710 -> 0.1933 | 2.839 -> 2.602 | -5.59 -> -5.76 | -2.55 -> -2.72 |
+  | 0.8 | 2.74e+05 | 1.200 -> 0.970 | 0.2711 -> 0.1934 | 2.839 -> 2.602 | -5.59 -> -5.76 | -2.55 -> -2.72 |
+  | 0.9 | 2.74e+05 | 1.200 -> 0.970 | 0.2711 -> 0.1934 | 2.839 -> 2.602 | -5.59 -> -5.76 | -2.55 -> -2.72 |
+  | 0.95 | 2.74e+05 | 1.200 -> 0.970 | 0.2712 -> 0.1934 | 2.839 -> 2.602 | -5.59 -> -5.76 | -2.55 -> -2.72 |
+  | 1 | 2.74e+05 | 1.200 -> 0.970 | 0.2712 -> 0.1934 | 2.839 -> 2.602 | -5.59 -> -5.76 | -2.55 -> -2.72 |
+  | 1.05 | 2.74e+05 | 1.200 -> 0.970 | 0.2712 -> 0.1934 | 2.840 -> 2.602 | -5.59 -> -5.76 | -2.55 -> -2.72 |
+  | 1.1 | 2.74e+05 | 1.200 -> 0.970 | 0.2712 -> 0.1934 | 2.840 -> 2.602 | -5.59 -> -5.76 | -2.55 -> -2.72 |
+  | 1.2 | 2.74e+05 | 1.200 -> 0.970 | 0.2713 -> 0.1934 | 2.840 -> 2.603 | -5.59 -> -5.76 | -2.55 -> -2.72 |
+  | 1.5 | 2.74e+05 | 1.200 -> 0.970 | 0.2715 -> 0.1934 | 2.840 -> 2.603 | -5.59 -> -5.76 | -2.55 -> -2.72 |
+  | 2 | 2.74e+05 | 1.200 -> 0.970 | 0.2719 -> 0.1935 | 2.841 -> 2.604 | -5.59 -> -5.76 | -2.55 -> -2.72 |
+  | 3 | 2.74e+05 | 1.200 -> 0.970 | 0.2732 -> 0.1938 | 2.844 -> 2.606 | -5.59 -> -5.76 | -2.54 -> -2.71 |
+  | 5 | 2.74e+05 | 1.200 -> 0.970 | 0.2880 -> 0.2045 | 2.851 -> 2.612 | -5.58 -> -5.75 | -2.54 -> -2.71 |
+  | 10 | 2.74e+05 | 1.249 -> 1.010 | 0.3523 -> 0.3523 | 2.941 -> 2.690 | -5.52 -> -5.70 | -2.47 -> -2.65 |
+  | 25 | 2.74e+05 | 1.542 -> 1.542 | 0.3347 -> 0.3347 | 3.706 -> 3.706 | -4.97 -> -4.97 | -1.93 -> -1.93 |
+  CA0 (engine off / on) at Re_L 1e7 | 1e8 | 1e9:
+  | M | 1e7 off | 1e7 on | 1e8 off | 1e8 on | 1e9 off | 1e9 on |
+  |---|---|---|---|---|---|---|
+  | 0 | 0.2974 | 0.2726 | 0.2558 | 0.2311 | 0.2298 | 0.2050 |
+  | 0.5 | 0.2946 | 0.2698 | 0.2538 | 0.2290 | 0.2282 | 0.2034 |
+  | 0.8 | 0.2890 | 0.2645 | 0.2492 | 0.2247 | 0.2243 | 0.1998 |
+  | 0.9 | 0.2874 | 0.2629 | 0.2480 | 0.2235 | 0.2235 | 0.1989 |
+  | 0.95 | 0.3278 | 0.3012 | 0.2886 | 0.2621 | 0.2642 | 0.2376 |
+  | 1 | 0.4161 | 0.3818 | 0.3772 | 0.3429 | 0.3529 | 0.3186 |
+  | 1.05 | 0.4625 | 0.4246 | 0.4239 | 0.3860 | 0.3998 | 0.3618 |
+  | 1.1 | 0.4835 | 0.4459 | 0.4451 | 0.4075 | 0.4212 | 0.3835 |
+  | 1.2 | 0.5087 | 0.4738 | 0.4708 | 0.4360 | 0.4472 | 0.4124 |
+  | 1.5 | 0.5264 | 0.4991 | 0.4902 | 0.4629 | 0.4678 | 0.4405 |
+  | 2 | 0.4498 | 0.4269 | 0.4168 | 0.3938 | 0.3964 | 0.3735 |
+  | 3 | 0.3531 | 0.3377 | 0.3260 | 0.3106 | 0.3096 | 0.2942 |
+  | 5 | 0.2557 | 0.2482 | 0.2373 | 0.2298 | 0.2265 | 0.2190 |
+  | 10 | 0.1812 | 0.1793 | 0.1718 | 0.1699 | 0.1668 | 0.1648 |
+  | 25 | 0.1514 | 0.1511 | 0.1476 | 0.1473 | 0.1458 | 0.1455 |
+  Lift-off case (sea level, M 0.3, Re_L 1.24e+08, lift-off mass): before -> after
+  | alpha [deg] | Re_n | Cdn before -> after | CN before -> after | x_cp [m] before -> after | SM lift-off [D] before -> after |
+  |---|---|---|---|---|---|
+  | 0 | 0 | 1.200 -> 1.200 | 0.0000 -> 0.0000 | 1.375 -> 1.375 | -6.64 -> -6.64 |
+  | 1 | 1.71e+05 | 1.200 -> 1.189 | 0.0388 -> 0.0388 | 2.180 -> 2.174 | -6.06 -> -6.07 |
+  | 2 | 3.41e+05 | 1.200 -> 0.791 | 0.0854 -> 0.0800 | 2.839 -> 2.404 | -5.59 -> -5.90 |
+  | 3 | 5.12e+05 | 1.200 -> 0.236 | 0.1396 -> 0.1114 | 3.388 -> 1.871 | -5.20 -> -6.28 |
+  | 4 | 6.83e+05 | 1.200 -> 0.244 | 0.2015 -> 0.1518 | 3.853 -> 2.044 | -4.87 -> -6.16 |
+  | 5 | 8.53e+05 | 1.200 -> 0.264 | 0.2709 -> 0.1949 | 4.252 -> 2.254 | -4.58 -> -6.01 |
+  | 7.5 | 1.28e+06 | 1.200 -> 0.376 | 0.4769 -> 0.3267 | 5.042 -> 3.051 | -4.02 -> -5.44 |
+  | 10 | 1.7e+06 | 1.200 -> 0.421 | 0.7278 -> 0.4765 | 5.630 -> 3.655 | -3.60 -> -5.01 |
+  | 15 | 2.53e+06 | 1.200 -> 0.500 | 1.3569 -> 0.8547 | 6.452 -> 4.735 | -3.01 -> -4.24 |
+
+Rocket B: D 3.00 m, L 40.50 m (l/d 13.50), tangent-ogive nose Ln 8.00 m (f_N 2.667, tip half-angle 21.24 deg), S 7.0686 m2
+  A_e (stage 1) = 2.2206 m2 = 0.314 S; wetted area 357.62 m2 (50.59 S); planform 113.612 m2, centroid 21.518 m; x_pot 3.691 m
+  eta(Mn=0) = 0.7044 (figure 4, l/d 13.50); M_att 1.238; local cone from M 1.50; nose CA at M 1 (4-43) 0.0492
+  Mass: lift-off 179200 kg, x_cg 25.267 m; stage-1 burnout 54200 kg, x_cg 15.505 m (fairing+payload CG at 0.685 Ln = ogive-volume centroid)
+  Fairing-mass assumption sensitivity (lift-off x_cg): uniform cone 25.284 m, uniform cylinder 25.218 m (vs ogive 25.267 m; static margin shift -0.006 / +0.016 D)
+  Axial force at alpha 0 (Re_L 1e8):
+  | M | CA0 off | CA0 on | friction | base off | nose pressure |
+  |---|---|---|---|---|---|
+  | 0 | 0.2608 | 0.2118 | 0.1048 | 0.1560 | 0.0000 |
+  | 0.5 | 0.2586 | 0.2096 | 0.1026 | 0.1560 | 0.0000 |
+  | 0.8 | 0.2540 | 0.2054 | 0.0994 | 0.1545 | 0.0000 |
+  | 0.9 | 0.2527 | 0.2042 | 0.0981 | 0.1546 | 0.0000 |
+  | 0.95 | 0.2850 | 0.2325 | 0.0974 | 0.1673 | 0.0203 |
+  | 1 | 0.3617 | 0.2939 | 0.0967 | 0.2158 | 0.0492 |
+  | 1.05 | 0.4012 | 0.3261 | 0.0959 | 0.2390 | 0.0663 |
+  | 1.1 | 0.4153 | 0.3409 | 0.0952 | 0.2370 | 0.0831 |
+  | 1.2 | 0.4276 | 0.3587 | 0.0936 | 0.2195 | 0.1146 |
+  | 1.5 | 0.4252 | 0.3712 | 0.0884 | 0.1719 | 0.1649 |
+  | 2 | 0.3627 | 0.3173 | 0.0791 | 0.1445 | 0.1391 |
+  | 3 | 0.2775 | 0.2470 | 0.0618 | 0.0970 | 0.1187 |
+  | 5 | 0.1907 | 0.1758 | 0.0384 | 0.0475 | 0.1048 |
+  | 10 | 0.1252 | 0.1214 | 0.0164 | 0.0122 | 0.0967 |
+  | 25 | 0.1006 | 0.1000 | 0.0049 | 0.0019 | 0.0937 |
+  Normal force, centre of pressure and static margin SM = (x_cp - x_cg)/D (Re_L 1e8, Cdn with the crossflow Reynolds effect). alpha->0 = conventional margin (potential term only); 2 deg includes the viscous crossflow term:
+  | M | CNa [1/rad] | CN(5°) | x_cp(α→0) [m] | x_cp(2°) [m] | SM α→0 lift-off | SM α→0 burnout | SM 2° lift-off | SM 2° burnout |
+  |---|---|---|---|---|---|---|---|---|
+  | 0 | 2.000 | 0.1941 | 3.691 | 6.656 | -7.19 | -3.94 | -6.20 | -2.95 |
+  | 0.5 | 2.000 | 0.1941 | 3.691 | 6.657 | -7.19 | -3.94 | -6.20 | -2.95 |
+  | 0.8 | 2.000 | 0.1941 | 3.691 | 6.657 | -7.19 | -3.94 | -6.20 | -2.95 |
+  | 0.9 | 2.000 | 0.1941 | 3.691 | 6.658 | -7.19 | -3.94 | -6.20 | -2.95 |
+  | 0.95 | 2.000 | 0.1941 | 3.691 | 6.658 | -7.19 | -3.94 | -6.20 | -2.95 |
+  | 1 | 2.000 | 0.1941 | 3.691 | 6.658 | -7.19 | -3.94 | -6.20 | -2.95 |
+  | 1.05 | 2.000 | 0.1941 | 3.691 | 6.658 | -7.19 | -3.94 | -6.20 | -2.95 |
+  | 1.1 | 2.000 | 0.1941 | 3.691 | 6.658 | -7.19 | -3.94 | -6.20 | -2.95 |
+  | 1.2 | 2.000 | 0.1942 | 3.691 | 6.658 | -7.19 | -3.94 | -6.20 | -2.95 |
+  | 1.5 | 2.000 | 0.1942 | 3.691 | 6.659 | -7.19 | -3.94 | -6.20 | -2.95 |
+  | 2 | 2.000 | 0.1943 | 3.691 | 6.662 | -7.19 | -3.94 | -6.20 | -2.95 |
+  | 3 | 2.000 | 0.1945 | 3.691 | 6.667 | -7.19 | -3.94 | -6.20 | -2.95 |
+  | 5 | 2.000 | 0.2058 | 3.691 | 6.680 | -7.19 | -3.94 | -6.20 | -2.94 |
+  | 10 | 2.000 | 0.3613 | 3.691 | 6.861 | -7.19 | -3.94 | -6.14 | -2.88 |
+  | 25 | 2.000 | 0.3429 | 3.691 | 9.068 | -7.19 | -3.94 | -5.40 | -2.15 |
+  Crossflow Reynolds effect at Re_L 1e8 (before = figure 1 only -> after):
+  | M | Re_n(2°) | Cdn(2°) before -> after | CN(5°) | x_cp(2°) [m] | SM 2° lift-off | SM 2° burnout |
+  |---|---|---|---|---|---|---|
+  | 0 | 2.59e+05 | 1.200 -> 1.009 | 0.2767 -> 0.1941 | 7.109 -> 6.656 | -6.05 -> -6.20 | -2.80 -> -2.95 |
+  | 0.5 | 2.59e+05 | 1.200 -> 1.009 | 0.2768 -> 0.1941 | 7.110 -> 6.657 | -6.05 -> -6.20 | -2.80 -> -2.95 |
+  | 0.8 | 2.59e+05 | 1.200 -> 1.009 | 0.2769 -> 0.1941 | 7.111 -> 6.657 | -6.05 -> -6.20 | -2.80 -> -2.95 |
+  | 0.9 | 2.59e+05 | 1.200 -> 1.009 | 0.2770 -> 0.1941 | 7.111 -> 6.658 | -6.05 -> -6.20 | -2.80 -> -2.95 |
+  | 0.95 | 2.59e+05 | 1.200 -> 1.009 | 0.2770 -> 0.1941 | 7.111 -> 6.658 | -6.05 -> -6.20 | -2.80 -> -2.95 |
+  | 1 | 2.59e+05 | 1.200 -> 1.009 | 0.2770 -> 0.1941 | 7.111 -> 6.658 | -6.05 -> -6.20 | -2.80 -> -2.95 |
+  | 1.05 | 2.59e+05 | 1.200 -> 1.009 | 0.2770 -> 0.1941 | 7.111 -> 6.658 | -6.05 -> -6.20 | -2.80 -> -2.95 |
+  | 1.1 | 2.59e+05 | 1.200 -> 1.009 | 0.2771 -> 0.1941 | 7.112 -> 6.658 | -6.05 -> -6.20 | -2.80 -> -2.95 |
+  | 1.2 | 2.59e+05 | 1.200 -> 1.009 | 0.2771 -> 0.1942 | 7.112 -> 6.658 | -6.05 -> -6.20 | -2.80 -> -2.95 |
+  | 1.5 | 2.59e+05 | 1.200 -> 1.009 | 0.2773 -> 0.1942 | 7.113 -> 6.659 | -6.05 -> -6.20 | -2.80 -> -2.95 |
+  | 2 | 2.59e+05 | 1.200 -> 1.009 | 0.2777 -> 0.1943 | 7.115 -> 6.662 | -6.05 -> -6.20 | -2.80 -> -2.95 |
+  | 3 | 2.59e+05 | 1.200 -> 1.009 | 0.2791 -> 0.1945 | 7.121 -> 6.667 | -6.05 -> -6.20 | -2.79 -> -2.95 |
+  | 5 | 2.59e+05 | 1.200 -> 1.009 | 0.2943 -> 0.2058 | 7.136 -> 6.680 | -6.04 -> -6.20 | -2.79 -> -2.94 |
+  | 10 | 2.59e+05 | 1.249 -> 1.050 | 0.3613 -> 0.3613 | 7.338 -> 6.861 | -5.98 -> -6.14 | -2.72 -> -2.88 |
+  | 25 | 2.59e+05 | 1.542 -> 1.542 | 0.3429 -> 0.3429 | 9.068 -> 9.068 | -5.40 -> -5.40 | -2.15 -> -2.15 |
+  CA0 (engine off / on) at Re_L 1e7 | 1e8 | 1e9:
+  | M | 1e7 off | 1e7 on | 1e8 off | 1e8 on | 1e9 off | 1e9 on |
+  |---|---|---|---|---|---|---|
+  | 0 | 0.3045 | 0.2554 | 0.2608 | 0.2118 | 0.2335 | 0.1844 |
+  | 0.5 | 0.3015 | 0.2525 | 0.2586 | 0.2096 | 0.2318 | 0.1828 |
+  | 0.8 | 0.2958 | 0.2472 | 0.2540 | 0.2054 | 0.2278 | 0.1793 |
+  | 0.9 | 0.2941 | 0.2455 | 0.2527 | 0.2042 | 0.2269 | 0.1783 |
+  | 0.95 | 0.3261 | 0.2736 | 0.2850 | 0.2325 | 0.2593 | 0.2068 |
+  | 1 | 0.4025 | 0.3347 | 0.3617 | 0.2939 | 0.3362 | 0.2684 |
+  | 1.05 | 0.4418 | 0.3667 | 0.4012 | 0.3261 | 0.3759 | 0.3008 |
+  | 1.1 | 0.4556 | 0.3812 | 0.4153 | 0.3409 | 0.3902 | 0.3157 |
+  | 1.2 | 0.4674 | 0.3984 | 0.4276 | 0.3587 | 0.4028 | 0.3339 |
+  | 1.5 | 0.4632 | 0.4092 | 0.4252 | 0.3712 | 0.4017 | 0.3477 |
+  | 2 | 0.3975 | 0.3521 | 0.3627 | 0.3173 | 0.3414 | 0.2960 |
+  | 3 | 0.3059 | 0.2755 | 0.2775 | 0.2470 | 0.2603 | 0.2298 |
+  | 5 | 0.2100 | 0.1951 | 0.1907 | 0.1758 | 0.1794 | 0.1645 |
+  | 10 | 0.1351 | 0.1312 | 0.1252 | 0.1214 | 0.1199 | 0.1161 |
+  | 25 | 0.1046 | 0.1040 | 0.1006 | 0.1000 | 0.0987 | 0.0981 |
+  Lift-off case (sea level, M 0.3, Re_L 2.83e+08, lift-off mass): before -> after
+  | alpha [deg] | Re_n | Cdn before -> after | CN before -> after | x_cp [m] before -> after | SM lift-off [D] before -> after |
+  |---|---|---|---|---|---|
+  | 0 | 0 | 1.200 -> 1.200 | 0.0000 -> 0.0000 | 3.691 -> 3.691 | -7.19 -> -7.19 |
+  | 1 | 3.66e+05 | 1.200 -> 0.726 | 0.0390 -> 0.0374 | 5.581 -> 4.885 | -6.56 -> -6.79 |
+  | 2 | 7.32e+05 | 1.200 -> 0.249 | 0.0863 -> 0.0732 | 7.110 -> 4.527 | -6.05 -> -6.91 |
+  | 3 | 1.1e+06 | 1.200 -> 0.331 | 0.1417 -> 0.1148 | 8.373 -> 5.284 | -5.63 -> -6.66 |
+  | 4 | 1.46e+06 | 1.200 -> 0.394 | 0.2052 -> 0.1608 | 9.435 -> 6.100 | -5.28 -> -6.39 |
+  | 5 | 1.83e+06 | 1.200 -> 0.435 | 0.2767 -> 0.2109 | 10.342 -> 6.854 | -4.98 -> -6.14 |
+  | 7.5 | 2.74e+06 | 1.200 -> 0.515 | 0.4899 -> 0.3577 | 12.120 -> 8.647 | -4.38 -> -5.54 |
+  | 10 | 3.64e+06 | 1.200 -> 0.557 | 0.7509 -> 0.5312 | 13.429 -> 10.084 | -3.95 -> -5.06 |
+  | 15 | 5.43e+06 | 1.200 -> 0.617 | 1.4082 -> 0.9647 | 15.242 -> 12.357 | -3.34 -> -4.30 |
+V7 reported (decision by the user)
+
+== V8: table input - export rocket A, read back, compare at grid points ==
+Grid 73 Mach x 16 alpha = 1168 rows; stored values read back vs model: max |diff| 0.000e+00 (must be exactly 0)
+AeroTable::evaluate at the grid points vs model: max |diff| 1.776e-15 (limit 1e-12: only the degree -> radian -> degree round-off of the grid angle)
+Information: bilinear interpolation error at cell centres (CA, CN) up to 0.0389
+  wrong header         rejected: line 1: header must be 'mach,alpha_deg,ca,cn,xcp_m'
+  missing cell         rejected: line 55: angle of attack 6 does not match the grid (expected 5.000000; missing, extra or unsorted cell)
+  unsorted alpha       rejected: line 37: angle of attack 4 does not match the grid (expected 3.000000; missing, extra or unsorted cell)
+  Mach not ascending   rejected: line 98: Mach numbers must be ascending (blocks sorted by Mach)
+  non-numeric value    rejected: line 11: not a finite number for ca: 'abc'
+  missing column       rejected: line 8: expected 5 comma-separated fields, got 4
+V8 PASS
+
+== Verdicts ==
+V1 PASS, V2 PASS, V3 PASS, V4 PASS, V5 PASS, V6 PASS, V7 reported, V8 PASS

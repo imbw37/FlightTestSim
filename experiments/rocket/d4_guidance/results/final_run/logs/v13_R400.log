@@ -1,0 +1,27 @@
+R400@500 plan: ok theta_k 3.8260 deg, psi 47.2758 deg (Sigma_I 49.1667), remaining 4328.416 kg, bias -2209.3 m, 17 flights, 47.1 s
+    scan theta 1.500: ok 1538.595 kg 
+    scan theta 2.000: ok 2652.153 kg 
+    scan theta 2.500: ok 3522.721 kg 
+    scan theta 3.000: ok 4055.481 kg 
+    scan theta 3.500: ok 4291.099 kg 
+    scan theta 4.000: ok 4317.555 kg 
+    scan theta 4.500: ok 4194.500 kg 
+    search theta 3.80902: ok 4327.1851 kg 
+    search theta 3.69098: ok 4321.4253 kg 
+    search theta 3.82599: ok 4327.2635 kg 
+    search theta 3.82399: ok 4327.2582 kg 
+    search theta 3.89245: ok 4325.8495 kg 
+    search theta 3.83518: ok 4327.2322 kg 
+    search theta 3.82799: ok 4327.2557 kg 
+    note: stage reduction: the guidance cut stage 2
+R400@500 6DOF: reached da -0.001 m, de 4.421e-06, di -0.000041 deg, remaining 4328.284 kg, cpu 197.4 s
+    t      0.000  lift-off
+    t    147.100  stage 1 burnout and separation
+    t    149.100  stage 2 ignition
+    t    186.701  fairing separation
+    t    333.416  guidance cutoff (stage 2)
+    t    333.416  stage 2 burnout and separation
+    t   3015.022  stage 3 ignition (second burn)
+    t   3015.957  guidance cutoff (stage 3)
+    t   3015.957  final shutdown
+    note: stage reduction: the guidance cut stage 2

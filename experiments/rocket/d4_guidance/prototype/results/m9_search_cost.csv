@@ -1,0 +1,111 @@
+case,variable,method,tolerance_kg,evaluations_until_within_tolerance,evaluations_total,final_loss_kg,x_found,x_optimum
+"A 300 kg, 500 km, 51.6 deg",theta_k,"golden section on [0.5, 6.0], xtol 0.05",1.0,6,12,1.7797464693103393e-05,2.8520425707331487,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"golden section on [0.2, 8.0], xtol 0.05",1.0,7,13,0.0014209373132416658,2.8565222842755817,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"Brent on [0.5, 6.0], xtol 0.05",1.0,4,7,0.00029205212479155307,2.8543617395430765,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"Brent on [0.2, 8.0], xtol 0.05",1.0,5,7,0.003494068129043626,2.8462110506986855,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"grid 1.0 deg (1..6) + Brent, xtol 0.05",1.0,7,12,0.0018261792562270784,2.8479500225905015,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.05",1.0,13,17,0.0004812077506812784,2.854863886221509,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.002",1.0,13,19,7.880752718847361e-06,2.852787896623678,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05",1.0,5,9,0.0004812077506812784,2.854863886221509,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"golden section on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)",1.0,6,12,1.7797464693103393e-05,2.8520425707331487,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"golden section on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)",1.0,7,13,0.0014209373132416658,2.8565222842755817,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"Brent on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)",1.0,4,7,0.00029205212479155307,2.8543617395430765,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"Brent on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)",1.0,5,7,0.003494068129043626,2.8462110506986855,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"grid 1.0 deg (1..6) + Brent, xtol 0.05 | no over-burn (failures flat)",1.0,7,12,0.0018261792562270784,2.8479500225905015,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.05 | no over-burn (failures flat)",1.0,13,17,0.0004812077506812784,2.854863886221509,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.002 | no over-burn (failures flat)",1.0,13,19,7.880752718847361e-06,2.852787896623678,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",theta_k,"3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05 | no over-burn (failures flat)",1.0,5,9,0.0004812077506812784,2.854863886221509,2.8525025036272944
+"A 300 kg, 500 km, 51.6 deg",azimuth,first guess only,1.0,1,1,0.044740337007283415,47.282793025716444,46.99371482356144
+"A 300 kg, 500 km, 51.6 deg",azimuth,"guess -2/0/+2 (expanding) + Brent, xtol 0.1",1.0,2,9,-4.644177806767402e-07,46.9942507444289,46.99371482356144
+"A 300 kg, 500 km, 51.6 deg",azimuth,"guess -4/0/+4 (expanding) + Brent, xtol 0.1",1.0,2,9,1.0829825214386801e-06,46.99300959654745,46.99371482356144
+"A 300 kg, 500 km, 51.6 deg",azimuth,"golden section on guess +-8, xtol 0.1",1.0,4,13,4.1738383060874185e-06,46.997768265410244,46.99371482356144
+"A 300 kg, 500 km, 51.6 deg",azimuth,"Brent on guess +-8, xtol 0.1",1.0,4,6,1.7661847664385277e-05,46.98896326888587,46.99371482356144
+"A 300 kg, 500 km, 51.6 deg",joint,"theta_k (grid 0.5 + Brent) at azimuth guess: 17 evals, loss 0.045 kg -> azimuth (+-2 + Brent): 9, loss 0.000 -> theta_k (+-0.2 + Brent): 9, loss 0.000",1.0,13,35,3.883348199451575e-06,2.8527134333344852,46.99440155631512
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"golden section on [0.5, 6.0], xtol 0.05",1.0,1,12,0.00202869060183275,2.600813061875578,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"golden section on [0.2, 8.0], xtol 0.05",1.0,8,13,0.0007374545657512499,2.602846979095141,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"Brent on [0.5, 6.0], xtol 0.05",1.0,1,6,0.00202869060183275,2.600813061875578,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"Brent on [0.2, 8.0], xtol 0.05",1.0,4,6,0.0014666487076056,2.6103405998742897,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"grid 1.0 deg (1..6) + Brent, xtol 0.05",1.0,10,12,1.36936050694203e-05,2.606386903534564,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.05",1.0,5,17,0.0016137830488105465,2.6013672832515087,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.002",1.0,5,19,2.8340274411675637e-06,2.60577470892428,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05",1.0,2,8,0.0016137830488105465,2.6013672832515087,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"golden section on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)",1.0,1,12,0.00202869060183275,2.600813061875578,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"golden section on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)",1.0,8,13,0.0007374545657512499,2.602846979095141,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"Brent on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)",1.0,1,7,0.00202869060183275,2.600813061875578,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"Brent on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)",1.0,4,6,0.0014666487076056,2.6103405998742897,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"grid 1.0 deg (1..6) + Brent, xtol 0.05 | no over-burn (failures flat)",1.0,10,12,1.36936050694203e-05,2.606386903534564,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.05 | no over-burn (failures flat)",1.0,5,17,0.0016137830488105465,2.6013672832515087,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.002 | no over-burn (failures flat)",1.0,5,19,2.8340274411675637e-06,2.60577470892428,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",theta_k,"3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05 | no over-burn (failures flat)",1.0,2,8,0.0016137830488105465,2.6013672832515087,2.6059720517929508
+"A 300 kg, 1200 km, 97.6 deg",azimuth,first guess only,1.0,1,1,0.06042273890591332,348.07368683639845,347.6664247587838
+"A 300 kg, 1200 km, 97.6 deg",azimuth,"guess -2/0/+2 (expanding) + Brent, xtol 0.1",1.0,1,8,-7.90152284935175e-07,347.66734384187697,347.6664247587838
+"A 300 kg, 1200 km, 97.6 deg",azimuth,"guess -4/0/+4 (expanding) + Brent, xtol 0.1",1.0,2,9,1.692982323220349e-06,347.6653586255718,347.6664247587838
+"A 300 kg, 1200 km, 97.6 deg",azimuth,"golden section on guess +-8, xtol 0.1",1.0,1,13,3.201982679001958e-05,347.6585721759997,347.6664247587838
+"A 300 kg, 1200 km, 97.6 deg",azimuth,"Brent on guess +-8, xtol 0.1",1.0,1,6,2.7551114271773258e-05,347.65923772406114,347.6664247587838
+"A 300 kg, 1200 km, 97.6 deg",joint,"theta_k (grid 0.5 + Brent) at azimuth guess: 17 evals, loss 0.062 kg -> azimuth (+-2 + Brent): 8, loss 0.002 -> theta_k (+-0.2 + Brent): 9, loss 0.000",1.0,5,34,3.776324888349336e-06,2.606198297871763,347.66692723477206
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"golden section on [0.5, 6.0], xtol 0.05",10.0,5,12,0.04176910260775912,2.311389476954232,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"golden section on [0.2, 8.0], xtol 0.05",10.0,7,13,0.02815127601752465,2.309976683737697,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"Brent on [0.5, 6.0], xtol 0.05",10.0,4,7,0.018014333139035443,2.2983353069027794,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"Brent on [0.2, 8.0], xtol 0.05",10.0,4,7,0.018305862140550744,2.2982936846404356,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"grid 1.0 deg (1..6) + Brent, xtol 0.05",10.0,8,12,0.01994551595453231,2.298065527434635,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.05",10.0,13,18,4.409043594932882e-05,2.303763119642432,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.002",10.0,13,18,4.409043594932882e-05,2.303763119642432,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05",10.0,4,9,4.409043594932882e-05,2.303763119642432,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"golden section on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)",10.0,5,12,0.04176910260775912,2.311389476954232,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"golden section on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)",10.0,7,13,0.02815127601752465,2.309976683737697,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"Brent on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)",10.0,4,7,0.018014333139035443,2.2983353069027794,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"Brent on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)",10.0,5,7,0.03304076742460893,2.310517169908694,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"grid 1.0 deg (1..6) + Brent, xtol 0.05 | no over-burn (failures flat)",10.0,8,12,0.01994551595453231,2.298065527434635,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.05 | no over-burn (failures flat)",10.0,13,18,4.409043594932882e-05,2.303763119642432,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.002 | no over-burn (failures flat)",10.0,13,18,4.409043594932882e-05,2.303763119642432,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",theta_k,"3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05 | no over-burn (failures flat)",10.0,4,9,4.409043594932882e-05,2.303763119642432,2.3035215671267424
+"B 5000 kg, 400 km, 51.6 deg",azimuth,first guess only,10.0,1,1,6.682285584247438e-05,47.27575770593181,47.27041291847032
+"B 5000 kg, 400 km, 51.6 deg",azimuth,"guess -2/0/+2 (expanding) + Brent, xtol 0.1",10.0,1,9,-2.8634531190618873e-08,47.270479279309136,47.27041291847032
+"B 5000 kg, 400 km, 51.6 deg",azimuth,"guess -4/0/+4 (expanding) + Brent, xtol 0.1",10.0,2,9,8.17180989542976e-08,47.27031700613621,47.27041291847032
+"B 5000 kg, 400 km, 51.6 deg",azimuth,"golden section on guess +-8, xtol 0.1",10.0,1,13,9.819095794227906e-07,47.269892606444955,47.27041291847032
+"B 5000 kg, 400 km, 51.6 deg",azimuth,"Brent on guess +-8, xtol 0.1",10.0,1,6,1.8465416360413656e-06,47.269661050528285,47.27041291847032
+"B 5000 kg, 400 km, 51.6 deg",joint,"theta_k (grid 0.5 + Brent) at azimuth guess: 18 evals, loss 0.000 kg -> azimuth (+-2 + Brent): 9, loss 0.000 -> theta_k (+-0.2 + Brent): 9, loss 0.000",10.0,13,36,4.412150883581489e-05,2.303763302207643,47.27048072155323
+"B 1500 kg, GTO",theta_k,"golden section on [0.5, 6.0], xtol 0.05",10.0,1,12,0.0014940474097784318,2.8349616606498684,2.838154068267726
+"B 1500 kg, GTO",theta_k,"golden section on [0.2, 8.0], xtol 0.05",10.0,5,13,0.005005808465739392,2.8322984481574753,2.838154068267726
+"B 1500 kg, GTO",theta_k,"Brent on [0.5, 6.0], xtol 0.05",10.0,1,7,0.00325758018061606,2.8427526948983886,2.838154068267726
+"B 1500 kg, GTO",theta_k,"Brent on [0.2, 8.0], xtol 0.05",10.0,4,8,0.0010992307520609756,2.8409224905926402,2.838154068267726
+"B 1500 kg, GTO",theta_k,"grid 1.0 deg (1..6) + Brent, xtol 0.05",10.0,3,12,0.0015579430237266934,2.841446456762553,2.838154068267726
+"B 1500 kg, GTO",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.05",10.0,6,18,0.0012506986872722337,2.841105103681038,2.838154068267726
+"B 1500 kg, GTO",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.002",10.0,6,19,8.292386155517306e-07,2.838092286771954,2.838154068267726
+"B 1500 kg, GTO",theta_k,"3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05",10.0,3,10,0.0012506986872722337,2.841105103681038,2.838154068267726
+"B 1500 kg, GTO",theta_k,"golden section on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)",10.0,1,12,0.0014940474097784318,2.8349616606498684,2.838154068267726
+"B 1500 kg, GTO",theta_k,"golden section on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)",10.0,5,13,0.005005808465739392,2.8322984481574753,2.838154068267726
+"B 1500 kg, GTO",theta_k,"Brent on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)",10.0,1,7,0.00325758018061606,2.8427526948983886,2.838154068267726
+"B 1500 kg, GTO",theta_k,"Brent on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)",10.0,4,8,0.0010992307520609756,2.8409224905926402,2.838154068267726
+"B 1500 kg, GTO",theta_k,"grid 1.0 deg (1..6) + Brent, xtol 0.05 | no over-burn (failures flat)",10.0,3,12,0.0015579430237266934,2.841446456762553,2.838154068267726
+"B 1500 kg, GTO",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.05 | no over-burn (failures flat)",10.0,6,18,0.0012506986872722337,2.841105103681038,2.838154068267726
+"B 1500 kg, GTO",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.002 | no over-burn (failures flat)",10.0,6,19,8.292386155517306e-07,2.838092286771954,2.838154068267726
+"B 1500 kg, GTO",theta_k,"3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05 | no over-burn (failures flat)",10.0,3,10,0.0012506986872722337,2.841105103681038,2.838154068267726
+"B 1500 kg, GTO",azimuth,first guess only,10.0,1,1,0.0013430168128252262,86.46910787437884,86.43216605420008
+"B 1500 kg, GTO",azimuth,"guess -2/0/+2 (expanding) + Brent, xtol 0.1",10.0,1,9,-2.1277628547977656e-09,86.43213830640013,86.43216605420008
+"B 1500 kg, GTO",azimuth,"guess -4/0/+4 (expanding) + Brent, xtol 0.1",10.0,2,9,5.064975994173437e-09,86.43220221906219,86.43216605420008
+"B 1500 kg, GTO",azimuth,"golden section on guess +-8, xtol 0.1",10.0,1,13,0.00014489727891486837,86.4442629142577,86.43216605420008
+"B 1500 kg, GTO",azimuth,"Brent on guess +-8, xtol 0.1",10.0,1,6,1.0187432053498924e-07,86.43243722857386,86.43216605420008
+"B 1500 kg, GTO",joint,"theta_k (grid 0.5 + Brent) at azimuth guess: 18 evals, loss 0.003 kg -> azimuth (+-2 + Brent): 9, loss 0.001 -> theta_k (+-0.2 + Brent): 9, loss 0.000",10.0,6,36,1.67368939401058e-05,2.8385094280509997,86.4321269494951
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"golden section on [0.5, 6.0], xtol 0.05",1.0,1,12,0.00011537433374542161,2.5284571656452415,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"golden section on [0.2, 8.0], xtol 0.05",1.0,5,13,5.9385958707025566e-05,2.530175470740822,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"Brent on [0.5, 6.0], xtol 0.05",1.0,1,8,0.00214661828727003,2.5337807178597633,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"Brent on [0.2, 8.0], xtol 0.05",1.0,4,7,0.0009291552203194442,2.5322994935538556,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"grid 1.0 deg (1..6) + Brent, xtol 0.05",1.0,9,12,0.004294974406093388,2.5355718672909187,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.05",1.0,5,18,0.0004648820538477594,2.531466827517777,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.002",1.0,5,19,9.105076514970278e-08,2.529431257567629,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05",1.0,2,9,0.0004648820538477594,2.531466827517777,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"golden section on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)",1.0,1,12,0.00011537433374542161,2.5284571656452415,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"golden section on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)",1.0,,13,1000002.3092230543,3.1793348877508203,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"Brent on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)",1.0,1,11,5.143007570040936e-06,2.529671496909945,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"Brent on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)",1.0,,12,1000002.3092230543,3.17933488775082,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"grid 1.0 deg (1..6) + Brent, xtol 0.05 | no over-burn (failures flat)",1.0,,48,1000002.3092230543,1.0,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.05 | no over-burn (failures flat)",1.0,5,20,1.39150245104247e-06,2.5295699519441035,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"grid 0.5 deg (0.5..6) + Brent, xtol 0.002 | no over-burn (failures flat)",1.0,5,20,2.6235625227855053e-08,2.529475444369377,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",theta_k,"3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05 | no over-burn (failures flat)",1.0,2,11,1.39150245104247e-06,2.5295699519441035,2.5294639218701165
+"A 510 kg (largest payload), 500 km, 51.6 deg",azimuth,first guess only,1.0,1,1,0.01868595105611348,47.282793025716444,47.0924718598076
+"A 510 kg (largest payload), 500 km, 51.6 deg",azimuth,"guess -2/0/+2 (expanding) + Brent, xtol 0.1",1.0,2,9,-3.0425735531025566e-07,47.09290995734133,47.0924718598076
+"A 510 kg (largest payload), 500 km, 51.6 deg",azimuth,"guess -4/0/+4 (expanding) + Brent, xtol 0.1",1.0,2,9,6.642055723204976e-07,47.09192219018373,47.0924718598076
+"A 510 kg (largest payload), 500 km, 51.6 deg",azimuth,"golden section on guess +-8, xtol 0.1",1.0,4,13,7.070085985105834e-06,47.09714810589478,47.0924718598076
+"A 510 kg (largest payload), 500 km, 51.6 deg",azimuth,"Brent on guess +-8, xtol 0.1",1.0,4,6,1.1553984791135008e-05,47.088563971097415,47.0924718598076
+"A 510 kg (largest payload), 500 km, 51.6 deg",joint,"theta_k (grid 0.5 + Brent) at azimuth guess: 18 evals, loss 0.019 kg -> azimuth (+-2 + Brent): 9, loss 0.000 -> theta_k (+-0.2 + Brent): 9, loss 0.000",1.0,5,36,3.3571294579815003e-06,2.529639720498449,47.09302577596494

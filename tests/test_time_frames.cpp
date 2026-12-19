@@ -5,6 +5,7 @@
 #include <string>
 
 #include "fts/constants.hpp"
+#include "fts/ephemeris.hpp"
 #include "fts/time_frames.hpp"
 #include "fts/vec3.hpp"
 
@@ -62,4 +63,17 @@ TEST_CASE("world epoch") {
   double t = (b.theta0 + lon - alpha) / (2 * c::PI) * 24.0 + 12.0;
   t = std::fmod(std::fmod(t, 24.0) + 24.0, 24.0);
   CHECK(std::abs(t - 9.5) < 1e-9);
+}
+
+TEST_CASE("shift_epoch matches ephemeris at t") {
+  const WorldEpoch e = make_world_epoch({3, 21, 12.0, 0.0});
+  const double T = 12345.6;
+  const Ephemeris a(e), b(shift_epoch(e, T));
+  auto rel = [](const Vec3& x, const Vec3& y) {
+    return norm(Vec3{x.x - y.x, x.y - y.y, x.z - y.z}) / norm(y);
+  };
+  CHECK(rel(b.sun_position(0), a.sun_position(T)) < 1e-12);
+  CHECK(rel(b.moon_position(0), a.moon_position(T)) < 1e-12);
+  CHECK(std::abs(b.earth_rotation_angle(0) - a.earth_rotation_angle(T)) <
+        1e-12 * std::abs(a.earth_rotation_angle(T)));
 }

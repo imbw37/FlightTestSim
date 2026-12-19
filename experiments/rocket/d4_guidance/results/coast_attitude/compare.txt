@@ -1,0 +1,32 @@
+flights: 61; trajectory keys identical in 51; differing in 10:
+  C_B20200c_p1000, C_B35786c_p500, F1_A300-51.6_S, F1_A500-51.6_S, F1_A800-51.6_S, F3_A1200_mis270, X02_lat0_A1200-97.6_mis90, X05_lat60_A500-97.6, X09_A260-51.6, X11_A800x1500-51.6
+largest |new - old| of each differing trajectory key:
+  f_cutlen2: 9.042e-14 (C_B20200c_p1000)
+  f_da: 7.451e-09 (C_B35786c_p500)
+  f_de: 8.932e-16 (C_B20200c_p1000)
+  f_di_deg: 6.361e-15 (F1_A800-51.6_S)
+  f_fpa_deg: 5.096e-14 (C_B20200c_p1000)
+  f_fres2: 7.451e-09 (C_B35786c_p500)
+  f_ha_km: 1.819e-11 (C_B20200c_p1000)
+  f_hp_km: 2.910e-11 (C_B20200c_p1000)
+  f_mass_check_rel: 9.080e-16 (C_B35786c_p500)
+  f_orbit_da: 4.936e-08 (F3_A1200_mis270)
+  f_orbit_de: 1.724e-15 (F3_A1200_mis270)
+  f_remaining: 2.160e-12 (C_B20200c_p1000)
+  f_remaining_last: 2.160e-12 (C_B20200c_p1000)
+  f_v5_2: 7.451e-09 (C_B35786c_p500)
+flights with a coast: 51 (first cutoff to re-ignition 2561 .. 18910 s); position, velocity, time and coast frame count at the re-ignition identical in 51 of them
+attitude quaternion at the re-ignition: differs in 46 flights, largest |new - old| of a component 3.331e-16
+attitude statistics, max over the flights (old -> new):
+  f_err_coast_deg: 0.2297 -> 0.2424
+  f_err_out_deg: 0.6894 -> 0.6894
+  f_err_win_deg: 1.9406 -> 1.9406
+  f_err_ign_deg: 1.4876 -> 1.4876
+  f_sat_max: 0.1460 -> 0.1460
+  f_rcs_sat: 2.0000 -> 2.0000
+  sum of f_reached: 60 -> 60
+  sum of f_pass_alpha: 61 -> 61
+  sum of f_pass_att: 61 -> 61
+  sum of f_pass_margins: 61 -> 61
+  sum of f_pass_sat: 61 -> 61
+  sum of fg_failures: 0 -> 0

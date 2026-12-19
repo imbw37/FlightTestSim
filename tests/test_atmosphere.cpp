@@ -178,3 +178,10 @@ TEST_CASE("inputs follow the world") {
   AtmosphereState s = atm.at(0, r);
   CHECK(s.rho > 0);
 }
+
+TEST_CASE("SolarCycle shifted matches f107 at t") {
+  SolarCycle s;
+  s.phase0 = 0.3;
+  const double year = 365.25 * c::DAY;
+  for (double T : {12345.6, 3 * year}) CHECK(s.shifted(T).f107(0) == doctest::Approx(s.f107(T)).epsilon(1e-9));
+}

@@ -1,0 +1,110 @@
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after   6 | total  12 | final loss      0.000 kg | x 2.852 (opt 2.853) | golden section on [0.5, 6.0], xtol 0.05
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after   7 | total  13 | final loss      0.001 kg | x 2.857 (opt 2.853) | golden section on [0.2, 8.0], xtol 0.05
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after   4 | total   7 | final loss      0.000 kg | x 2.854 (opt 2.853) | Brent on [0.5, 6.0], xtol 0.05
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after   5 | total   7 | final loss      0.003 kg | x 2.846 (opt 2.853) | Brent on [0.2, 8.0], xtol 0.05
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after   7 | total  12 | final loss      0.002 kg | x 2.848 (opt 2.853) | grid 1.0 deg (1..6) + Brent, xtol 0.05
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after  13 | total  17 | final loss      0.000 kg | x 2.855 (opt 2.853) | grid 0.5 deg (0.5..6) + Brent, xtol 0.05
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after  13 | total  19 | final loss      0.000 kg | x 2.853 (opt 2.853) | grid 0.5 deg (0.5..6) + Brent, xtol 0.002
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after   5 | total   9 | final loss      0.000 kg | x 2.855 (opt 2.853) | 3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after   6 | total  12 | final loss      0.000 kg | x 2.852 (opt 2.853) | golden section on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after   7 | total  13 | final loss      0.001 kg | x 2.857 (opt 2.853) | golden section on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after   4 | total   7 | final loss      0.000 kg | x 2.854 (opt 2.853) | Brent on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after   5 | total   7 | final loss      0.003 kg | x 2.846 (opt 2.853) | Brent on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after   7 | total  12 | final loss      0.002 kg | x 2.848 (opt 2.853) | grid 1.0 deg (1..6) + Brent, xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after  13 | total  17 | final loss      0.000 kg | x 2.855 (opt 2.853) | grid 0.5 deg (0.5..6) + Brent, xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after  13 | total  19 | final loss      0.000 kg | x 2.853 (opt 2.853) | grid 0.5 deg (0.5..6) + Brent, xtol 0.002 | no over-burn (failures flat)
+A 300 kg, 500 km, 51.6 deg                   theta_k  tol    1 kg | hit after   5 | total   9 | final loss      0.000 kg | x 2.855 (opt 2.853) | 3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 500 km, 51.6 deg                   azimuth  tol    1 kg | hit after   1 | total   1 | final loss      0.045 kg | x 47.283 (opt 46.994) | first guess only
+A 300 kg, 500 km, 51.6 deg                   azimuth  tol    1 kg | hit after   2 | total   9 | final loss     -0.000 kg | x 46.994 (opt 46.994) | guess -2/0/+2 (expanding) + Brent, xtol 0.1
+A 300 kg, 500 km, 51.6 deg                   azimuth  tol    1 kg | hit after   2 | total   9 | final loss      0.000 kg | x 46.993 (opt 46.994) | guess -4/0/+4 (expanding) + Brent, xtol 0.1
+A 300 kg, 500 km, 51.6 deg                   azimuth  tol    1 kg | hit after   4 | total  13 | final loss      0.000 kg | x 46.998 (opt 46.994) | golden section on guess +-8, xtol 0.1
+A 300 kg, 500 km, 51.6 deg                   azimuth  tol    1 kg | hit after   4 | total   6 | final loss      0.000 kg | x 46.989 (opt 46.994) | Brent on guess +-8, xtol 0.1
+A 300 kg, 500 km, 51.6 deg                   joint    tol    1 kg | hit after  13 | total  35 | final loss      0.000 kg | x 2.853 (opt 46.994) | theta_k (grid 0.5 + Brent) at azimuth guess: 17 evals, loss 0.045 kg -> azimuth (+-2 + Brent): 9, loss 0.000 -> theta_k (+-0.2 + Brent): 9, loss 0.000
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   1 | total  12 | final loss      0.002 kg | x 2.601 (opt 2.606) | golden section on [0.5, 6.0], xtol 0.05
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   8 | total  13 | final loss      0.001 kg | x 2.603 (opt 2.606) | golden section on [0.2, 8.0], xtol 0.05
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   1 | total   6 | final loss      0.002 kg | x 2.601 (opt 2.606) | Brent on [0.5, 6.0], xtol 0.05
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   4 | total   6 | final loss      0.001 kg | x 2.610 (opt 2.606) | Brent on [0.2, 8.0], xtol 0.05
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after  10 | total  12 | final loss      0.000 kg | x 2.606 (opt 2.606) | grid 1.0 deg (1..6) + Brent, xtol 0.05
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   5 | total  17 | final loss      0.002 kg | x 2.601 (opt 2.606) | grid 0.5 deg (0.5..6) + Brent, xtol 0.05
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   5 | total  19 | final loss      0.000 kg | x 2.606 (opt 2.606) | grid 0.5 deg (0.5..6) + Brent, xtol 0.002
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   2 | total   8 | final loss      0.002 kg | x 2.601 (opt 2.606) | 3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   1 | total  12 | final loss      0.002 kg | x 2.601 (opt 2.606) | golden section on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   8 | total  13 | final loss      0.001 kg | x 2.603 (opt 2.606) | golden section on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   1 | total   7 | final loss      0.002 kg | x 2.601 (opt 2.606) | Brent on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   4 | total   6 | final loss      0.001 kg | x 2.610 (opt 2.606) | Brent on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after  10 | total  12 | final loss      0.000 kg | x 2.606 (opt 2.606) | grid 1.0 deg (1..6) + Brent, xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   5 | total  17 | final loss      0.002 kg | x 2.601 (opt 2.606) | grid 0.5 deg (0.5..6) + Brent, xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   5 | total  19 | final loss      0.000 kg | x 2.606 (opt 2.606) | grid 0.5 deg (0.5..6) + Brent, xtol 0.002 | no over-burn (failures flat)
+A 300 kg, 1200 km, 97.6 deg                  theta_k  tol    1 kg | hit after   2 | total   8 | final loss      0.002 kg | x 2.601 (opt 2.606) | 3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05 | no over-burn (failures flat)
+A 300 kg, 1200 km, 97.6 deg                  azimuth  tol    1 kg | hit after   1 | total   1 | final loss      0.060 kg | x 348.074 (opt 347.666) | first guess only
+A 300 kg, 1200 km, 97.6 deg                  azimuth  tol    1 kg | hit after   1 | total   8 | final loss     -0.000 kg | x 347.667 (opt 347.666) | guess -2/0/+2 (expanding) + Brent, xtol 0.1
+A 300 kg, 1200 km, 97.6 deg                  azimuth  tol    1 kg | hit after   2 | total   9 | final loss      0.000 kg | x 347.665 (opt 347.666) | guess -4/0/+4 (expanding) + Brent, xtol 0.1
+A 300 kg, 1200 km, 97.6 deg                  azimuth  tol    1 kg | hit after   1 | total  13 | final loss      0.000 kg | x 347.659 (opt 347.666) | golden section on guess +-8, xtol 0.1
+A 300 kg, 1200 km, 97.6 deg                  azimuth  tol    1 kg | hit after   1 | total   6 | final loss      0.000 kg | x 347.659 (opt 347.666) | Brent on guess +-8, xtol 0.1
+A 300 kg, 1200 km, 97.6 deg                  joint    tol    1 kg | hit after   5 | total  34 | final loss      0.000 kg | x 2.606 (opt 347.667) | theta_k (grid 0.5 + Brent) at azimuth guess: 17 evals, loss 0.062 kg -> azimuth (+-2 + Brent): 8, loss 0.002 -> theta_k (+-0.2 + Brent): 9, loss 0.000
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after   5 | total  12 | final loss      0.042 kg | x 2.311 (opt 2.304) | golden section on [0.5, 6.0], xtol 0.05
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after   7 | total  13 | final loss      0.028 kg | x 2.310 (opt 2.304) | golden section on [0.2, 8.0], xtol 0.05
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after   4 | total   7 | final loss      0.018 kg | x 2.298 (opt 2.304) | Brent on [0.5, 6.0], xtol 0.05
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after   4 | total   7 | final loss      0.018 kg | x 2.298 (opt 2.304) | Brent on [0.2, 8.0], xtol 0.05
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after   8 | total  12 | final loss      0.020 kg | x 2.298 (opt 2.304) | grid 1.0 deg (1..6) + Brent, xtol 0.05
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after  13 | total  18 | final loss      0.000 kg | x 2.304 (opt 2.304) | grid 0.5 deg (0.5..6) + Brent, xtol 0.05
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after  13 | total  18 | final loss      0.000 kg | x 2.304 (opt 2.304) | grid 0.5 deg (0.5..6) + Brent, xtol 0.002
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after   4 | total   9 | final loss      0.000 kg | x 2.304 (opt 2.304) | 3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after   5 | total  12 | final loss      0.042 kg | x 2.311 (opt 2.304) | golden section on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after   7 | total  13 | final loss      0.028 kg | x 2.310 (opt 2.304) | golden section on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after   4 | total   7 | final loss      0.018 kg | x 2.298 (opt 2.304) | Brent on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after   5 | total   7 | final loss      0.033 kg | x 2.311 (opt 2.304) | Brent on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after   8 | total  12 | final loss      0.020 kg | x 2.298 (opt 2.304) | grid 1.0 deg (1..6) + Brent, xtol 0.05 | no over-burn (failures flat)
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after  13 | total  18 | final loss      0.000 kg | x 2.304 (opt 2.304) | grid 0.5 deg (0.5..6) + Brent, xtol 0.05 | no over-burn (failures flat)
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after  13 | total  18 | final loss      0.000 kg | x 2.304 (opt 2.304) | grid 0.5 deg (0.5..6) + Brent, xtol 0.002 | no over-burn (failures flat)
+B 5000 kg, 400 km, 51.6 deg                  theta_k  tol   10 kg | hit after   4 | total   9 | final loss      0.000 kg | x 2.304 (opt 2.304) | 3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05 | no over-burn (failures flat)
+B 5000 kg, 400 km, 51.6 deg                  azimuth  tol   10 kg | hit after   1 | total   1 | final loss      0.000 kg | x 47.276 (opt 47.270) | first guess only
+B 5000 kg, 400 km, 51.6 deg                  azimuth  tol   10 kg | hit after   1 | total   9 | final loss     -0.000 kg | x 47.270 (opt 47.270) | guess -2/0/+2 (expanding) + Brent, xtol 0.1
+B 5000 kg, 400 km, 51.6 deg                  azimuth  tol   10 kg | hit after   2 | total   9 | final loss      0.000 kg | x 47.270 (opt 47.270) | guess -4/0/+4 (expanding) + Brent, xtol 0.1
+B 5000 kg, 400 km, 51.6 deg                  azimuth  tol   10 kg | hit after   1 | total  13 | final loss      0.000 kg | x 47.270 (opt 47.270) | golden section on guess +-8, xtol 0.1
+B 5000 kg, 400 km, 51.6 deg                  azimuth  tol   10 kg | hit after   1 | total   6 | final loss      0.000 kg | x 47.270 (opt 47.270) | Brent on guess +-8, xtol 0.1
+B 5000 kg, 400 km, 51.6 deg                  joint    tol   10 kg | hit after  13 | total  36 | final loss      0.000 kg | x 2.304 (opt 47.270) | theta_k (grid 0.5 + Brent) at azimuth guess: 18 evals, loss 0.000 kg -> azimuth (+-2 + Brent): 9, loss 0.000 -> theta_k (+-0.2 + Brent): 9, loss 0.000
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   1 | total  12 | final loss      0.001 kg | x 2.835 (opt 2.838) | golden section on [0.5, 6.0], xtol 0.05
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   5 | total  13 | final loss      0.005 kg | x 2.832 (opt 2.838) | golden section on [0.2, 8.0], xtol 0.05
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   1 | total   7 | final loss      0.003 kg | x 2.843 (opt 2.838) | Brent on [0.5, 6.0], xtol 0.05
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   4 | total   8 | final loss      0.001 kg | x 2.841 (opt 2.838) | Brent on [0.2, 8.0], xtol 0.05
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   3 | total  12 | final loss      0.002 kg | x 2.841 (opt 2.838) | grid 1.0 deg (1..6) + Brent, xtol 0.05
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   6 | total  18 | final loss      0.001 kg | x 2.841 (opt 2.838) | grid 0.5 deg (0.5..6) + Brent, xtol 0.05
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   6 | total  19 | final loss      0.000 kg | x 2.838 (opt 2.838) | grid 0.5 deg (0.5..6) + Brent, xtol 0.002
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   3 | total  10 | final loss      0.001 kg | x 2.841 (opt 2.838) | 3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   1 | total  12 | final loss      0.001 kg | x 2.835 (opt 2.838) | golden section on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   5 | total  13 | final loss      0.005 kg | x 2.832 (opt 2.838) | golden section on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   1 | total   7 | final loss      0.003 kg | x 2.843 (opt 2.838) | Brent on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   4 | total   8 | final loss      0.001 kg | x 2.841 (opt 2.838) | Brent on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   3 | total  12 | final loss      0.002 kg | x 2.841 (opt 2.838) | grid 1.0 deg (1..6) + Brent, xtol 0.05 | no over-burn (failures flat)
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   6 | total  18 | final loss      0.001 kg | x 2.841 (opt 2.838) | grid 0.5 deg (0.5..6) + Brent, xtol 0.05 | no over-burn (failures flat)
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   6 | total  19 | final loss      0.000 kg | x 2.838 (opt 2.838) | grid 0.5 deg (0.5..6) + Brent, xtol 0.002 | no over-burn (failures flat)
+B 1500 kg, GTO                               theta_k  tol   10 kg | hit after   3 | total  10 | final loss      0.001 kg | x 2.841 (opt 2.838) | 3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05 | no over-burn (failures flat)
+B 1500 kg, GTO                               azimuth  tol   10 kg | hit after   1 | total   1 | final loss      0.001 kg | x 86.469 (opt 86.432) | first guess only
+B 1500 kg, GTO                               azimuth  tol   10 kg | hit after   1 | total   9 | final loss     -0.000 kg | x 86.432 (opt 86.432) | guess -2/0/+2 (expanding) + Brent, xtol 0.1
+B 1500 kg, GTO                               azimuth  tol   10 kg | hit after   2 | total   9 | final loss      0.000 kg | x 86.432 (opt 86.432) | guess -4/0/+4 (expanding) + Brent, xtol 0.1
+B 1500 kg, GTO                               azimuth  tol   10 kg | hit after   1 | total  13 | final loss      0.000 kg | x 86.444 (opt 86.432) | golden section on guess +-8, xtol 0.1
+B 1500 kg, GTO                               azimuth  tol   10 kg | hit after   1 | total   6 | final loss      0.000 kg | x 86.432 (opt 86.432) | Brent on guess +-8, xtol 0.1
+B 1500 kg, GTO                               joint    tol   10 kg | hit after   6 | total  36 | final loss      0.000 kg | x 2.839 (opt 86.432) | theta_k (grid 0.5 + Brent) at azimuth guess: 18 evals, loss 0.003 kg -> azimuth (+-2 + Brent): 9, loss 0.001 -> theta_k (+-0.2 + Brent): 9, loss 0.000
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   1 | total  12 | final loss      0.000 kg | x 2.528 (opt 2.529) | golden section on [0.5, 6.0], xtol 0.05
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   5 | total  13 | final loss      0.000 kg | x 2.530 (opt 2.529) | golden section on [0.2, 8.0], xtol 0.05
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   1 | total   8 | final loss      0.002 kg | x 2.534 (opt 2.529) | Brent on [0.5, 6.0], xtol 0.05
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   4 | total   7 | final loss      0.001 kg | x 2.532 (opt 2.529) | Brent on [0.2, 8.0], xtol 0.05
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   9 | total  12 | final loss      0.004 kg | x 2.536 (opt 2.529) | grid 1.0 deg (1..6) + Brent, xtol 0.05
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   5 | total  18 | final loss      0.000 kg | x 2.531 (opt 2.529) | grid 0.5 deg (0.5..6) + Brent, xtol 0.05
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   5 | total  19 | final loss      0.000 kg | x 2.529 (opt 2.529) | grid 0.5 deg (0.5..6) + Brent, xtol 0.002
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   2 | total   9 | final loss      0.000 kg | x 2.531 (opt 2.529) | 3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   1 | total  12 | final loss      0.000 kg | x 2.528 (opt 2.529) | golden section on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after never | total  13 | final loss 1000002.309 kg | x 3.179 (opt 2.529) | golden section on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   1 | total  11 | final loss      0.000 kg | x 2.530 (opt 2.529) | Brent on [0.5, 6.0], xtol 0.05 | no over-burn (failures flat)
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after never | total  12 | final loss 1000002.309 kg | x 3.179 (opt 2.529) | Brent on [0.2, 8.0], xtol 0.05 | no over-burn (failures flat)
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after never | total  48 | final loss 1000002.309 kg | x 1.000 (opt 2.529) | grid 1.0 deg (1..6) + Brent, xtol 0.05 | no over-burn (failures flat)
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   5 | total  20 | final loss      0.000 kg | x 2.530 (opt 2.529) | grid 0.5 deg (0.5..6) + Brent, xtol 0.05 | no over-burn (failures flat)
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   5 | total  20 | final loss      0.000 kg | x 2.529 (opt 2.529) | grid 0.5 deg (0.5..6) + Brent, xtol 0.002 | no over-burn (failures flat)
+A 510 kg (largest payload), 500 km, 51.6 deg theta_k  tol    1 kg | hit after   2 | total  11 | final loss      0.000 kg | x 2.530 (opt 2.529) | 3 points 2.0/2.5/3.0 (expanding) + Brent, xtol 0.05 | no over-burn (failures flat)
+A 510 kg (largest payload), 500 km, 51.6 deg azimuth  tol    1 kg | hit after   1 | total   1 | final loss      0.019 kg | x 47.283 (opt 47.092) | first guess only
+A 510 kg (largest payload), 500 km, 51.6 deg azimuth  tol    1 kg | hit after   2 | total   9 | final loss     -0.000 kg | x 47.093 (opt 47.092) | guess -2/0/+2 (expanding) + Brent, xtol 0.1
+A 510 kg (largest payload), 500 km, 51.6 deg azimuth  tol    1 kg | hit after   2 | total   9 | final loss      0.000 kg | x 47.092 (opt 47.092) | guess -4/0/+4 (expanding) + Brent, xtol 0.1
+A 510 kg (largest payload), 500 km, 51.6 deg azimuth  tol    1 kg | hit after   4 | total  13 | final loss      0.000 kg | x 47.097 (opt 47.092) | golden section on guess +-8, xtol 0.1
+A 510 kg (largest payload), 500 km, 51.6 deg azimuth  tol    1 kg | hit after   4 | total   6 | final loss      0.000 kg | x 47.089 (opt 47.092) | Brent on guess +-8, xtol 0.1
+A 510 kg (largest payload), 500 km, 51.6 deg joint    tol    1 kg | hit after   5 | total  36 | final loss      0.000 kg | x 2.530 (opt 47.093) | theta_k (grid 0.5 + Brent) at azimuth guess: 18 evals, loss 0.019 kg -> azimuth (+-2 + Brent): 9, loss 0.000 -> theta_k (+-0.2 + Brent): 9, loss 0.000

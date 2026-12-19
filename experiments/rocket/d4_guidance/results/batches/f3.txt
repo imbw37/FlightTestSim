@@ -1,0 +1,25 @@
+# F3 (SPEC 9.0): 4 representative targets x 6 disturbance combinations, north solution; hplan=0.05 hcoast=0.05
+F3_A500_mis0 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=0
+F3_A500_mis90 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=90
+F3_A500_mis180 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=180
+F3_A500_mis270 A500 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=270
+F3_A500_gust A500 hplan=0.05 hcoast=0.05 d3.gust_shape=4 d3.gust_hb_km=8 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90
+F3_A500_sep A500 hplan=0.05 hcoast=0.05 d3.sep_p=2 d3.sep_y=-2
+F3_A1200_mis0 A1200 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=0
+F3_A1200_mis90 A1200 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=90
+F3_A1200_mis180 A1200 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=180
+F3_A1200_mis270 A1200 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=270
+F3_A1200_gust A1200 hplan=0.05 hcoast=0.05 d3.gust_shape=4 d3.gust_hb_km=8 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90
+F3_A1200_sep A1200 hplan=0.05 hcoast=0.05 d3.sep_p=2 d3.sep_y=-2
+F3_B400_mis0 B400 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=0
+F3_B400_mis90 B400 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=90
+F3_B400_mis180 B400 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=180
+F3_B400_mis270 B400 hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=270
+F3_B400_gust B400 hplan=0.05 hcoast=0.05 d3.gust_shape=4 d3.gust_hb_km=6 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90
+F3_B400_sep B400 hplan=0.05 hcoast=0.05 d3.sep_p=-2 d3.sep_y=2
+F3_BGTO_mis0 BGTO hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=0
+F3_BGTO_mis90 BGTO hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=90
+F3_BGTO_mis180 BGTO hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=180
+F3_BGTO_mis270 BGTO hplan=0.05 hcoast=0.05 d3.misalign=0.4 d3.misalign_az=270
+F3_BGTO_gust BGTO hplan=0.05 hcoast=0.05 d3.gust_shape=4 d3.gust_hb_km=6 d3.gust_az=90 d3.misalign=0.4 d3.misalign_az=90
+F3_BGTO_sep BGTO hplan=0.05 hcoast=0.05 d3.sep_p=-2 d3.sep_y=2

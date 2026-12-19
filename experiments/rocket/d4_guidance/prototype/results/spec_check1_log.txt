@@ -1,0 +1,44 @@
+A_500_51.6   prototype criterion (0.01 m/s), cap 10                     | first  22 (conv) | non-converged   0 of 248 (max resid 0.000 m/s) | iters mean 4.3 max 9 | rem 191.92
+A_500_51.6   draft criterion, cap 10                                    | first  19 (conv) | non-converged   0 of 248 (max resid 0.000 m/s) | iters mean 3.2 max 7 | rem 191.92
+A_500_51.6   draft criterion, cap 10, first call cap 200                | first  19 (conv) | non-converged   0 of 248 (max resid 0.000 m/s) | iters mean 3.2 max 7 | rem 191.92
+A_500_51.6   draft criterion, cap 20                                    | first  19 (conv) | non-converged   0 of 248 (max resid 0.000 m/s) | iters mean 3.2 max 7 | rem 191.92
+A_500_51.6   draft criterion, cap 100                                   | first  19 (conv) | non-converged   0 of 248 (max resid 0.000 m/s) | iters mean 3.2 max 7 | rem 191.92
+A_500_51.6   draft criterion, cap 10, no r_bias                         | first   6 (conv) | non-converged   0 of 248 (max resid 0.000 m/s) | iters mean 2.4 max 4 | rem 191.82
+A_500_51.6   draft criterion, cap 10, Kepler prediction                 | first  19 (conv) | non-converged   0 of 248 (max resid 0.000 m/s) | iters mean 3.2 max 7 | rem 191.92
+A_500_51.6   draft criterion, cap 10, guidance period 0.5 s             | first  19 (conv) | non-converged   0 of 496 (max resid 0.000 m/s) | iters mean 2.6 max 7 | rem 191.92
+A_500_51.6   draft criterion, cap 10, guidance period 2 s               | first  19 (conv) | non-converged   0 of 124 (max resid 0.000 m/s) | iters mean 3.8 max 7 | rem 191.92
+A_500_51.6   draft criterion, cap 10, fairing-drop time known to PEG    | first  20 (conv) | non-converged   0 of 248 (max resid 0.000 m/s) | iters mean 3.2 max 6 | rem 191.93
+A_1200_97.6  prototype criterion (0.01 m/s), cap 10                     | first  22 (conv) | non-converged   0 of 260 (max resid 0.000 m/s) | iters mean 4.3 max 9 | rem 45.56
+A_1200_97.6  draft criterion, cap 10                                    | first  19 (conv) | non-converged   0 of 260 (max resid 0.000 m/s) | iters mean 3.1 max 7 | rem 45.56
+A_1200_97.6  draft criterion, cap 10, first call cap 200                | first  19 (conv) | non-converged   0 of 260 (max resid 0.000 m/s) | iters mean 3.1 max 7 | rem 45.56
+A_1200_97.6  draft criterion, cap 20                                    | first  19 (conv) | non-converged   0 of 260 (max resid 0.000 m/s) | iters mean 3.1 max 7 | rem 45.56
+A_1200_97.6  draft criterion, cap 100                                   | first  19 (conv) | non-converged   0 of 260 (max resid 0.000 m/s) | iters mean 3.1 max 7 | rem 45.56
+A_1200_97.6  draft criterion, cap 10, no r_bias                         | first   6 (conv) | non-converged   0 of 260 (max resid 0.000 m/s) | iters mean 2.3 max 4 | rem 45.49
+A_1200_97.6  draft criterion, cap 10, Kepler prediction                 | first  19 (conv) | non-converged   0 of 260 (max resid 0.000 m/s) | iters mean 3.1 max 7 | rem 45.56
+A_1200_97.6  draft criterion, cap 10, guidance period 0.5 s             | first  19 (conv) | non-converged   0 of 520 (max resid 0.000 m/s) | iters mean 2.5 max 7 | rem 45.56
+A_1200_97.6  draft criterion, cap 10, guidance period 2 s               | first  19 (conv) | non-converged   0 of 130 (max resid 0.000 m/s) | iters mean 3.7 max 7 | rem 45.56
+A_1200_97.6  draft criterion, cap 10, fairing-drop time known to PEG    | first  19 (conv) | non-converged   0 of 260 (max resid 0.000 m/s) | iters mean 3.1 max 5 | rem 45.56
+B_400_51.6   prototype criterion (0.01 m/s), cap 10                     | first  24 (conv) | non-converged   1 of 398 (max resid 0.017 m/s) | iters mean 4.5 max 10 | rem 1368.35
+B_400_51.6   draft criterion, cap 10                                    | first  21 (conv) | non-converged   0 of 398 (max resid 0.000 m/s) | iters mean 3.6 max 9 | rem 1368.35
+B_400_51.6   draft criterion, cap 10, first call cap 200                | first  21 (conv) | non-converged   0 of 398 (max resid 0.000 m/s) | iters mean 3.6 max 9 | rem 1368.35
+B_400_51.6   draft criterion, cap 20                                    | first  21 (conv) | non-converged   0 of 398 (max resid 0.000 m/s) | iters mean 3.6 max 9 | rem 1368.35
+B_400_51.6   draft criterion, cap 100                                   | first  21 (conv) | non-converged   0 of 398 (max resid 0.000 m/s) | iters mean 3.6 max 9 | rem 1368.35
+B_400_51.6   draft criterion, cap 10, no r_bias                         | first  10 (conv) | non-converged   0 of 398 (max resid 0.000 m/s) | iters mean 3.0 max 6 | rem 1365.99
+B_400_51.6   draft criterion, cap 10, Kepler prediction                 | first  21 (conv) | non-converged   0 of 398 (max resid 0.000 m/s) | iters mean 3.7 max 9 | rem 1368.36
+B_400_51.6   draft criterion, cap 10, guidance period 0.5 s             | first  21 (conv) | non-converged   0 of 795 (max resid 0.000 m/s) | iters mean 3.0 max 9 | rem 1368.35
+B_400_51.6   draft criterion, cap 10, guidance period 2 s               | first  21 (conv) | non-converged   0 of 199 (max resid 0.000 m/s) | iters mean 4.3 max 9 | rem 1368.35
+B_400_51.6   draft criterion, cap 10, fairing-drop time known to PEG    | first  22 (conv) | non-converged   0 of 398 (max resid 0.000 m/s) | iters mean 3.6 max 5 | rem 1368.53
+B_GTO        prototype criterion (0.01 m/s), cap 10                     | first  44 (conv) | non-converged 162 of 417 (max resid 0.207 m/s) | iters mean 7.1 max 10 | rem 1042.69
+B_GTO        draft criterion, cap 10                                    | first  32 (conv) | non-converged  34 of 417 (max resid 0.207 m/s) | iters mean 6.2 max 10 | rem 1042.69
+B_GTO        draft criterion, cap 10, first call cap 200                | first  32 (conv) | non-converged  34 of 417 (max resid 0.207 m/s) | iters mean 6.2 max 10 | rem 1042.69
+B_GTO        draft criterion, cap 20                                    | first  32 (conv) | non-converged   0 of 417 (max resid 0.000 m/s) | iters mean 6.3 max 15 | rem 1042.69
+B_GTO        draft criterion, cap 100                                   | first  32 (conv) | non-converged   0 of 417 (max resid 0.000 m/s) | iters mean 6.3 max 15 | rem 1042.69
+B_GTO        draft criterion, cap 10, no r_bias                         | first  14 (conv) | non-converged   0 of 418 (max resid 0.000 m/s) | iters mean 4.4 max 8 | rem 1033.38
+B_GTO        draft criterion, cap 10, Kepler prediction                 | first  32 (conv) | non-converged  34 of 417 (max resid 0.209 m/s) | iters mean 6.2 max 10 | rem 1042.65
+B_GTO        draft criterion, cap 10, guidance period 0.5 s             | first  32 (conv) | non-converged   1 of 833 (max resid 0.232 m/s) | iters mean 4.9 max 10 | rem 1042.68
+B_GTO        draft criterion, cap 10, guidance period 2 s               | first  32 (conv) | non-converged  46 of 209 (max resid 0.213 m/s) | iters mean 6.9 max 10 | rem 1042.70
+B_GTO        draft criterion, cap 10, fairing-drop time known to PEG    | first  32 (conv) | non-converged  43 of 417 (max resid 0.125 m/s) | iters mean 6.2 max 10 | rem 1042.75
+
+real	0m1.509s
+user	0m4.141s
+sys	0m0.075s

@@ -1,11 +1,13 @@
 #include <doctest/doctest.h>
 
 #include <chrono>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "fts/constants.hpp"
 #include "fts/elements.hpp"
@@ -183,4 +185,59 @@ TEST_CASE("invalid scenario throws") {
   { auto s = ok; s.sat.drag_bc = -1; CHECK_THROWS_AS(run_orbit(s, egm()), std::invalid_argument); }
   { auto s = ok; s.sat.srp_bc = -1; CHECK_THROWS_AS(run_orbit(s, egm()), std::invalid_argument); }
   { auto s = ok; s.snapshot_interval = 0; CHECK_THROWS_AS(run_orbit(s, egm()), std::invalid_argument); }
+}
+
+TEST_CASE("t0 equals shifted epoch") {
+  const double T = 5000;
+  OrbitScenario a = leo(400e3, 51.6, 1);
+  a.initial = elements_to_rv(Elements{c::WGS84_A + 400e3, 0.0, 51.6 * c::DEG, 0.3, 0.2, 0.0},
+                             c::GM_EARTH);
+  a.solar.phase0 = 0.2;
+  a.t0 = T;
+  OrbitScenario b = a;
+  b.t0 = 0;
+  b.epoch = shift_epoch(a.epoch, T);
+  b.solar = a.solar.shifted(T);
+  const OrbitResult ra = run_orbit(a, egm());
+  const OrbitResult rb = run_orbit(b, egm());
+  REQUIRE(!ra.snapshots.empty());
+  CHECK(ra.snapshots.front().t == T);
+  CHECK(ra.daily.size() == rb.daily.size());
+  const Vec3 pa = ra.snapshots.back().s.r, pb = rb.snapshots.back().s.r;
+  CHECK(norm(Vec3{pa.x - pb.x, pa.y - pb.y, pa.z - pb.z}) < 1.0);
+  CHECK(ra.end_time == doctest::Approx(T + 86400).epsilon(1e-12));
+}
+
+TEST_CASE("cancel stops run_orbit") {
+  OrbitScenario sc = leo(400e3, 51.6, 365);
+  sc.t0 = 1000;
+  std::atomic<bool> flag{false};
+  const OrbitResult r = run_orbit(sc, egm(), [&](double, double) { flag = true; }, &flag);
+  CHECK(r.cancelled);
+  CHECK(r.end_time < sc.t0 + 365 * c::DAY);
+  CHECK(!r.snapshots.empty());
+}
+
+TEST_CASE("daily-mean callback reports every daily mean") {
+  for (double days : {3.0, 2.5}) {  // 2.5: the partial last day is reported too
+    CAPTURE(days);
+    OrbitScenario sc = leo(400e3, 51.6, days);
+    sc.t0 = 1000;
+    std::vector<DailyMean> seen;
+    const OrbitResult r = run_orbit(sc, egm(), {}, nullptr, [&](const DailyMean& d) { seen.push_back(d); });
+    CHECK(r.daily.size() == 3);
+    REQUIRE(seen.size() == r.daily.size());
+    for (size_t i = 0; i < seen.size(); ++i) {
+      CAPTURE(i);
+      CHECK(seen[i].day == r.daily[i].day);
+      CHECK(seen[i].mean_alt_km == r.daily[i].mean_alt_km);
+      CHECK(seen[i].perigee_alt_km == r.daily[i].perigee_alt_km);
+      CHECK(seen[i].apogee_alt_km == r.daily[i].apogee_alt_km);
+      CHECK(seen[i].a_km == r.daily[i].a_km);
+      CHECK(seen[i].e == r.daily[i].e);
+      CHECK(seen[i].i_deg == r.daily[i].i_deg);
+      CHECK(seen[i].raan_deg == r.daily[i].raan_deg);
+      CHECK(seen[i].f107 == r.daily[i].f107);
+    }
+  }
 }

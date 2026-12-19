@@ -1,0 +1,80 @@
+D3 attitude-control experiment (SPEC.md)
+
+== Assumptions this experiment adds to the SPEC (each [가정]; effects in RESULTS.md) ==
+- [가정] gains (and the margins of step M) are updated every 0.1 s and at events, held in between
+- [가정] the gimbal integrator is reset to 0 at every engine shutdown (stage coast, restart coast); anti-windup holds it only while the actual angle is at the stop and the command and the increment push outward
+- [가정] the gimbal of a new engine starts at 0 at separation, and the gimbal command is 0 while no engine burns
+- [가정] thruster PD law torque = sat(I (wn^2 e + 2 zeta wn e')), wn 2 rad/s, zeta 0.7, every stage and axis
+- [가정] command 'hold' phase: after the pitch-over the attitude theta_k is held (Earth-fixed) until the air-relative velocity has turned by theta_k, then the command follows that velocity
+- [가정] restart test: the 90 deg rotation (about body y) starts 5 s after the first shutdown
+- [가정] command follower: closing gain 2 1/s, braking 0.9 x the acceleration limit, a target faster than 10 x the rate limit is a jump (the last feed-forward is kept)
+- [가정] the gain schedule evaluates M_alpha and the damping at the airspeed including the gust (only the guidance is gust-blind, SPEC 6)
+- [가정] the damping c of the gain design and of the margins is -dM/dq at alpha = 0 (+ Idot_t + jet term); the alpha-dot / added-mass part is left out (C1 compares with the numerically linearised plant)
+- [가정] the case setting 'rot' (aero damping off / x2) also scales the added-mass (alpha-dot) term, including the gust's dW/dt
+- [가정] searches (R): 8 geometric bisections of [10, 100000] N m, about 3.7 % resolution; decided = 1.5 x the passing end, i.e. up to 1.5 x 1.037 of the true smallest passing value
+- [가정] R: the thrusters not being searched are unlimited during each search
+- [가정] U: window lengths pitch-over = kick start .. air-relative following + 5 s, after separation = 5 s from each ignition and the re-ignition
+- [가정] K: theta_k makes the pure gravity turn (no disturbances, every stage burned out, no restart test, kappa 3, no limits) end at the target altitude
+- [가정] control 1 kHz zero-order hold; margins with a delay of half a control period; phase margin = the shortest phase distance to -1 of either sign; crossings found on a 300-per-decade sweep of 1e-3..1e5 rad/s; closed-loop stability by Routh-Hurwitz with a first-order Pade delay
+- [가정] the gust acts at the CG altitude on the whole body (SPEC 4.1 v_C,rel); its time derivative leaves out the turning of the local frame along the path
+- [가정] ties in the W selections go to the first in scan order; 1997-model V_m outside the table: end row
+
+== A2: viscous-crossflow pitch damping Cmq,visc (alpha 1, 2, 5 deg) (SPEC 4.3, 10) ==
+Criteria: (a) the model equals the q-derivative of the SPEC 4.2 term within 1e-6 relative; (b) with the figure-1-only Cdn (crossflow_reynolds_effect = false) the model equals the R§2.3 formula x cos^2(alpha) within 2 % for every row. Reported, not judged: model / R§2.3 for the reference option (Cdn depends on the crossflow Reynolds number).
+Exact derivative of this model's term: Cmq,visc = -(2 f'(alpha) cos(alpha) / (S D^2)) int r (s - x_m)^2 ds, f = eta(M sin a) Cdn(M sin a, Re_L (D/L) sin a) sin^2 a (f' by central difference of the decision-0005 functions, the integral by an independent midpoint rule). R§2.3 form: -(4 eta Cdn sin(alpha) / (S D^2)) int r (s - x_m)^2 ds (eta, Cdn constant, no cos^2).
+  A lift-off Re-eff M 0.5 alpha 1: Cmq,visc model -5.6567, exact formula -5.6567 (rel 5.1e-11), R§2.3 -5.6580 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off Re-eff M 0.5 alpha 2: Cmq,visc model -5.8813, exact formula -5.8813 (rel 1.4e-08), R§2.3 -9.1514 (model/R§2.3 0.643, model/(R§2.3 cos^2) 0.6434; eta 0.698, Cdn 0.970) | slender Cmq+Cmad -56.59
+  A lift-off Re-eff M 0.5 alpha 5: Cmq,visc model -6.6562, exact formula -6.6562 (rel 1.5e-08), R§2.3 -5.7590 (model/R§2.3 1.156, model/(R§2.3 cos^2) 1.1646; eta 0.699, Cdn 0.244) | slender Cmq+Cmad -56.59
+  A lift-off Re-eff M 2.0 alpha 1: Cmq,visc model -5.6636, exact formula -5.6636 (rel 2.2e-11), R§2.3 -5.6618 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off Re-eff M 2.0 alpha 2: Cmq,visc model -5.9098, exact formula -5.9098 (rel 1.4e-08), R§2.3 -9.1709 (model/R§2.3 0.644, model/(R§2.3 cos^2) 0.6452; eta 0.700, Cdn 0.970) | slender Cmq+Cmad -56.59
+  A lift-off Re-eff M 2.0 alpha 5: Cmq,visc model -6.7635, exact formula -6.7635 (rel 1.5e-08), R§2.3 -5.8113 (model/R§2.3 1.164, model/(R§2.3 cos^2) 1.1728; eta 0.705, Cdn 0.244) | slender Cmq+Cmad -56.59
+  A burnout  Re-eff M 0.5 alpha 1: Cmq,visc model -7.9656, exact formula -7.9656 (rel 6.5e-11), R§2.3 -7.9675 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  Re-eff M 0.5 alpha 2: Cmq,visc model -8.2819, exact formula -8.2819 (rel 2.4e-08), R§2.3 -12.8869 (model/R§2.3 0.643, model/(R§2.3 cos^2) 0.6434; eta 0.698, Cdn 0.970) | slender Cmq+Cmad -140.95
+  A burnout  Re-eff M 0.5 alpha 5: Cmq,visc model -9.3731, exact formula -9.3731 (rel 2.4e-08), R§2.3 -8.1097 (model/R§2.3 1.156, model/(R§2.3 cos^2) 1.1646; eta 0.699, Cdn 0.244) | slender Cmq+Cmad -140.95
+  A burnout  Re-eff M 2.0 alpha 1: Cmq,visc model -7.9754, exact formula -7.9754 (rel 5.4e-11), R§2.3 -7.9729 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  Re-eff M 2.0 alpha 2: Cmq,visc model -8.3221, exact formula -8.3221 (rel 2.4e-08), R§2.3 -12.9142 (model/R§2.3 0.644, model/(R§2.3 cos^2) 0.6452; eta 0.700, Cdn 0.970) | slender Cmq+Cmad -140.95
+  A burnout  Re-eff M 2.0 alpha 5: Cmq,visc model -9.5242, exact formula -9.5242 (rel 2.4e-08), R§2.3 -8.1833 (model/R§2.3 1.164, model/(R§2.3 cos^2) 1.1728; eta 0.705, Cdn 0.244) | slender Cmq+Cmad -140.95
+  A lift-off fig1   M 0.5 alpha 1: Cmq,visc model -5.6567, exact formula -5.6567 (rel 5.1e-11), R§2.3 -5.6580 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off fig1   M 0.5 alpha 2: Cmq,visc model -11.3046, exact formula -11.3046 (rel 7.1e-11), R§2.3 -11.3162 (model/R§2.3 0.999, model/(R§2.3 cos^2) 1.0002; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off fig1   M 0.5 alpha 5: Cmq,visc model -28.0943, exact formula -28.0943 (rel 8.3e-11), R§2.3 -28.2840 (model/R§2.3 0.993, model/(R§2.3 cos^2) 1.0009; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off fig1   M 2.0 alpha 1: Cmq,visc model -5.6636, exact formula -5.6636 (rel 2.2e-11), R§2.3 -5.6618 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off fig1   M 2.0 alpha 2: Cmq,visc model -11.3485, exact formula -11.3485 (rel 1.8e-11), R§2.3 -11.3402 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0019; eta 0.700, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A lift-off fig1   M 2.0 alpha 5: Cmq,visc model -28.5797, exact formula -28.5797 (rel 2.1e-11), R§2.3 -28.5409 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0090; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.59
+  A burnout  fig1   M 0.5 alpha 1: Cmq,visc model -7.9656, exact formula -7.9656 (rel 6.5e-11), R§2.3 -7.9675 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  fig1   M 0.5 alpha 2: Cmq,visc model -15.9189, exact formula -15.9189 (rel 8.6e-11), R§2.3 -15.9352 (model/R§2.3 0.999, model/(R§2.3 cos^2) 1.0002; eta 0.698, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  fig1   M 0.5 alpha 5: Cmq,visc model -39.5618, exact formula -39.5618 (rel 9.8e-11), R§2.3 -39.8290 (model/R§2.3 0.993, model/(R§2.3 cos^2) 1.0009; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  fig1   M 2.0 alpha 1: Cmq,visc model -7.9754, exact formula -7.9754 (rel 5.4e-11), R§2.3 -7.9729 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.699, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  fig1   M 2.0 alpha 2: Cmq,visc model -15.9807, exact formula -15.9807 (rel 3.6e-11), R§2.3 -15.9690 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0019; eta 0.700, Cdn 1.200) | slender Cmq+Cmad -140.95
+  A burnout  fig1   M 2.0 alpha 5: Cmq,visc model -40.2454, exact formula -40.2454 (rel 4.2e-12), R§2.3 -40.1907 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0090; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -140.95
+  B lift-off Re-eff M 0.5 alpha 1: Cmq,visc model -6.8799, exact formula -6.8799 (rel 7.0e-11), R§2.3 -6.8816 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.704, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off Re-eff M 0.5 alpha 2: Cmq,visc model -8.1655, exact formula -8.1655 (rel 1.0e-08), R§2.3 -11.5747 (model/R§2.3 0.705, model/(R§2.3 cos^2) 0.7063; eta 0.705, Cdn 1.009) | slender Cmq+Cmad -56.35
+  B lift-off Re-eff M 0.5 alpha 5: Cmq,visc model -7.9073, exact formula -7.9073 (rel 1.5e-08), R§2.3 -6.8616 (model/R§2.3 1.152, model/(R§2.3 cos^2) 1.1612; eta 0.705, Cdn 0.239) | slender Cmq+Cmad -56.35
+  B lift-off Re-eff M 2.0 alpha 1: Cmq,visc model -6.8879, exact formula -6.8879 (rel 2.6e-11), R§2.3 -6.8860 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off Re-eff M 2.0 alpha 2: Cmq,visc model -8.2010, exact formula -8.2010 (rel 1.0e-08), R§2.3 -11.5978 (model/R§2.3 0.707, model/(R§2.3 cos^2) 0.7080; eta 0.706, Cdn 1.009) | slender Cmq+Cmad -56.35
+  B lift-off Re-eff M 2.0 alpha 5: Cmq,visc model -8.0275, exact formula -8.0275 (rel 1.5e-08), R§2.3 -6.9203 (model/R§2.3 1.160, model/(R§2.3 cos^2) 1.1689; eta 0.711, Cdn 0.239) | slender Cmq+Cmad -56.35
+  B burnout  Re-eff M 0.5 alpha 1: Cmq,visc model -8.8410, exact formula -8.8410 (rel 8.0e-11), R§2.3 -8.8431 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.704, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  Re-eff M 0.5 alpha 2: Cmq,visc model -10.4929, exact formula -10.4929 (rel 1.5e-08), R§2.3 -14.8739 (model/R§2.3 0.705, model/(R§2.3 cos^2) 0.7063; eta 0.705, Cdn 1.009) | slender Cmq+Cmad -147.99
+  B burnout  Re-eff M 0.5 alpha 5: Cmq,visc model -10.1611, exact formula -10.1611 (rel 2.1e-08), R§2.3 -8.8173 (model/R§2.3 1.152, model/(R§2.3 cos^2) 1.1612; eta 0.705, Cdn 0.239) | slender Cmq+Cmad -147.99
+  B burnout  Re-eff M 2.0 alpha 1: Cmq,visc model -8.8512, exact formula -8.8512 (rel 4.9e-11), R§2.3 -8.8487 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  Re-eff M 2.0 alpha 2: Cmq,visc model -10.5385, exact formula -10.5385 (rel 1.5e-08), R§2.3 -14.9036 (model/R§2.3 0.707, model/(R§2.3 cos^2) 0.7080; eta 0.706, Cdn 1.009) | slender Cmq+Cmad -147.99
+  B burnout  Re-eff M 2.0 alpha 5: Cmq,visc model -10.3156, exact formula -10.3156 (rel 2.1e-08), R§2.3 -8.8928 (model/R§2.3 1.160, model/(R§2.3 cos^2) 1.1689; eta 0.711, Cdn 0.239) | slender Cmq+Cmad -147.99
+  B lift-off fig1   M 0.5 alpha 1: Cmq,visc model -6.8799, exact formula -6.8799 (rel 7.0e-11), R§2.3 -6.8816 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.704, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off fig1   M 0.5 alpha 2: Cmq,visc model -13.7491, exact formula -13.7491 (rel 8.1e-11), R§2.3 -13.7633 (model/R§2.3 0.999, model/(R§2.3 cos^2) 1.0002; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off fig1   M 0.5 alpha 5: Cmq,visc model -34.1662, exact formula -34.1662 (rel 5.5e-11), R§2.3 -34.3987 (model/R§2.3 0.993, model/(R§2.3 cos^2) 1.0008; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off fig1   M 2.0 alpha 1: Cmq,visc model -6.8879, exact formula -6.8879 (rel 2.6e-11), R§2.3 -6.8860 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off fig1   M 2.0 alpha 2: Cmq,visc model -13.7993, exact formula -13.7993 (rel 3.4e-11), R§2.3 -13.7908 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0018; eta 0.706, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B lift-off fig1   M 2.0 alpha 5: Cmq,visc model -34.7222, exact formula -34.7222 (rel 6.1e-11), R§2.3 -34.6929 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0085; eta 0.711, Cdn 1.200) | slender Cmq+Cmad -56.35
+  B burnout  fig1   M 0.5 alpha 1: Cmq,visc model -8.8410, exact formula -8.8410 (rel 8.0e-11), R§2.3 -8.8431 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0001; eta 0.704, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  fig1   M 0.5 alpha 2: Cmq,visc model -17.6680, exact formula -17.6680 (rel 9.2e-11), R§2.3 -17.6863 (model/R§2.3 0.999, model/(R§2.3 cos^2) 1.0002; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  fig1   M 0.5 alpha 5: Cmq,visc model -43.9047, exact formula -43.9047 (rel 6.8e-11), R§2.3 -44.2035 (model/R§2.3 0.993, model/(R§2.3 cos^2) 1.0008; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  fig1   M 2.0 alpha 1: Cmq,visc model -8.8512, exact formula -8.8512 (rel 4.9e-11), R§2.3 -8.8487 (model/R§2.3 1.000, model/(R§2.3 cos^2) 1.0006; eta 0.705, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  fig1   M 2.0 alpha 2: Cmq,visc model -17.7325, exact formula -17.7325 (rel 2.0e-11), R§2.3 -17.7216 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0018; eta 0.706, Cdn 1.200) | slender Cmq+Cmad -147.99
+  B burnout  fig1   M 2.0 alpha 5: Cmq,visc model -44.6192, exact formula -44.6192 (rel 4.2e-11), R§2.3 -44.5816 (model/R§2.3 1.001, model/(R§2.3 cos^2) 1.0085; eta 0.711, Cdn 1.200) | slender Cmq+Cmad -147.99
+A2 (a): model vs the q-derivative of the SPEC 4.2 term: max rel diff 2.4e-08 (criterion 1e-6) -> PASS
+A2 (b): figure-1-only Cdn, model vs R§2.3 x cos^2(alpha): max |ratio - 1| 9.02e-03 (criterion 0.02) -> PASS
+A2 reported: reference option (Cdn with the crossflow Reynolds effect), model / R§2.3 at alpha 1 deg 1.000-1.000, 2 deg 0.643-0.707, 5 deg 1.152-1.164
+A2 PASS
+
+== Verdicts ==
+A2 PASS
+flights computed 0, served from the cache 0

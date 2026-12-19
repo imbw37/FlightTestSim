@@ -1,0 +1,20 @@
+A800x1500 plan: ok theta_k 2.7995 deg, psi 47.3029 deg (Sigma_I 49.1667), remaining 120.953 kg, bias -3654.0 m, 13 flights, 41.9 s
+    scan theta 1.500: ok -7.334 kg 
+    scan theta 2.000: ok 72.181 kg 
+    scan theta 2.500: ok 114.459 kg 
+    scan theta 3.000: ok 117.923 kg 
+    scan theta 3.500: ok 81.699 kg 
+    search theta 2.80902: ok 120.9300 kg 
+    search theta 2.69098: ok 120.1129 kg 
+    search theta 2.79718: ok 120.9360 kg 
+    search theta 2.79949: ok 120.9380 kg 
+    search theta 2.80149: ok 120.9374 kg 
+A800x1500 6DOF: reached da -0.000 m, de -1.393e-08, di -0.000179 deg, remaining 120.954 kg, cpu 194.1 s
+    t      0.000  lift-off
+    t    155.123  stage 1 burnout and separation
+    t    157.123  stage 2 ignition
+    t    199.499  fairing separation
+    t    411.704  guidance cutoff (stage 2)
+    t   3236.042  last stage re-ignition
+    t   3243.566  guidance cutoff (stage 2)
+    t   3243.566  final shutdown

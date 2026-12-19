@@ -3,6 +3,7 @@
 // the maximum duration or reentry, recording snapshots and daily mean elements.
 // Thread safety: run_orbit calls NRLMSISE-00, which keeps static state and is
 // not thread-safe. Call it from one thread at a time.
+#include <atomic>
 #include <functional>
 #include <vector>
 
@@ -16,7 +17,8 @@
 namespace fts {
 
 struct OrbitScenario {
-  State6 initial;  // ECI at t = 0
+  State6 initial;  // ECI at t = t0
+  double t0 = 0;   // world time [s] at which `initial` holds
   WorldEpoch epoch;
   SatelliteParams sat;
   SolarCycle solar;
@@ -35,7 +37,7 @@ struct Snapshot {
 // Time-weighted (by integration step) mean of osculating quantities over one day.
 // raan_deg is unwrapped (continuous across 0/360).
 struct DailyMean {
-  int day;  // starts at 1
+  int day;  // starts at 1; floor((t - t0)/DAY) + 1
   double mean_alt_km, perigee_alt_km, apogee_alt_km, a_km, e, i_deg, raan_deg, f107;
 };
 
@@ -43,8 +45,9 @@ struct OrbitResult {
   std::vector<Snapshot> snapshots;
   std::vector<DailyMean> daily;
   bool reentered = false;
-  // Time of the last propagated state: the reentry time if reentered,
-  // max_days * 86400 if the satellite survives, 0 if it starts below the reentry altitude.
+  bool cancelled = false;  // stopped by the cancel flag
+  // World time of the last propagated state: the reentry time if reentered,
+  // t0 + max_days * 86400 if the satellite survives, t0 if it starts below the reentry altitude.
   double end_time = 0;
   Dop853Stats stats;
 };
@@ -52,6 +55,10 @@ struct OrbitResult {
 using Progress = std::function<void(double fraction, double t)>;
 
 // Throws std::invalid_argument if the scenario is out of range.
-OrbitResult run_orbit(const OrbitScenario&, const GravityField&, const Progress& progress = {});
+// on_day (optional) is called with each daily mean as it is completed, the partial last day
+// included, in the order of OrbitResult::daily and with the same values (live progress).
+OrbitResult run_orbit(const OrbitScenario&, const GravityField&, const Progress& progress = {},
+                   const std::atomic<bool>* cancel = nullptr,
+                   const std::function<void(const DailyMean&)>& on_day = {});
 
 }  // namespace fts

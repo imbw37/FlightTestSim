@@ -1,0 +1,23 @@
+RGTO@500 plan: ok theta_k 3.8788 deg, psi 86.4691 deg (Sigma_I 86.6295), remaining 532.250 kg, bias 0.0 m, 13 flights, 38.4 s
+    scan theta 1.500: ok 149.619 kg 
+    scan theta 2.000: ok 291.275 kg 
+    scan theta 2.500: ok 400.559 kg 
+    scan theta 3.000: ok 469.830 kg 
+    scan theta 3.500: ok 512.423 kg 
+    scan theta 4.000: ok 530.392 kg 
+    scan theta 4.500: ok 493.885 kg 
+    search theta 3.80902: ok 531.5830 kg 
+    search theta 3.69098: ok 527.5188 kg 
+    search theta 3.88081: ok 532.2493 kg 
+    search theta 3.87881: ok 532.2496 kg 
+    search theta 3.87681: ok 532.2432 kg 
+    note: stage reduction: the guidance cut stage 2
+RGTO@500 6DOF: reached da -0.001 m, de 7.929e-09, di -0.000033 deg, remaining 532.190 kg, cpu 29.5 s
+    t      0.000  lift-off
+    t    147.100  stage 1 burnout and separation
+    t    149.100  stage 2 ignition
+    t    183.330  fairing separation
+    t    360.329  guidance cutoff (stage 2)
+    t    360.329  stage 2 burnout and separation
+    t    360.329  final shutdown
+    note: stage reduction: the guidance cut stage 2

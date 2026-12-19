@@ -1,0 +1,1700 @@
+label,key,value
+fairing known (B400),f_alpha_atm_deg,2.2280285658109809
+fairing known (B400),f_alpha_maxq_deg,0.020061064337594157
+fairing known (B400),f_ang_prog_peg_deg,7.04583889717453
+fairing known (B400),f_burn2,5.2588488426727054
+fairing known (B400),f_cpu,197.73330931800001
+fairing known (B400),f_cutlen1,0.00065249188428208738
+fairing known (B400),f_cutlen2,0.00084884160151105822
+fairing known (B400),f_da,-1.3763085007667542e-05
+fairing known (B400),f_de,4.4810417542242202e-06
+fairing known (B400),f_depleted,0
+fairing known (B400),f_di_deg,-0.00018004061672578057
+fairing known (B400),f_dr,-0.63799698185175657
+fairing known (B400),f_err_coast_deg,0.25797283974431656
+fairing known (B400),f_err_ign_deg,0.37370739713490075
+fairing known (B400),f_err_out_deg,0.37370740683841702
+fairing known (B400),f_err_stage1_deg,0.30485367417460385
+fairing known (B400),f_err_upper_deg,0.37370739713490075
+fairing known (B400),f_err_win_deg,0.15124499427355728
+fairing known (B400),f_events_d4,1
+fairing known (B400),f_events_ok,1
+fairing known (B400),f_finite,1
+fairing known (B400),f_fpa_deg,0.00025668813562646642
+fairing known (B400),f_frames,3244883
+fairing known (B400),f_frames_coast,2686329
+fairing known (B400),f_fres1,4.710908979177475e-05
+fairing known (B400),f_fres2,1.3763085007667542e-05
+fairing known (B400),f_gi_min,55.596240100883854
+fairing known (B400),f_gimbal_max_deg,0.7180304666867604
+fairing known (B400),f_gimbal_rate_max_dps,2.4686965299768269
+fairing known (B400),f_gr_min,11.703051368332922
+fairing known (B400),f_ha_km,400.03037310115064
+fairing known (B400),f_hp_km,399.96962687132412
+fairing known (B400),f_mass_check_rel,-9.4531535631571872e-11
+fairing known (B400),f_mass_sum_vs_model_rel,0
+fairing known (B400),f_max_rate_cmd_dps,2.0000000000000004
+fairing known (B400),f_orbit_da,12110.463860801421
+fairing known (B400),f_orbit_de,0.0012546833240173472
+fairing known (B400),f_p3_ok,1
+fairing known (B400),f_pass_alpha,1
+fairing known (B400),f_pass_att,1
+fairing known (B400),f_pass_margins,1
+fairing known (B400),f_pass_sat,1
+fairing known (B400),f_pm_min,49.843029575726746
+fairing known (B400),f_q_fairing,0.35604074138586556
+fairing known (B400),f_q_max,38893.931548139713
+fairing known (B400),f_qw_ig,-0.86689014980337153
+fairing known (B400),f_qx_ig,0.24552629847258245
+fairing known (B400),f_qy_ig,-0.28137994445597453
+fairing known (B400),f_qz_ig,0.3302175522139808
+fairing known (B400),f_rcs_sat,0
+fairing known (B400),f_reached,1
+fairing known (B400),f_remaining,1365.5227869262633
+fairing known (B400),f_remaining_last,1365.5227869262633
+fairing known (B400),f_rx_ig,-4459967.1943473248
+fairing known (B400),f_ry_ig,-1678923.945593569
+fairing known (B400),f_rz_ig,-4820065.6339035565
+fairing known (B400),f_sat_max,0
+fairing known (B400),f_t_end,3244.8817840869551
+fairing known (B400),f_t_err_out,153.00674999987146
+fairing known (B400),f_t_err_win,150.09874999985757
+fairing known (B400),f_t_fairing,221.30775000019759
+fairing known (B400),f_t_ign2,149.0997499998528
+fairing known (B400),f_t_q_max,68.498999999963019
+fairing known (B400),f_t_reign,3239.6229352442824
+fairing known (B400),f_t_sep1,147.0997499998528
+fairing known (B400),f_table_cmd_diff_deg,0.11616463790111259
+fairing known (B400),f_unstable,0
+fairing known (B400),f_v5_1,-4.7108158469200134e-05
+fairing known (B400),f_v5_2,-1.3763085007667542e-05
+fairing known (B400),f_vx_ig,4740.88827795836
+fairing known (B400),f_vy_ig,-5398.6956496463463
+fairing known (B400),f_vz_ig,-2506.7003489599665
+fairing known (B400),fg_alt_start,61360.632065454498
+fairing known (B400),fg_calls,402
+fairing known (B400),fg_calls_held,0
+fairing known (B400),fg_calls_reduced,0
+fairing known (B400),fg_coast_ok,1
+fairing known (B400),fg_cut_late,0
+fairing known (B400),fg_cut_stage1,2
+fairing known (B400),fg_decreases,0
+fairing known (B400),fg_dv2,59.009927166354828
+fairing known (B400),fg_f_last_decrease,0
+fairing known (B400),fg_failed,0
+fairing known (B400),fg_failures,0
+fairing known (B400),fg_flags,0
+fairing known (B400),fg_max_ldot,0.0027570703978142168
+fairing known (B400),fg_max_rho,0.050067112012397059
+fairing known (B400),fg_max_rho_flag,0
+fairing known (B400),fg_max_tgo_up,0.010522734201657613
+fairing known (B400),fg_monotonic,1
+fairing known (B400),fg_pre2_conv,1
+fairing known (B400),fg_pre2_it,2
+fairing known (B400),fg_pre_conv,1
+fairing known (B400),fg_pre_it,22
+fairing known (B400),fg_q_start,838.40406324225989
+fairing known (B400),fg_r_apo_pred,6778136.2946141707
+fairing known (B400),fg_reductions,0
+fairing known (B400),fg_t_apo_pred,3242.2516552850466
+fairing known (B400),fg_t_armed1,548.29164061762708
+fairing known (B400),fg_t_cut1,553.29429310939304
+fairing known (B400),fg_t_cut2,3244.8817840869551
+fairing known (B400),fg_t_freeze1,548.29164061762708
+fairing known (B400),fg_t_freeze2,3239.8799352443348
+fairing known (B400),fg_t_ig,3239.6229352442824
+fairing known (B400),fg_t_last_decrease,-1
+fairing known (B400),fg_t_start,149.0997499998528
+fairing known (B400),fg_tb2_pred,5.2574400815279407
+fairing known (B400),fg_tcut_pred_first,552.5353714833218
+fairing known (B400),fg_tcut_pred_max,553.29133392079439
+fairing known (B400),fg_tcut_pred_min,552.49140492144079
+fairing known (B400),fg_tgo_freeze1,4.9996933031673052
+fairing known (B400),fg_tgo_freeze2,4.9991299064868144
+fairing known (B400),m_inc_deg,51.600000000000001
+fairing known (B400),m_lat,35
+fairing known (B400),m_payload,5000
+fairing known (B400),p_alt_fairing,112235.56773064006
+fairing known (B400),p_alt_sep1,59681.664761680178
+fairing known (B400),p_ang_prog_peg_deg,6.6114006133343084
+fairing known (B400),p_bias,-5699.8856831854209
+fairing known (B400),p_bias_err0,5708.5147635992616
+fairing known (B400),p_bias_err1,-8.6290804138407111
+fairing known (B400),p_bias_err2,0.012978466227650642
+fairing known (B400),p_burn2,5.2587916262968974
+fairing known (B400),p_cpu,46.271999676999997
+fairing known (B400),p_cpu_flight,3.8704512860000002
+fairing known (B400),p_da,-0.0021235402673482895
+fairing known (B400),p_de,4.4804327192621797e-06
+fairing known (B400),p_di_deg,-0.00018010652832097207
+fairing known (B400),p_dr,0.012978466227650642
+fairing known (B400),p_flights,12
+fairing known (B400),p_fpa_deg,0.00025670985346584681
+fairing known (B400),p_fpa_sep1_deg,17.667930230123986
+fairing known (B400),p_fres1,0.0043351678177714348
+fairing known (B400),p_fres2,0.0021235402673482895
+fairing known (B400),p_ha_km,400.03036686324049
+fairing known (B400),p_hp_km,399.96962888967897
+fairing known (B400),p_last_prop,6000
+fairing known (B400),p_loss_drag,37.243364175745164
+fairing known (B400),p_loss_gravity,1412.8033837313908
+fairing known (B400),p_loss_ideal,9111.5097769045951
+fairing known (B400),p_loss_pressure,75.296486788035992
+fairing known (B400),p_loss_steering,41.991458776298835
+fairing known (B400),p_mass_check_rel,2.8293579028842455e-12
+fairing known (B400),p_max_rate_cmd_dps,2.0000000000000004
+fairing known (B400),p_ok,1
+fairing known (B400),p_psi_deg,47.275757705931809
+fairing known (B400),p_q_ign2,838.10128029481359
+fairing known (B400),p_q_max,38898.143927462072
+fairing known (B400),p_remaining,1365.452385712837
+fairing known (B400),p_remaining_last,1365.452385712837
+fairing known (B400),p_sigma_deg,49.166699591293877
+fairing known (B400),p_steps,55864
+fairing known (B400),p_t_cut1,553.2973276835487
+fairing known (B400),p_t_cut2,3244.8792085035516
+fairing known (B400),p_t_fairing,221.5810909812208
+fairing known (B400),p_t_hold_end,16.083228846087735
+fairing known (B400),p_t_ig,3239.6204168772547
+fairing known (B400),p_t_ign2,149.09975000000668
+fairing known (B400),p_t_ign3,362.55564062508228
+fairing known (B400),p_t_q_max,68.493228846086154
+fairing known (B400),p_t_sep1,147.09975000000668
+fairing known (B400),p_t_sep2,360.55564062508228
+fairing known (B400),p_t_vertical,10.542146739117934
+fairing known (B400),p_theta_deg,2.1909830056250525
+fairing known (B400),p_two_burn,1
+fairing known (B400),p_v5_1,-0.004335169680416584
+fairing known (B400),p_v5_2,-0.0021235402673482895
+fairing known (B400),p_v_sep1,2782.0367361564367
+fairing known (B400),p_vair_cut1,7544.1750834355598
+fairing known (B400),pg_alt_start,61363.611128325574
+fairing known (B400),pg_calls,402
+fairing known (B400),pg_calls_held,0
+fairing known (B400),pg_calls_reduced,0
+fairing known (B400),pg_coast_ok,1
+fairing known (B400),pg_cut_late,0
+fairing known (B400),pg_cut_stage1,2
+fairing known (B400),pg_decreases,0
+fairing known (B400),pg_dv2,59.009887949124277
+fairing known (B400),pg_f_last_decrease,0
+fairing known (B400),pg_failed,0
+fairing known (B400),pg_failures,0
+fairing known (B400),pg_flags,0
+fairing known (B400),pg_max_ldot,0.0026707967670148392
+fairing known (B400),pg_max_rho,0.049237316766636757
+fairing known (B400),pg_max_rho_flag,0
+fairing known (B400),pg_max_tgo_up,0.010510515922106833
+fairing known (B400),pg_monotonic,1
+fairing known (B400),pg_pre2_conv,1
+fairing known (B400),pg_pre2_it,2
+fairing known (B400),pg_pre_conv,1
+fairing known (B400),pg_pre_it,21
+fairing known (B400),pg_q_start,838.10128029481359
+fairing known (B400),pg_r_apo_pred,6778136.9455792708
+fairing known (B400),pg_reductions,0
+fairing known (B400),pg_t_apo_pred,3242.2491089518853
+fairing known (B400),pg_t_armed1,548.29436095274889
+fairing known (B400),pg_t_cut1,553.2973276835487
+fairing known (B400),pg_t_cut2,3244.8792085035516
+fairing known (B400),pg_t_freeze1,548.29436095274889
+fairing known (B400),pg_t_freeze2,3239.8764898983663
+fairing known (B400),pg_t_ig,3239.6204168772547
+fairing known (B400),pg_t_last_decrease,-1
+fairing known (B400),pg_t_start,149.09975000000668
+fairing known (B400),pg_tb2_pred,5.2573841492612194
+fairing known (B400),pg_tcut_pred_first,563.12123877366002
+fairing known (B400),pg_tcut_pred_max,563.20185175072015
+fairing known (B400),pg_tcut_pred_min,552.55774709922071
+fairing known (B400),pg_tgo_freeze1,5
+fairing known (B400),pg_tgo_freeze2,5
+fairing known (B400),v6_dalt_sep1,-3.8516106605529785
+fairing known (B400),v6_dr_sep1,6.9366753886523957
+fairing known (B400),v6_dspeed_sep1_rel,-1.576639451994869e-05
+fairing known (B400),v6_dt_sep1,-1.538751348562073e-10
+fairing known (B400),v6_dvdir_sep1_deg,0.00084193423997164381
+q_PEG 0.01 kPa (B400),f_alpha_atm_deg,2.1931449847613171
+q_PEG 0.01 kPa (B400),f_alpha_maxq_deg,0.019385557628163904
+q_PEG 0.01 kPa (B400),f_ang_prog_peg_deg,7.9170639314954423
+q_PEG 0.01 kPa (B400),f_burn2,5.2481103283635093
+q_PEG 0.01 kPa (B400),f_cpu,192.95762256200001
+q_PEG 0.01 kPa (B400),f_cutlen1,0.00054281065934478647
+q_PEG 0.01 kPa (B400),f_cutlen2,0.00011032729413167234
+q_PEG 0.01 kPa (B400),f_da,-1.0569579899311066e-05
+q_PEG 0.01 kPa (B400),f_de,4.4659563347790377e-06
+q_PEG 0.01 kPa (B400),f_depleted,0
+q_PEG 0.01 kPa (B400),f_di_deg,-0.00017984176017129221
+q_PEG 0.01 kPa (B400),f_dr,0.062691828235983849
+q_PEG 0.01 kPa (B400),f_err_coast_deg,0.25793908342135036
+q_PEG 0.01 kPa (B400),f_err_ign_deg,0.146718639890596
+q_PEG 0.01 kPa (B400),f_err_out_deg,0.30887926286296835
+q_PEG 0.01 kPa (B400),f_err_stage1_deg,0.30887927027753298
+q_PEG 0.01 kPa (B400),f_err_upper_deg,0.25993525526313233
+q_PEG 0.01 kPa (B400),f_err_win_deg,0.1467186439843553
+q_PEG 0.01 kPa (B400),f_events_d4,1
+q_PEG 0.01 kPa (B400),f_events_ok,1
+q_PEG 0.01 kPa (B400),f_finite,1
+q_PEG 0.01 kPa (B400),f_fpa_deg,0.0002558799005316887
+q_PEG 0.01 kPa (B400),f_frames,3245459
+q_PEG 0.01 kPa (B400),f_frames_coast,2686304
+q_PEG 0.01 kPa (B400),f_fres1,5.154777318239212e-05
+q_PEG 0.01 kPa (B400),f_fres2,1.0569579899311066e-05
+q_PEG 0.01 kPa (B400),f_gi_min,55.599696143206046
+q_PEG 0.01 kPa (B400),f_gimbal_max_deg,0.73697549045367172
+q_PEG 0.01 kPa (B400),f_gimbal_rate_max_dps,2.4567193663803866
+q_PEG 0.01 kPa (B400),f_gr_min,11.759231022286517
+q_PEG 0.01 kPa (B400),f_ha_km,400.03027085330336
+q_PEG 0.01 kPa (B400),f_hp_km,399.96972912555748
+q_PEG 0.01 kPa (B400),f_mass_check_rel,-9.4390685498525907e-11
+q_PEG 0.01 kPa (B400),f_mass_sum_vs_model_rel,0
+q_PEG 0.01 kPa (B400),f_max_rate_cmd_dps,2.0000000000000004
+q_PEG 0.01 kPa (B400),f_orbit_da,12110.449741804972
+q_PEG 0.01 kPa (B400),f_orbit_de,0.0012544814458702793
+q_PEG 0.01 kPa (B400),f_p3_ok,1
+q_PEG 0.01 kPa (B400),f_pass_alpha,1
+q_PEG 0.01 kPa (B400),f_pass_att,1
+q_PEG 0.01 kPa (B400),f_pass_margins,1
+q_PEG 0.01 kPa (B400),f_pass_sat,1
+q_PEG 0.01 kPa (B400),f_pm_min,49.903214829554088
+q_PEG 0.01 kPa (B400),f_q_fairing,0.36576458486199748
+q_PEG 0.01 kPa (B400),f_q_max,38334.344744833164
+q_PEG 0.01 kPa (B400),f_qw_ig,-0.86683556823990704
+q_PEG 0.01 kPa (B400),f_qx_ig,0.24546207150363464
+q_PEG 0.01 kPa (B400),f_qy_ig,-0.28155867311255106
+q_PEG 0.01 kPa (B400),f_qz_ig,0.3302562379160186
+q_PEG 0.01 kPa (B400),f_rcs_sat,0
+q_PEG 0.01 kPa (B400),f_reached,1
+q_PEG 0.01 kPa (B400),f_remaining,1351.3318414129565
+q_PEG 0.01 kPa (B400),f_remaining_last,1351.3318414129565
+q_PEG 0.01 kPa (B400),f_rx_ig,-4461624.1638034936
+q_PEG 0.01 kPa (B400),f_ry_ig,-1676989.9221504861
+q_PEG 0.01 kPa (B400),f_rz_ig,-4819206.3510766719
+q_PEG 0.01 kPa (B400),f_sat_max,0
+q_PEG 0.01 kPa (B400),f_t_end,3245.4564498394361
+q_PEG 0.01 kPa (B400),f_t_err_out,13.905999999997732
+q_PEG 0.01 kPa (B400),f_t_err_win,149.92774999985676
+q_PEG 0.01 kPa (B400),f_t_fairing,215.33375000016906
+q_PEG 0.01 kPa (B400),f_t_ign2,149.0997499998528
+q_PEG 0.01 kPa (B400),f_t_q_max,68.084999999961042
+q_PEG 0.01 kPa (B400),f_t_reign,3240.2083395110726
+q_PEG 0.01 kPa (B400),f_t_sep1,147.0997499998528
+q_PEG 0.01 kPa (B400),f_table_cmd_diff_deg,0.12883970791611049
+q_PEG 0.01 kPa (B400),f_unstable,0
+q_PEG 0.01 kPa (B400),f_v5_1,-5.154777318239212e-05
+q_PEG 0.01 kPa (B400),f_v5_2,-1.0569579899311066e-05
+q_PEG 0.01 kPa (B400),f_vx_ig,4738.8602012971487
+q_PEG 0.01 kPa (B400),f_vy_ig,-5399.510953577168
+q_PEG 0.01 kPa (B400),f_vz_ig,-2508.7816813470849
+q_PEG 0.01 kPa (B400),fg_alt_start,91566.589275243692
+q_PEG 0.01 kPa (B400),fg_calls,367
+q_PEG 0.01 kPa (B400),fg_calls_held,0
+q_PEG 0.01 kPa (B400),fg_calls_reduced,0
+q_PEG 0.01 kPa (B400),fg_coast_ok,1
+q_PEG 0.01 kPa (B400),fg_cut_late,0
+q_PEG 0.01 kPa (B400),fg_cut_stage1,2
+q_PEG 0.01 kPa (B400),fg_decreases,0
+q_PEG 0.01 kPa (B400),fg_dv2,59.007990413578227
+q_PEG 0.01 kPa (B400),fg_f_last_decrease,0
+q_PEG 0.01 kPa (B400),fg_failed,0
+q_PEG 0.01 kPa (B400),fg_failures,0
+q_PEG 0.01 kPa (B400),fg_flags,0
+q_PEG 0.01 kPa (B400),fg_max_ldot,0.0025534964676253505
+q_PEG 0.01 kPa (B400),fg_max_rho,0.040265038662140082
+q_PEG 0.01 kPa (B400),fg_max_rho_flag,0
+q_PEG 0.01 kPa (B400),fg_max_tgo_up,0.01441248186648636
+q_PEG 0.01 kPa (B400),fg_monotonic,1
+q_PEG 0.01 kPa (B400),fg_pre2_conv,1
+q_PEG 0.01 kPa (B400),fg_pre2_it,2
+q_PEG 0.01 kPa (B400),fg_pre_conv,1
+q_PEG 0.01 kPa (B400),fg_pre_it,20
+q_PEG 0.01 kPa (B400),fg_q_start,9.9996320730582546
+q_PEG 0.01 kPa (B400),fg_r_apo_pred,6778136.9956470216
+q_PEG 0.01 kPa (B400),fg_reductions,0
+q_PEG 0.01 kPa (B400),fg_t_apo_pred,3242.8316929478137
+q_PEG 0.01 kPa (B400),fg_t_armed1,548.90264061761263
+q_PEG 0.01 kPa (B400),fg_t_cut1,553.90518342815369
+q_PEG 0.01 kPa (B400),fg_t_cut2,3245.4564498394361
+q_PEG 0.01 kPa (B400),fg_t_freeze1,548.90264061761263
+q_PEG 0.01 kPa (B400),fg_t_freeze2,3240.4543395111227
+q_PEG 0.01 kPa (B400),fg_t_ig,3240.2083395110726
+q_PEG 0.01 kPa (B400),fg_t_last_decrease,-1
+q_PEG 0.01 kPa (B400),fg_t_start,184.43975000002155
+q_PEG 0.01 kPa (B400),fg_tb2_pred,5.2467068734822808
+q_PEG 0.01 kPa (B400),fg_tcut_pred_first,564.05182186545358
+q_PEG 0.01 kPa (B400),fg_tcut_pred_max,564.08644777836548
+q_PEG 0.01 kPa (B400),fg_tcut_pred_min,553.20345875898943
+q_PEG 0.01 kPa (B400),fg_tgo_freeze1,4.9994292636606588
+q_PEG 0.01 kPa (B400),fg_tgo_freeze2,4.9994003969827645
+q_PEG 0.01 kPa (B400),m_inc_deg,51.600000000000001
+q_PEG 0.01 kPa (B400),m_lat,35
+q_PEG 0.01 kPa (B400),m_payload,5000
+q_PEG 0.01 kPa (B400),p_alt_fairing,111737.83619350661
+q_PEG 0.01 kPa (B400),p_alt_sep1,61553.358576937579
+q_PEG 0.01 kPa (B400),p_ang_prog_peg_deg,7.913763682127021
+q_PEG 0.01 kPa (B400),p_bias,-5693.7473571244627
+q_PEG 0.01 kPa (B400),p_bias_err0,5702.3519117385149
+q_PEG 0.01 kPa (B400),p_bias_err1,-8.6045546140521765
+q_PEG 0.01 kPa (B400),p_bias_err2,0.01291887741535902
+q_PEG 0.01 kPa (B400),p_burn2,5.2482384619606819
+q_PEG 0.01 kPa (B400),p_cpu,63.511865121
+q_PEG 0.01 kPa (B400),p_cpu_flight,3.945882294
+q_PEG 0.01 kPa (B400),p_da,-0.0021277172490954399
+q_PEG 0.01 kPa (B400),p_de,4.465918395005935e-06
+q_PEG 0.01 kPa (B400),p_di_deg,-0.0001799185552429371
+q_PEG 0.01 kPa (B400),p_dr,0.01291887741535902
+q_PEG 0.01 kPa (B400),p_flights,16
+q_PEG 0.01 kPa (B400),p_fpa_deg,0.00025587824407357013
+q_PEG 0.01 kPa (B400),p_fpa_sep1_deg,18.94523018824615
+q_PEG 0.01 kPa (B400),p_fres1,0.004454360343515873
+q_PEG 0.01 kPa (B400),p_fres2,0.0021277172490954399
+q_PEG 0.01 kPa (B400),p_ha_km,400.03026847898587
+q_PEG 0.01 kPa (B400),p_hp_km,399.96972726558056
+q_PEG 0.01 kPa (B400),p_last_prop,6000
+q_PEG 0.01 kPa (B400),p_loss_drag,36.150585582643437
+q_PEG 0.01 kPa (B400),p_loss_gravity,1430.4415559631116
+q_PEG 0.01 kPa (B400),p_loss_ideal,9120.4130824594577
+q_PEG 0.01 kPa (B400),p_loss_pressure,75.103768660047763
+q_PEG 0.01 kPa (B400),p_loss_steering,34.537694924433609
+q_PEG 0.01 kPa (B400),p_mass_check_rel,2.8429489848267642e-12
+q_PEG 0.01 kPa (B400),p_max_rate_cmd_dps,2.0000000000000004
+q_PEG 0.01 kPa (B400),p_ok,1
+q_PEG 0.01 kPa (B400),p_psi_deg,47.275757705931809
+q_PEG 0.01 kPa (B400),p_q_ign2,633.55825577507574
+q_PEG 0.01 kPa (B400),p_q_max,38338.095624597445
+q_PEG 0.01 kPa (B400),p_remaining,1351.5096554574504
+q_PEG 0.01 kPa (B400),p_remaining_last,1351.5096554574504
+q_PEG 0.01 kPa (B400),p_sigma_deg,49.166699591293877
+q_PEG 0.01 kPa (B400),p_steps,55922
+q_PEG 0.01 kPa (B400),p_t_cut1,553.89753533666476
+q_PEG 0.01 kPa (B400),p_t_cut2,3245.4432083850916
+q_PEG 0.01 kPa (B400),p_t_fairing,215.32500166439138
+q_PEG 0.01 kPa (B400),p_t_hold_end,15.975116816593623
+q_PEG 0.01 kPa (B400),p_t_ig,3240.1949699231309
+q_PEG 0.01 kPa (B400),p_t_ign2,149.09975000000668
+q_PEG 0.01 kPa (B400),p_t_ign3,362.55564062508279
+q_PEG 0.01 kPa (B400),p_t_q_max,68.085116816591849
+q_PEG 0.01 kPa (B400),p_t_sep1,147.09975000000668
+q_PEG 0.01 kPa (B400),p_t_sep2,360.55564062508279
+q_PEG 0.01 kPa (B400),p_t_vertical,10.542146739117934
+q_PEG 0.01 kPa (B400),p_theta_deg,2.0864447227912488
+q_PEG 0.01 kPa (B400),p_two_burn,1
+q_PEG 0.01 kPa (B400),p_v5_1,-0.004454360343515873
+q_PEG 0.01 kPa (B400),p_v5_2,-0.0021277172490954399
+q_PEG 0.01 kPa (B400),p_v_sep1,2764.0191302685121
+q_PEG 0.01 kPa (B400),p_vair_cut1,7544.1794773316215
+q_PEG 0.01 kPa (B400),pg_alt_start,91570.579594945535
+q_PEG 0.01 kPa (B400),pg_calls,367
+q_PEG 0.01 kPa (B400),pg_calls_held,0
+q_PEG 0.01 kPa (B400),pg_calls_reduced,0
+q_PEG 0.01 kPa (B400),pg_coast_ok,1
+q_PEG 0.01 kPa (B400),pg_cut_late,0
+q_PEG 0.01 kPa (B400),pg_cut_stage1,2
+q_PEG 0.01 kPa (B400),pg_decreases,0
+q_PEG 0.01 kPa (B400),pg_dv2,59.007954476303894
+q_PEG 0.01 kPa (B400),pg_f_last_decrease,0
+q_PEG 0.01 kPa (B400),pg_failed,0
+q_PEG 0.01 kPa (B400),pg_failures,0
+q_PEG 0.01 kPa (B400),pg_flags,0
+q_PEG 0.01 kPa (B400),pg_max_ldot,0.0025540678871408006
+q_PEG 0.01 kPa (B400),pg_max_rho,0.040237890493088319
+q_PEG 0.01 kPa (B400),pg_max_rho_flag,0
+q_PEG 0.01 kPa (B400),pg_max_tgo_up,0.014256401420993825
+q_PEG 0.01 kPa (B400),pg_monotonic,1
+q_PEG 0.01 kPa (B400),pg_pre2_conv,1
+q_PEG 0.01 kPa (B400),pg_pre2_it,2
+q_PEG 0.01 kPa (B400),pg_pre_conv,1
+q_PEG 0.01 kPa (B400),pg_pre_it,20
+q_PEG 0.01 kPa (B400),pg_q_start,9.9931794936401452
+q_PEG 0.01 kPa (B400),pg_r_apo_pred,6778136.9458728619
+q_PEG 0.01 kPa (B400),pg_reductions,0
+q_PEG 0.01 kPa (B400),pg_t_apo_pred,3242.8183878929976
+q_PEG 0.01 kPa (B400),pg_t_armed1,548.8944185986785
+q_PEG 0.01 kPa (B400),pg_t_cut1,553.89753533666476
+q_PEG 0.01 kPa (B400),pg_t_cut2,3245.4432083850916
+q_PEG 0.01 kPa (B400),pg_t_freeze1,548.8944185986785
+q_PEG 0.01 kPa (B400),pg_t_freeze2,3240.4404983753539
+q_PEG 0.01 kPa (B400),pg_t_ig,3240.1949699231309
+q_PEG 0.01 kPa (B400),pg_t_last_decrease,-1
+q_PEG 0.01 kPa (B400),pg_t_start,184.43974999997454
+q_PEG 0.01 kPa (B400),pg_tb2_pred,5.2468359397332831
+q_PEG 0.01 kPa (B400),pg_tcut_pred_first,564.04705622774964
+q_PEG 0.01 kPa (B400),pg_tcut_pred_max,564.07940276655154
+q_PEG 0.01 kPa (B400),pg_tcut_pred_min,553.19590118022938
+q_PEG 0.01 kPa (B400),pg_tgo_freeze1,5
+q_PEG 0.01 kPa (B400),pg_tgo_freeze2,5
+q_PEG 0.01 kPa (B400),v6_dalt_sep1,-3.6321291606873274
+q_PEG 0.01 kPa (B400),v6_dr_sep1,6.4373220186864781
+q_PEG 0.01 kPa (B400),v6_dspeed_sep1_rel,-1.5003562652040766e-05
+q_PEG 0.01 kPa (B400),v6_dt_sep1,-1.538751348562073e-10
+q_PEG 0.01 kPa (B400),v6_dvdir_sep1_deg,0.00077235093500768607
+gravity prediction N (A500),f_alpha_atm_deg,2.3040328695280086
+gravity prediction N (A500),f_alpha_maxq_deg,0.0074319320041915148
+gravity prediction N (A500),f_ang_prog_peg_deg,3.63693727104461
+gravity prediction N (A500),f_burn2,2.0455628842164515
+gravity prediction N (A500),f_cpu,182.488545518
+gravity prediction N (A500),f_cutlen1,0.00068127401706160576
+gravity prediction N (A500),f_cutlen2,0.00056288379994304
+gravity prediction N (A500),f_da,-0.00038430187851190567
+gravity prediction N (A500),f_de,2.770514398557158e-08
+gravity prediction N (A500),f_depleted,0
+gravity prediction N (A500),f_di_deg,2.1089746659591799e-07
+gravity prediction N (A500),f_dr,0.16395922005176544
+gravity prediction N (A500),f_err_coast_deg,0.25597848451882182
+gravity prediction N (A500),f_err_ign_deg,0.4004800578144847
+gravity prediction N (A500),f_err_out_deg,0.40048004528892239
+gravity prediction N (A500),f_err_stage1_deg,0.30968293808292019
+gravity prediction N (A500),f_err_upper_deg,0.4004800578144847
+gravity prediction N (A500),f_err_win_deg,0.12578933114114263
+gravity prediction N (A500),f_events_d4,1
+gravity prediction N (A500),f_events_ok,1
+gravity prediction N (A500),f_finite,1
+gravity prediction N (A500),f_fpa_deg,-8.035116093410001e-07
+gravity prediction N (A500),f_frames,3135873
+gravity prediction N (A500),f_frames_coast,2724050
+gravity prediction N (A500),f_fres1,0.00064143538475036621
+gravity prediction N (A500),f_fres2,0.00038430187851190567
+gravity prediction N (A500),f_gi_min,49.152752041073207
+gravity prediction N (A500),f_gimbal_max_deg,0.31773132884400174
+gravity prediction N (A500),f_gimbal_rate_max_dps,1.0188322111775336
+gravity prediction N (A500),f_gr_min,9.8217401562499145
+gravity prediction N (A500),f_ha_km,500.00019017547368
+gravity prediction N (A500),f_hp_km,499.99980905592253
+gravity prediction N (A500),f_mass_check_rel,4.9389355089309947e-11
+gravity prediction N (A500),f_mass_sum_vs_model_rel,0
+gravity prediction N (A500),f_max_rate_cmd_dps,1.5197203919689293
+gravity prediction N (A500),f_orbit_da,11925.135378274135
+gravity prediction N (A500),f_orbit_de,0.0011598664857956167
+gravity prediction N (A500),f_p3_ok,1
+gravity prediction N (A500),f_pass_alpha,1
+gravity prediction N (A500),f_pass_att,1
+gravity prediction N (A500),f_pass_margins,1
+gravity prediction N (A500),f_pass_sat,1
+gravity prediction N (A500),f_pm_min,40.966010597454272
+gravity prediction N (A500),f_q_fairing,0.32650841474412595
+gravity prediction N (A500),f_q_max,38487.103571183856
+gravity prediction N (A500),f_qw_ig,-0.84601615601684566
+gravity prediction N (A500),f_qx_ig,0.22506383670104249
+gravity prediction N (A500),f_qy_ig,-0.3382474197984715
+gravity prediction N (A500),f_qz_ig,0.34524138825981354
+gravity prediction N (A500),f_rcs_sat,0
+gravity prediction N (A500),f_reached,1
+gravity prediction N (A500),f_remaining,191.00355724062558
+gravity prediction N (A500),f_remaining_last,191.00355724062558
+gravity prediction N (A500),f_rx_ig,-5042846.2360457294
+gravity prediction N (A500),f_ry_ig,-1058166.3156422868
+gravity prediction N (A500),f_rz_ig,-4556177.7211028263
+gravity prediction N (A500),f_sat_max,0
+gravity prediction N (A500),f_t_end,3135.8707844884084
+gravity prediction N (A500),f_t_err_out,160.23437272778352
+gravity prediction N (A500),f_t_err_win,158.12237272777344
+gravity prediction N (A500),f_t_fairing,199.10737272796914
+gravity prediction N (A500),f_t_ign2,157.12337272776867
+gravity prediction N (A500),f_t_q_max,64.814999999945428
+gravity prediction N (A500),f_t_reign,3133.8252216041919
+gravity prediction N (A500),f_t_sep1,155.12337272776867
+gravity prediction N (A500),f_table_cmd_diff_deg,0.082265868726415489
+gravity prediction N (A500),f_unstable,0
+gravity prediction N (A500),f_v5_1,-0.00064143352210521698
+gravity prediction N (A500),f_v5_2,-0.00038430187851190567
+gravity prediction N (A500),f_vx_ig,4009.2619585992716
+gravity prediction N (A500),f_vy_ig,-5535.1838631266082
+gravity prediction N (A500),f_vz_ig,-3152.2591299543756
+gravity prediction N (A500),fg_alt_start,74063.46297260467
+gravity prediction N (A500),fg_calls,250
+gravity prediction N (A500),fg_calls_held,0
+gravity prediction N (A500),fg_calls_reduced,0
+gravity prediction N (A500),fg_coast_ok,1
+gravity prediction N (A500),fg_cut_late,0
+gravity prediction N (A500),fg_cut_stage1,1
+gravity prediction N (A500),fg_decreases,0
+gravity prediction N (A500),fg_dv2,86.049973749491983
+gravity prediction N (A500),fg_f_last_decrease,0
+gravity prediction N (A500),fg_failed,0
+gravity prediction N (A500),fg_failures,0
+gravity prediction N (A500),fg_flags,0
+gravity prediction N (A500),fg_max_ldot,0.0033952243327200898
+gravity prediction N (A500),fg_max_rho,0.046831651089546858
+gravity prediction N (A500),fg_max_rho_flag,0
+gravity prediction N (A500),fg_max_tgo_up,0.0040006123750515599
+gravity prediction N (A500),fg_monotonic,1
+gravity prediction N (A500),fg_pre2_conv,1
+gravity prediction N (A500),fg_pre2_it,2
+gravity prediction N (A500),fg_pre_conv,1
+gravity prediction N (A500),fg_pre_it,19
+gravity prediction N (A500),fg_q_start,215.5095912622327
+gravity prediction N (A500),fg_r_apo_pred,6878137.1659963513
+gravity prediction N (A500),fg_reductions,0
+gravity prediction N (A500),fg_t_apo_pred,3134.8479215554339
+gravity prediction N (A500),fg_t_armed1,407.67637272465413
+gravity prediction N (A500),fg_t_cut1,409.77605399862153
+gravity prediction N (A500),fg_t_cut2,3135.8707844884084
+gravity prediction N (A500),fg_t_freeze1,404.77637272472271
+gravity prediction N (A500),fg_t_freeze2,3133.8252216041919
+gravity prediction N (A500),fg_t_ig,3133.8252216041919
+gravity prediction N (A500),fg_t_last_decrease,-1
+gravity prediction N (A500),fg_t_start,157.12337272776867
+gravity prediction N (A500),fg_tb2_pred,2.0453999024838661
+gravity prediction N (A500),fg_tcut_pred_first,418.78427645613749
+gravity prediction N (A500),fg_tcut_pred_max,418.83644334666906
+gravity prediction N (A500),fg_tcut_pred_min,409.7559063884417
+gravity prediction N (A500),fg_tgo_freeze1,4.999717548807098
+gravity prediction N (A500),fg_tgo_freeze2,2.0455593809942911
+gravity prediction N (A500),m_inc_deg,51.600000000000001
+gravity prediction N (A500),m_lat,35
+gravity prediction N (A500),m_payload,300
+gravity prediction N (A500),p_alt_fairing,113780.90589982923
+gravity prediction N (A500),p_alt_sep1,71985.094537694938
+gravity prediction N (A500),p_ang_prog_peg_deg,3.6318382222233931
+gravity prediction N (A500),p_bias,-3384.3233681330457
+gravity prediction N (A500),p_bias_err0,3387.0892635695636
+gravity prediction N (A500),p_bias_err1,-2.7658954365178943
+gravity prediction N (A500),p_bias_err2,0.0022534867748618126
+gravity prediction N (A500),p_burn2,2.0455661414093811
+gravity prediction N (A500),p_cpu,48.620162890000003
+gravity prediction N (A500),p_cpu_flight,2.8928499689999998
+gravity prediction N (A500),p_da,-0.038546301424503326
+gravity prediction N (A500),p_de,1.5226647225376433e-08
+gravity prediction N (A500),p_di_deg,2.0055460174393871e-07
+gravity prediction N (A500),p_dr,0.0022534867748618126
+gravity prediction N (A500),p_flights,16
+gravity prediction N (A500),p_fpa_deg,-8.034993872801442e-07
+gravity prediction N (A500),p_fpa_sep1_deg,17.67025664410486
+gravity prediction N (A500),p_fres1,0.00038916245102882385
+gravity prediction N (A500),p_fres2,0.038546301424503326
+gravity prediction N (A500),p_ha_km,500.00006618466415
+gravity prediction N (A500),p_hp_km,499.999856722733
+gravity prediction N (A500),p_last_prop,2600
+gravity prediction N (A500),p_loss_drag,96.386772800475711
+gravity prediction N (A500),p_loss_gravity,1387.5452443598977
+gravity prediction N (A500),p_loss_ideal,9149.2509198127063
+gravity prediction N (A500),p_loss_pressure,74.987644632797696
+gravity prediction N (A500),p_loss_steering,16.209444254616027
+gravity prediction N (A500),p_mass_check_rel,3.1606651825263437e-12
+gravity prediction N (A500),p_max_rate_cmd_dps,1.5194189239182492
+gravity prediction N (A500),p_ok,1
+gravity prediction N (A500),p_psi_deg,47.282793025716444
+gravity prediction N (A500),p_q_ign2,215.39914813337148
+gravity prediction N (A500),p_q_max,38485.063287074554
+gravity prediction N (A500),p_remaining,191.00250982368553
+gravity prediction N (A500),p_remaining_last,191.00250982368553
+gravity prediction N (A500),p_sigma_deg,49.166699591293877
+gravity prediction N (A500),p_steps,41186
+gravity prediction N (A500),p_t_cut1,409.77616148515847
+gravity prediction N (A500),p_t_cut2,3135.9085599577606
+gravity prediction N (A500),p_t_fairing,199.1097894473177
+gravity prediction N (A500),p_t_hold_end,15.577434804194588
+gravity prediction N (A500),p_t_ig,3133.8629938163513
+gravity prediction N (A500),p_t_ign2,157.12337272730278
+gravity prediction N (A500),p_t_ign3,-1
+gravity prediction N (A500),p_t_q_max,64.817434804191137
+gravity prediction N (A500),p_t_sep1,155.12337272730278
+gravity prediction N (A500),p_t_sep2,-1
+gravity prediction N (A500),p_t_vertical,9.4163632230466625
+gravity prediction N (A500),p_theta_deg,2.7927271137350917
+gravity prediction N (A500),p_two_burn,1
+gravity prediction N (A500),p_v5_1,-0.00038916431367397308
+gravity prediction N (A500),p_v5_2,-0.038546301424503326
+gravity prediction N (A500),p_v_sep1,3433.8776414398881
+gravity prediction N (A500),p_vair_cut1,7574.1218137667338
+gravity prediction N (A500),pg_alt_start,74066.772490712814
+gravity prediction N (A500),pg_calls,250
+gravity prediction N (A500),pg_calls_held,0
+gravity prediction N (A500),pg_calls_reduced,0
+gravity prediction N (A500),pg_coast_ok,1
+gravity prediction N (A500),pg_cut_late,0
+gravity prediction N (A500),pg_cut_stage1,1
+gravity prediction N (A500),pg_decreases,0
+gravity prediction N (A500),pg_dv2,86.050251588184437
+gravity prediction N (A500),pg_f_last_decrease,0
+gravity prediction N (A500),pg_failed,0
+gravity prediction N (A500),pg_failures,0
+gravity prediction N (A500),pg_flags,0
+gravity prediction N (A500),pg_max_ldot,0.0033969249147798807
+gravity prediction N (A500),pg_max_rho,0.04674537532983606
+gravity prediction N (A500),pg_max_rho_flag,0
+gravity prediction N (A500),pg_max_tgo_up,0.0040161022037352723
+gravity prediction N (A500),pg_monotonic,1
+gravity prediction N (A500),pg_pre2_conv,1
+gravity prediction N (A500),pg_pre2_it,2
+gravity prediction N (A500),pg_pre_conv,1
+gravity prediction N (A500),pg_pre_it,19
+gravity prediction N (A500),pg_q_start,215.39914813337148
+gravity prediction N (A500),pg_r_apo_pred,6878137.004289357
+gravity prediction N (A500),pg_reductions,0
+gravity prediction N (A500),pg_t_apo_pred,3134.8856956782524
+gravity prediction N (A500),pg_t_armed1,407.67617467956279
+gravity prediction N (A500),pg_t_cut1,409.77616148515847
+gravity prediction N (A500),pg_t_cut2,3135.9085599577606
+gravity prediction N (A500),pg_t_freeze1,404.77617467956543
+gravity prediction N (A500),pg_t_freeze2,3133.8629938163513
+gravity prediction N (A500),pg_t_ig,3133.8629938163513
+gravity prediction N (A500),pg_t_last_decrease,-1
+gravity prediction N (A500),pg_t_start,157.12337272730278
+gravity prediction N (A500),pg_tb2_pred,2.0454037238022256
+gravity prediction N (A500),pg_tcut_pred_first,418.78437487826534
+gravity prediction N (A500),pg_tcut_pred_max,418.83647110495929
+gravity prediction N (A500),pg_tcut_pred_min,409.75598758242347
+gravity prediction N (A500),pg_tgo_freeze1,5
+gravity prediction N (A500),pg_tgo_freeze2,2.0455631338950298
+gravity prediction N (A500),v6_dalt_sep1,-3.9518997929990292
+gravity prediction N (A500),v6_dr_sep1,5.4837959763837327
+gravity prediction N (A500),v6_dspeed_sep1_rel,4.8859597654574663e-06
+gravity prediction N (A500),v6_dt_sep1,4.6588866098318249e-10
+gravity prediction N (A500),v6_dvdir_sep1_deg,0.0010096883224276823
+south solution (A500),f_alpha_atm_deg,2.3094225017078216
+south solution (A500),f_alpha_maxq_deg,0.0074656335516086391
+south solution (A500),f_ang_prog_peg_deg,4.1046774181616685
+south solution (A500),f_burn2,1.9926462195007844
+south solution (A500),f_cpu,189.83235946900001
+south solution (A500),f_cutlen1,0.00035076990341832991
+south solution (A500),f_cutlen2,0.00064621909485401881
+south solution (A500),f_da,-0.00035609584301710129
+south solution (A500),f_de,1.4598881405759775e-06
+south solution (A500),f_depleted,0
+south solution (A500),f_di_deg,7.8948535489898914e-05
+south solution (A500),f_dr,-0.1627386836335063
+south solution (A500),f_err_coast_deg,0.25565402865417319
+south solution (A500),f_err_ign_deg,0.44386787402163869
+south solution (A500),f_err_out_deg,0.44386786423435343
+south solution (A500),f_err_stage1_deg,0.30787875428583189
+south solution (A500),f_err_upper_deg,0.44386787402163869
+south solution (A500),f_err_win_deg,0.13076052440099392
+south solution (A500),f_events_d4,1
+south solution (A500),f_events_ok,1
+south solution (A500),f_finite,1
+south solution (A500),f_fpa_deg,-8.3634490996012327e-05
+south solution (A500),f_frames,3178423
+south solution (A500),f_frames_coast,2766726
+south solution (A500),f_fres1,0.00067293830215930939
+south solution (A500),f_fres2,0.00035609584301710129
+south solution (A500),f_gi_min,49.142624728682556
+south solution (A500),f_gimbal_max_deg,0.31716460990587581
+south solution (A500),f_gimbal_rate_max_dps,1.0260088190045129
+south solution (A500),f_gr_min,9.8188139219558206
+south solution (A500),f_ha_km,500.01004095453953
+south solution (A500),f_hp_km,499.98995833326876
+south solution (A500),f_mass_check_rel,4.9174775221231962e-11
+south solution (A500),f_mass_sum_vs_model_rel,0
+south solution (A500),f_max_rate_cmd_dps,1.668448043924289
+south solution (A500),f_orbit_da,11919.647043522447
+south solution (A500),f_orbit_de,0.0011797207879883271
+south solution (A500),f_p3_ok,1
+south solution (A500),f_pass_alpha,1
+south solution (A500),f_pass_att,1
+south solution (A500),f_pass_margins,1
+south solution (A500),f_pass_sat,1
+south solution (A500),f_pm_min,40.950372438659713
+south solution (A500),f_q_fairing,0.32494813870461914
+south solution (A500),f_q_max,38574.450864890452
+south solution (A500),f_qw_ig,0.39313275033982609
+south solution (A500),f_qx_ig,-0.51788758909163146
+south solution (A500),f_qy_ig,0.14771539848565649
+south solution (A500),f_qz_ig,-0.74526454814738452
+south solution (A500),f_rcs_sat,0
+south solution (A500),f_reached,1
+south solution (A500),f_remaining,192.19763292653261
+south solution (A500),f_remaining_last,192.19763292653261
+south solution (A500),f_rx_ig,-6078100.8547915127
+south solution (A500),f_ry_ig,-1323289.6236537385
+south solution (A500),f_rz_ig,-2935022.9539009049
+south solution (A500),f_sat_max,0
+south solution (A500),f_t_end,3178.4204794395173
+south solution (A500),f_t_err_out,160.36637272778415
+south solution (A500),f_t_err_win,158.12237272777344
+south solution (A500),f_t_fairing,200.52637272797591
+south solution (A500),f_t_ign2,157.12337272776867
+south solution (A500),f_t_q_max,64.905999999945863
+south solution (A500),f_t_reign,3176.4278332200165
+south solution (A500),f_t_sep1,155.12337272776867
+south solution (A500),f_table_cmd_diff_deg,0.081337030094656051
+south solution (A500),f_unstable,0
+south solution (A500),f_v5_1,-0.00067293830215930939
+south solution (A500),f_v5_2,-0.00035609584301710129
+south solution (A500),f_vx_ig,-1181.902442355492
+south solution (A500),f_vy_ig,-5549.2071897890455
+south solution (A500),f_vz_ig,4949.0682888742913
+south solution (A500),fg_alt_start,73614.059868658893
+south solution (A500),fg_calls,250
+south solution (A500),fg_calls_held,0
+south solution (A500),fg_calls_reduced,0
+south solution (A500),fg_coast_ok,1
+south solution (A500),fg_cut_late,0
+south solution (A500),fg_cut_stage1,1
+south solution (A500),fg_decreases,0
+south solution (A500),fg_dv2,83.732698064014585
+south solution (A500),fg_f_last_decrease,0
+south solution (A500),fg_failed,0
+south solution (A500),fg_failures,0
+south solution (A500),fg_flags,0
+south solution (A500),fg_max_ldot,0.0033246403842420815
+south solution (A500),fg_max_rho,0.045177874380327589
+south solution (A500),fg_max_rho_flag,0
+south solution (A500),fg_max_tgo_up,0.0033650169443717459
+south solution (A500),fg_monotonic,1
+south solution (A500),fg_pre2_conv,1
+south solution (A500),fg_pre2_it,2
+south solution (A500),fg_pre_conv,1
+south solution (A500),fg_pre_it,19
+south solution (A500),fg_q_start,233.47940087960089
+south solution (A500),fg_r_apo_pred,6878136.8455302836
+south solution (A500),fg_reductions,0
+south solution (A500),fg_t_apo_pred,3177.4242281771722
+south solution (A500),fg_t_armed1,407.54037272465735
+south solution (A500),fg_t_cut1,409.70272349450966
+south solution (A500),fg_t_cut2,3178.4204794395173
+south solution (A500),fg_t_freeze1,404.70437272472441
+south solution (A500),fg_t_freeze2,3176.4278332200165
+south solution (A500),fg_t_ig,3176.4278332200165
+south solution (A500),fg_t_last_decrease,-1
+south solution (A500),fg_t_start,157.12337272776867
+south solution (A500),fg_tb2_pred,1.9927899143117083
+south solution (A500),fg_tcut_pred_first,418.74425948505666
+south solution (A500),fg_tcut_pred_max,418.78720513175728
+south solution (A500),fg_tcut_pred_min,409.70381335766393
+south solution (A500),fg_tgo_freeze1,4.9994406329395247
+south solution (A500),fg_tgo_freeze2,1.9929584313563282
+south solution (A500),m_inc_deg,51.600000000000001
+south solution (A500),m_lat,35
+south solution (A500),m_payload,300
+south solution (A500),p_alt_fairing,113992.97236350831
+south solution (A500),p_alt_sep1,71558.766156855039
+south solution (A500),p_ang_prog_peg_deg,4.0999467643045477
+south solution (A500),p_bias,5633.9095742935315
+south solution (A500),p_bias_err0,-5627.1176697136834
+south solution (A500),p_bias_err1,-6.7919045798480511
+south solution (A500),p_bias_err2,-0.0081793982535600662
+south solution (A500),p_burn2,1.9926360661502258
+south solution (A500),p_cpu,42.490473588
+south solution (A500),p_cpu_flight,3.1122405409999998
+south solution (A500),p_da,-0.030238914303481579
+south solution (A500),p_de,1.459954172250298e-06
+south solution (A500),p_di_deg,7.8941641459515783e-05
+south solution (A500),p_dr,-0.0081793982535600662
+south solution (A500),p_flights,14
+south solution (A500),p_fpa_deg,-8.3649010513855911e-05
+south solution (A500),p_fpa_sep1_deg,17.70685871210059
+south solution (A500),p_fres1,0.028115546330809593
+south solution (A500),p_fres2,0.030238914303481579
+south solution (A500),p_ha_km,500.01001152585167
+south solution (A500),p_hp_km,499.98992799631969
+south solution (A500),p_last_prop,2600
+south solution (A500),p_loss_drag,96.922243077079699
+south solution (A500),p_loss_gravity,1373.8113469264715
+south solution (A500),p_loss_ideal,9145.5198951324619
+south solution (A500),p_loss_pressure,75.026055929670406
+south solution (A500),p_loss_steering,19.244564372048785
+south solution (A500),p_mass_check_rel,3.159426882381161e-12
+south solution (A500),p_max_rate_cmd_dps,1.6672101611395924
+south solution (A500),p_ok,1
+south solution (A500),p_psi_deg,132.71720697428358
+south solution (A500),p_q_ign2,233.358335451069
+south solution (A500),p_q_max,38572.385921481437
+south solution (A500),p_remaining,192.19644074863373
+south solution (A500),p_remaining_last,192.19644074863373
+south solution (A500),p_sigma_deg,130.83330040870612
+south solution (A500),p_steps,41174
+south solution (A500),p_t_cut1,409.70285969687785
+south solution (A500),p_t_cut2,3178.4615060380061
+south solution (A500),p_t_fairing,200.52898039320795
+south solution (A500),p_t_hold_end,15.604925235608246
+south solution (A500),p_t_ig,3176.4688699718558
+south solution (A500),p_t_ign2,157.12337272730281
+south solution (A500),p_t_ign3,-1
+south solution (A500),p_t_q_max,64.904925235604836
+south solution (A500),p_t_sep1,155.12337272730281
+south solution (A500),p_t_sep2,-1
+south solution (A500),p_t_vertical,9.4163632230466696
+south solution (A500),p_theta_deg,2.8182414600654293
+south solution (A500),p_two_burn,1
+south solution (A500),p_v5_1,-0.028115546330809593
+south solution (A500),p_v5_2,-0.030238914303481579
+south solution (A500),p_v_sep1,3432.2053714649414
+south solution (A500),p_vair_cut1,7580.5156848290299
+south solution (A500),pg_alt_start,73617.409634625539
+south solution (A500),pg_calls,250
+south solution (A500),pg_calls_held,0
+south solution (A500),pg_calls_reduced,0
+south solution (A500),pg_coast_ok,1
+south solution (A500),pg_cut_late,0
+south solution (A500),pg_cut_stage1,1
+south solution (A500),pg_decreases,0
+south solution (A500),pg_dv2,83.73242054448383
+south solution (A500),pg_f_last_decrease,0
+south solution (A500),pg_failed,0
+south solution (A500),pg_failures,0
+south solution (A500),pg_flags,0
+south solution (A500),pg_max_ldot,0.0033262811126294513
+south solution (A500),pg_max_rho,0.045242195871234174
+south solution (A500),pg_max_rho_flag,0
+south solution (A500),pg_max_tgo_up,0.0033788506112273353
+south solution (A500),pg_monotonic,1
+south solution (A500),pg_pre2_conv,1
+south solution (A500),pg_pre2_it,2
+south solution (A500),pg_pre_conv,1
+south solution (A500),pg_pre_it,19
+south solution (A500),pg_q_start,233.358335451069
+south solution (A500),pg_r_apo_pred,6878137.0000907499
+south solution (A500),pg_reductions,0
+south solution (A500),pg_t_apo_pred,3177.4652600026052
+south solution (A500),pg_t_armed1,407.54392482567943
+south solution (A500),pg_t_cut1,409.70285969687785
+south solution (A500),pg_t_cut2,3178.4615060380061
+south solution (A500),pg_t_freeze1,404.70392482568201
+south solution (A500),pg_t_freeze2,3176.4688699718558
+south solution (A500),pg_t_ig,3176.4688699718558
+south solution (A500),pg_t_last_decrease,-1
+south solution (A500),pg_t_start,157.12337272730281
+south solution (A500),pg_tb2_pred,1.9927800614984039
+south solution (A500),pg_tcut_pred_first,418.74436122981746
+south solution (A500),pg_tcut_pred_max,418.78725577787537
+south solution (A500),pg_tcut_pred_min,409.70392482568201
+south solution (A500),pg_tgo_freeze1,5
+south solution (A500),pg_tgo_freeze2,1.9929486501932843
+south solution (A500),v6_dalt_sep1,-3.9823881313204765
+south solution (A500),v6_dr_sep1,5.5109888915677452
+south solution (A500),v6_dspeed_sep1_rel,4.9013765566536971e-06
+south solution (A500),v6_dt_sep1,4.6586023927375209e-10
+south solution (A500),v6_dvdir_sep1_deg,0.0010164332135317816
+h_coast 50 ms (A1200),f_alpha_atm_deg,2.2147987251361339
+h_coast 50 ms (A1200),f_alpha_maxq_deg,0.0077310287560406164
+h_coast 50 ms (A1200),f_ang_prog_peg_deg,4.7187211866263477
+h_coast 50 ms (A1200),f_burn2,5.1737609445663111
+h_coast 50 ms (A1200),f_cpu,35.621977645000001
+h_coast 50 ms (A1200),f_cutlen1,0.00066950285684960937
+h_coast 50 ms (A1200),f_cutlen2,0.0007609435122838973
+h_coast 50 ms (A1200),f_da,-0.00052403658628463745
+h_coast 50 ms (A1200),f_de,3.1570105061899347e-06
+h_coast 50 ms (A1200),f_depleted,0
+h_coast 50 ms (A1200),f_di_deg,4.3382038640417782e-05
+h_coast 50 ms (A1200),f_dr,0.14992355275899172
+h_coast 50 ms (A1200),f_err_coast_deg,0.22971147427990218
+h_coast 50 ms (A1200),f_err_ign_deg,0.43643718849362012
+h_coast 50 ms (A1200),f_err_out_deg,0.43643718503246259
+h_coast 50 ms (A1200),f_err_stage1_deg,0.3297940565680525
+h_coast 50 ms (A1200),f_err_upper_deg,0.43643718849362012
+h_coast 50 ms (A1200),f_err_win_deg,0.12939421023272454
+h_coast 50 ms (A1200),f_events_d4,1
+h_coast 50 ms (A1200),f_events_ok,1
+h_coast 50 ms (A1200),f_finite,1
+h_coast 50 ms (A1200),f_fpa_deg,0.00018087980131565887
+h_coast 50 ms (A1200),f_frames,491149
+h_coast 50 ms (A1200),f_frames_coast,63865
+h_coast 50 ms (A1200),f_fres1,0.0010536359623074532
+h_coast 50 ms (A1200),f_fres2,0.00052403658628463745
+h_coast 50 ms (A1200),f_gi_min,49.187203783535701
+h_coast 50 ms (A1200),f_gimbal_max_deg,0.33070900843214329
+h_coast 50 ms (A1200),f_gimbal_rate_max_dps,1.0193489576769272
+h_coast 50 ms (A1200),f_gr_min,9.8314882145668872
+h_coast 50 ms (A1200),f_ha_km,1200.0239237340875
+h_coast 50 ms (A1200),f_hp_km,1199.9760752178383
+h_coast 50 ms (A1200),f_mass_check_rel,8.1475744129350056e-11
+h_coast 50 ms (A1200),f_mass_sum_vs_model_rel,0
+h_coast 50 ms (A1200),f_max_rate_cmd_dps,1.7842135808646791
+h_coast 50 ms (A1200),f_orbit_da,17242.908453208394
+h_coast 50 ms (A1200),f_orbit_de,0.0018806543977451025
+h_coast 50 ms (A1200),f_p3_ok,1
+h_coast 50 ms (A1200),f_pass_alpha,1
+h_coast 50 ms (A1200),f_pass_att,1
+h_coast 50 ms (A1200),f_pass_margins,1
+h_coast 50 ms (A1200),f_pass_sat,1
+h_coast 50 ms (A1200),f_pm_min,41.018960292503067
+h_coast 50 ms (A1200),f_q_fairing,0.32758092639597891
+h_coast 50 ms (A1200),f_q_max,38190.026640990895
+h_coast 50 ms (A1200),f_qw_ig,-0.92378047980707056
+h_coast 50 ms (A1200),f_qx_ig,-0.047993598367574213
+h_coast 50 ms (A1200),f_qy_ig,-0.37285535160963323
+h_coast 50 ms (A1200),f_qz_ig,-0.072836298774767286
+h_coast 50 ms (A1200),f_rcs_sat,0
+h_coast 50 ms (A1200),f_reached,1
+h_coast 50 ms (A1200),f_remaining,44.767987800155623
+h_coast 50 ms (A1200),f_remaining_last,44.767987800155623
+h_coast 50 ms (A1200),f_rx_ig,-5273901.112862044
+h_coast 50 ms (A1200),f_ry_ig,144744.38782061252
+h_coast 50 ms (A1200),f_rz_ig,-5439958.9391245553
+h_coast 50 ms (A1200),f_sat_max,0
+h_coast 50 ms (A1200),f_t_end,3375.5245430172708
+h_coast 50 ms (A1200),f_t_err_out,160.46537272778463
+h_coast 50 ms (A1200),f_t_err_win,158.12237272777344
+h_coast 50 ms (A1200),f_t_fairing,198.38437272796568
+h_coast 50 ms (A1200),f_t_ign2,157.12337272776867
+h_coast 50 ms (A1200),f_t_q_max,64.595999999944382
+h_coast 50 ms (A1200),f_t_reign,3370.3507820727045
+h_coast 50 ms (A1200),f_t_sep1,155.12337272776867
+h_coast 50 ms (A1200),f_table_cmd_diff_deg,0.092040112947575733
+h_coast 50 ms (A1200),f_unstable,0
+h_coast 50 ms (A1200),f_v5_1,-0.0010536359623074532
+h_coast 50 ms (A1200),f_v5_2,-0.00052403658628463745
+h_coast 50 ms (A1200),f_vx_ig,4959.5817724726894
+h_coast 50 ms (A1200),f_vy_ig,1192.1757464132279
+h_coast 50 ms (A1200),f_vz_ig,-4778.2333287069278
+h_coast 50 ms (A1200),fg_alt_start,74590.66781123355
+h_coast 50 ms (A1200),fg_calls,262
+h_coast 50 ms (A1200),fg_calls_held,0
+h_coast 50 ms (A1200),fg_calls_reduced,0
+h_coast 50 ms (A1200),fg_coast_ok,1
+h_coast 50 ms (A1200),fg_cut_late,0
+h_coast 50 ms (A1200),fg_cut_stage1,1
+h_coast 50 ms (A1200),fg_decreases,0
+h_coast 50 ms (A1200),fg_dv2,263.22551675030172
+h_coast 50 ms (A1200),fg_f_last_decrease,0
+h_coast 50 ms (A1200),fg_failed,0
+h_coast 50 ms (A1200),fg_failures,0
+h_coast 50 ms (A1200),fg_flags,0
+h_coast 50 ms (A1200),fg_max_ldot,0.0031693959393096429
+h_coast 50 ms (A1200),fg_max_rho,0.050638505885393481
+h_coast 50 ms (A1200),fg_max_rho_flag,0
+h_coast 50 ms (A1200),fg_max_tgo_up,0.0043045797276590747
+h_coast 50 ms (A1200),fg_monotonic,1
+h_coast 50 ms (A1200),fg_pre2_conv,1
+h_coast 50 ms (A1200),fg_pre2_it,2
+h_coast 50 ms (A1200),fg_pre_conv,1
+h_coast 50 ms (A1200),fg_pre_it,19
+h_coast 50 ms (A1200),fg_q_start,198.07668737062477
+h_coast 50 ms (A1200),fg_r_apo_pred,7578137.1064054165
+h_coast 50 ms (A1200),fg_reductions,0
+h_coast 50 ms (A1200),fg_t_apo_pred,3372.9374661771731
+h_coast 50 ms (A1200),fg_t_armed1,417.10737272443112
+h_coast 50 ms (A1200),fg_t_cut1,422.10904222716971
+h_coast 50 ms (A1200),fg_t_cut2,3375.5245430172708
+h_coast 50 ms (A1200),fg_t_freeze1,417.10737272443112
+h_coast 50 ms (A1200),fg_t_freeze2,3370.52478207274
+h_coast 50 ms (A1200),fg_t_ig,3370.3507820727045
+h_coast 50 ms (A1200),fg_t_last_decrease,-1
+h_coast 50 ms (A1200),fg_t_start,157.12337272776867
+h_coast 50 ms (A1200),fg_tb2_pred,5.1733682089374335
+h_coast 50 ms (A1200),fg_tcut_pred_first,431.60538881254047
+h_coast 50 ms (A1200),fg_tcut_pred_max,431.68383995433442
+h_coast 50 ms (A1200),fg_tcut_pred_min,422.00189803628803
+h_coast 50 ms (A1200),fg_tgo_freeze1,4.9999874704354283
+h_coast 50 ms (A1200),fg_tgo_freeze2,4.9990162361950752
+h_coast 50 ms (A1200),m_inc_deg,97.599999999999994
+h_coast 50 ms (A1200),m_lat,35
+h_coast 50 ms (A1200),m_payload,300
+h_coast 50 ms (A1200),p_alt_fairing,113674.89067667071
+h_coast 50 ms (A1200),p_alt_sep1,72504.46432537213
+h_coast 50 ms (A1200),p_ang_prog_peg_deg,4.7134234154091637
+h_coast 50 ms (A1200),p_bias,-11726.769820794463
+h_coast 50 ms (A1200),p_bias_err0,11742.158269187436
+h_coast 50 ms (A1200),p_bias_err1,-15.38844839297235
+h_coast 50 ms (A1200),p_bias_err2,0.020190528593957424
+h_coast 50 ms (A1200),p_burn2,5.1737619070349865
+h_coast 50 ms (A1200),p_cpu,50.622991157000001
+h_coast 50 ms (A1200),p_cpu_flight,3.1080398649999998
+h_coast 50 ms (A1200),p_da,-0.019856072962284088
+h_coast 50 ms (A1200),p_de,3.157206791768808e-06
+h_coast 50 ms (A1200),p_di_deg,4.3363794011876279e-05
+h_coast 50 ms (A1200),p_dr,0.020190528593957424
+h_coast 50 ms (A1200),p_flights,16
+h_coast 50 ms (A1200),p_fpa_deg,0.00018089437082468538
+h_coast 50 ms (A1200),p_fpa_sep1_deg,19.753647575539688
+h_coast 50 ms (A1200),p_fres1,0.067105176858603954
+h_coast 50 ms (A1200),p_fres2,0.019856072962284088
+h_coast 50 ms (A1200),p_ha_km,1200.0239058894701
+h_coast 50 ms (A1200),p_hp_km,1199.9760543983839
+h_coast 50 ms (A1200),p_last_prop,2600
+h_coast 50 ms (A1200),p_loss_drag,95.098654003114163
+h_coast 50 ms (A1200),p_loss_gravity,1394.6055923673957
+h_coast 50 ms (A1200),p_loss_ideal,9705.1104060880734
+h_coast 50 ms (A1200),p_loss_pressure,74.888109860979455
+h_coast 50 ms (A1200),p_loss_steering,19.074732420763464
+h_coast 50 ms (A1200),p_mass_check_rel,3.9012377934918281e-12
+h_coast 50 ms (A1200),p_max_rate_cmd_dps,1.7816696718402549
+h_coast 50 ms (A1200),p_ok,1
+h_coast 50 ms (A1200),p_psi_deg,-11.926313163601554
+h_coast 50 ms (A1200),p_q_ign2,197.97455893328677
+h_coast 50 ms (A1200),p_q_max,38188.29174025567
+h_coast 50 ms (A1200),p_remaining,44.767786053090632
+h_coast 50 ms (A1200),p_remaining_last,44.767786053090632
+h_coast 50 ms (A1200),p_sigma_deg,-9.2707762943642713
+h_coast 50 ms (A1200),p_steps,42734
+h_coast 50 ms (A1200),p_t_cut1,422.10906259713767
+h_coast 50 ms (A1200),p_t_cut2,3375.5363244695986
+h_coast 50 ms (A1200),p_t_fairing,198.38716632127097
+h_coast 50 ms (A1200),p_t_hold_end,15.193908471103624
+h_coast 50 ms (A1200),p_t_ig,3370.3625625625637
+h_coast 50 ms (A1200),p_t_ign2,157.12337272730278
+h_coast 50 ms (A1200),p_t_ign3,-1
+h_coast 50 ms (A1200),p_t_q_max,64.59390847110005
+h_coast 50 ms (A1200),p_t_sep1,155.12337272730278
+h_coast 50 ms (A1200),p_t_sep2,-1
+h_coast 50 ms (A1200),p_t_vertical,9.4163632230466643
+h_coast 50 ms (A1200),p_theta_deg,2.5207632477758692
+h_coast 50 ms (A1200),p_two_burn,1
+h_coast 50 ms (A1200),p_v5_1,-0.067105176858603954
+h_coast 50 ms (A1200),p_v5_2,-0.019856072962284088
+h_coast 50 ms (A1200),p_v_sep1,3088.8686104786243
+h_coast 50 ms (A1200),p_vair_cut1,8121.4433174376582
+h_coast 50 ms (A1200),pg_alt_start,74594.001252452843
+h_coast 50 ms (A1200),pg_calls,262
+h_coast 50 ms (A1200),pg_calls_held,0
+h_coast 50 ms (A1200),pg_calls_reduced,0
+h_coast 50 ms (A1200),pg_coast_ok,1
+h_coast 50 ms (A1200),pg_cut_late,0
+h_coast 50 ms (A1200),pg_cut_stage1,1
+h_coast 50 ms (A1200),pg_decreases,0
+h_coast 50 ms (A1200),pg_dv2,263.22565791625038
+h_coast 50 ms (A1200),pg_f_last_decrease,0
+h_coast 50 ms (A1200),pg_failed,0
+h_coast 50 ms (A1200),pg_failures,0
+h_coast 50 ms (A1200),pg_flags,0
+h_coast 50 ms (A1200),pg_max_ldot,0.0031711977275988546
+h_coast 50 ms (A1200),pg_max_rho,0.050216275478498454
+h_coast 50 ms (A1200),pg_max_rho_flag,0
+h_coast 50 ms (A1200),pg_max_tgo_up,0.0042977279601359442
+h_coast 50 ms (A1200),pg_monotonic,1
+h_coast 50 ms (A1200),pg_pre2_conv,1
+h_coast 50 ms (A1200),pg_pre2_it,2
+h_coast 50 ms (A1200),pg_pre_conv,1
+h_coast 50 ms (A1200),pg_pre_it,19
+h_coast 50 ms (A1200),pg_q_start,197.97455893328677
+h_coast 50 ms (A1200),pg_r_apo_pred,7578136.976662307
+h_coast 50 ms (A1200),pg_reductions,0
+h_coast 50 ms (A1200),pg_t_apo_pred,3372.9492472387406
+h_coast 50 ms (A1200),pg_t_armed1,417.10736537638718
+h_coast 50 ms (A1200),pg_t_cut1,422.10906259713767
+h_coast 50 ms (A1200),pg_t_cut2,3375.5363244695986
+h_coast 50 ms (A1200),pg_t_freeze1,417.10736537638718
+h_coast 50 ms (A1200),pg_t_freeze2,3370.535579938758
+h_coast 50 ms (A1200),pg_t_ig,3370.3625625625637
+h_coast 50 ms (A1200),pg_t_last_decrease,-1
+h_coast 50 ms (A1200),pg_t_start,157.12337272730278
+h_coast 50 ms (A1200),pg_tb2_pred,5.1733693523541024
+h_coast 50 ms (A1200),pg_tcut_pred_first,431.60543040250684
+h_coast 50 ms (A1200),pg_tcut_pred_max,431.68378838977856
+h_coast 50 ms (A1200),pg_tcut_pred_min,422.00188603875404
+h_coast 50 ms (A1200),pg_tgo_freeze1,5
+h_coast 50 ms (A1200),pg_tgo_freeze2,5
+h_coast 50 ms (A1200),v6_dalt_sep1,-3.9786782544106245
+h_coast 50 ms (A1200),v6_dr_sep1,5.2389027397039385
+h_coast 50 ms (A1200),v6_dspeed_sep1_rel,4.1873120173715633e-06
+h_coast 50 ms (A1200),v6_dt_sep1,4.6588866098318249e-10
+h_coast 50 ms (A1200),v6_dvdir_sep1_deg,0.0011236014755759865
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_alpha_atm_deg,2.0718028147369951
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_alpha_maxq_deg,0.016103906863550663
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_ang_prog_peg_deg,35.999018243142423
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_burn2,5.0442856441809454
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_cpu,202.01486948100001
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_cutlen1,0.00059770359660556095
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_cutlen2,0.0002856431533765096
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_da,-2.3811124265193939e-05
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_de,4.3763117038751254e-06
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_depleted,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_di_deg,-0.00017064510143991932
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_dr,0.17470382433384657
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_err_coast_deg,0.25950449369642176
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_err_ign_deg,0.20077160972373975
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_err_out_deg,0.31371819876175061
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_err_stage1_deg,0.31371819250022259
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_err_upper_deg,0.26150152969760732
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_err_win_deg,0.17503615834678207
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_events_d4,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_events_ok,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_finite,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_fpa_deg,0.00025073984045229065
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_frames,3257581
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_frames_coast,2686700
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_fres1,4.8351474106311798e-05
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_fres2,2.3811124265193939e-05
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_gi_min,55.609460110408634
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_gimbal_max_deg,0.77012565350776996
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_gimbal_rate_max_dps,2.4873649310823529
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_gr_min,11.921516650162566
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_ha_km,400.02966321647261
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_hp_km,399.97033673590516
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_mass_check_rel,-9.1564412066982894e-11
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_mass_sum_vs_model_rel,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_max_rate_cmd_dps,2.0000000000000004
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_orbit_da,12109.408155241981
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_orbit_de,0.001256787314923555
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_p3_ok,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_pass_alpha,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_pass_att,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_pass_margins,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_pass_sat,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_pm_min,50.0736615731104
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_q_fairing,0.41189154174646569
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_q_max,36753.325033803303
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_qw_ig,0.86733463247372933
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_qx_ig,-0.24653672550441094
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_qy_ig,0.27894912520799098
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_qz_ig,-0.33035990046450908
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_rcs_sat,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_reached,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_remaining,1074.0581704337951
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_remaining_last,1074.0581704337951
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_rx_ig,-4435851.9891020134
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_ry_ig,-1700105.3984552789
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_rz_ig,-4834872.9062972115
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_sat_max,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_t_end,3257.5787175273226
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_t_err_out,13.780999999997801
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_t_err_win,363.55564062199551
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_t_fairing,190.2737500000494
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_t_ign2,149.0997499998528
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_t_q_max,66.898999999955379
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_t_reign,3252.5344318831417
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_t_sep1,147.0997499998528
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_table_cmd_diff_deg,0.18574749304864246
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_unstable,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_v5_1,-4.8351474106311798e-05
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_v5_2,-2.3811124265193939e-05
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_vx_ig,4760.9607259692284
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_vy_ig,-5397.6867071818051
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),f_vz_ig,-2470.4768031602939
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_alt_start,199737.99872870371
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_calls,201
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_calls_held,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_calls_reduced,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_coast_ok,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_cut_late,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_cut_stage1,2
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_decreases,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_dv2,59.038279277950096
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_f_last_decrease,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_failed,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_failures,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_flags,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_max_ldot,0.0065861159577083111
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_max_rho,0.016022423210260962
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_max_rho_flag,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_max_tgo_up,0.11659567035735563
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_monotonic,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_pre2_conv,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_pre2_it,2
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_pre_conv,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_pre_it,24
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_q_start,0.0040930082250163887
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_r_apo_pred,6778137.1115435762
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_reductions,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_t_apo_pred,3255.0559337255595
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_t_armed1,560.83264061733053
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_t_cut1,565.8352383208088
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_t_cut2,3257.5787175273226
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_t_freeze1,560.83264061733053
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_t_freeze2,3252.5764318831502
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_t_ig,3252.5344318831417
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_t_last_decrease,-1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_t_start,362.55564062201915
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_tb2_pred,5.0430036848357034
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_tcut_pred_first,564.50616787664012
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_tcut_pred_max,565.83248674244453
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_tcut_pred_min,564.50163979775903
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_tgo_freeze1,4.9998461251140043
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),fg_tgo_freeze2,4.9998129238670117
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),m_inc_deg,51.600000000000001
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),m_lat,35
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),m_payload,5000
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_alt_fairing,109669.47428602912
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_alt_sep1,67514.552797044627
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_ang_prog_peg_deg,35.997270250287677
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_bias,-5794.2930279588327
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_bias_err0,5802.9591008480638
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_bias_err1,-8.6660728892311454
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_bias_err2,0.012876865454018116
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_burn2,5.0445085865735564
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_cpu,114.69077655700001
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_cpu_flight,4.1384221370000001
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_da,-0.0021722270175814629
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_de,4.37623230955791e-06
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_di_deg,-0.00017067945209203451
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_dr,0.012876865454018116
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_flights,27
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_fpa_deg,0.00025073960923776114
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_fpa_sep1_deg,23.299337573146502
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_fres1,0.0039714314043521881
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_fres2,0.0021722270175814629
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_ha_km,400.02966052990223
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_hp_km,399.97033512564468
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_last_prop,6000
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_loss_drag,33.230792514856795
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_loss_gravity,1519.8632159658878
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_loss_ideal,9263.9120494433519
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_loss_pressure,74.564038976606213
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_loss_steering,92.147212342140065
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_mass_check_rel,2.9819471705763789e-12
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_max_rate_cmd_dps,2.0000000000000004
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_ok,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_psi_deg,47.275757705931809
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_q_ign2,248.46684925204357
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_q_max,36755.282023368214
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_remaining,1074.3610686348645
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_remaining_last,1074.3610686348645
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_sigma_deg,49.166699591293877
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_steps,57092
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_t_cut1,565.82220546445842
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_t_cut2,3257.5614481030675
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_t_fairing,190.26959543418812
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_t_hold_end,15.523871010489277
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_t_ig,3252.5169395164939
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_t_ign2,149.09975000000671
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_t_ign3,362.5556406250837
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_t_q_max,66.893871010486876
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_t_sep1,147.09975000000671
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_t_sep2,360.5556406250837
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_t_vertical,10.542146739117934
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_theta_deg,1.7392318632732982
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_two_burn,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_v5_1,-0.0039714332669973373
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_v5_2,-0.0021722270175814629
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_v_sep1,2703.7278552787475
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),p_vair_cut1,7544.1067896463801
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_alt_start,199745.70255497377
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_calls,201
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_calls_held,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_calls_reduced,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_coast_ok,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_cut_late,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_cut_stage1,2
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_decreases,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_dv2,59.038252639439634
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_f_last_decrease,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_failed,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_failures,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_flags,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_max_ldot,0.006578391302996295
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_max_rho,0.017123720810957057
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_max_rho_flag,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_max_tgo_up,0.11223701085461357
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_monotonic,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_pre2_conv,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_pre2_it,2
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_pre_conv,1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_pre_it,24
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_q_start,0.004091960267124716
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_r_apo_pred,6778136.9497131174
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_reductions,0
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_t_apo_pred,3255.0385529560099
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_t_armed1,560.81949140768086
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_t_cut1,565.82220546445842
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_t_cut2,3257.5614481030675
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_t_freeze1,560.81949140768086
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_t_freeze2,3252.558975194062
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_t_ig,3252.5169395164939
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_t_last_decrease,-1
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_t_start,362.5556406250837
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_tb2_pred,5.0432268790316979
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_tcut_pred_first,564.50287322931968
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_tcut_pred_max,565.81949140768086
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_tcut_pred_min,564.49834914112807
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_tgo_freeze1,5
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),pg_tgo_freeze2,5
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),v6_dalt_sep1,-2.8937378292903304
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),v6_dr_sep1,4.4471708352119785
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),v6_dspeed_sep1_rel,-1.1528226445914368e-05
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),v6_dt_sep1,-1.539035565656377e-10
+PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg),v6_dvdir_sep1_deg,0.00057072836532643897
+elliptic 800 x 1500 km (A),f_alpha_atm_deg,2.3053827476889825
+elliptic 800 x 1500 km (A),f_alpha_maxq_deg,0.007428636137762186
+elliptic 800 x 1500 km (A),f_ang_prog_peg_deg,3.84588248424827
+elliptic 800 x 1500 km (A),f_burn2,7.5241555962243183
+elliptic 800 x 1500 km (A),f_cpu,194.128145343
+elliptic 800 x 1500 km (A),f_cutlen1,0.00029824185696977474
+elliptic 800 x 1500 km (A),f_cutlen2,0.00015559469139837781
+elliptic 800 x 1500 km (A),f_da,-0.00031525548547506332
+elliptic 800 x 1500 km (A),f_de,-1.3929043668481356e-08
+elliptic 800 x 1500 km (A),f_depleted,0
+elliptic 800 x 1500 km (A),f_di_deg,-0.00017948932440189992
+elliptic 800 x 1500 km (A),f_dr,0.10506557207554579
+elliptic 800 x 1500 km (A),f_err_coast_deg,0.25627311940842012
+elliptic 800 x 1500 km (A),f_err_ign_deg,0.41707680384780743
+elliptic 800 x 1500 km (A),f_err_out_deg,0.41707680249197443
+elliptic 800 x 1500 km (A),f_err_stage1_deg,0.30895346854347755
+elliptic 800 x 1500 km (A),f_err_upper_deg,0.41707680384780743
+elliptic 800 x 1500 km (A),f_err_win_deg,0.12402856408169582
+elliptic 800 x 1500 km (A),f_events_d4,1
+elliptic 800 x 1500 km (A),f_events_ok,1
+elliptic 800 x 1500 km (A),f_finite,1
+elliptic 800 x 1500 km (A),f_fpa_deg,0.00014345293732983484
+elliptic 800 x 1500 km (A),f_frames,3243569
+elliptic 800 x 1500 km (A),f_frames_coast,2824339
+elliptic 800 x 1500 km (A),f_fres1,0.00068785157054662704
+elliptic 800 x 1500 km (A),f_fres2,0.00031525548547506332
+elliptic 800 x 1500 km (A),f_gi_min,49.149413703766662
+elliptic 800 x 1500 km (A),f_gimbal_max_deg,0.31744502118781659
+elliptic 800 x 1500 km (A),f_gimbal_rate_max_dps,1.0165497540559858
+elliptic 800 x 1500 km (A),f_gr_min,9.8207869638917966
+elliptic 800 x 1500 km (A),f_ha_km,1499.9998948103384
+elliptic 800 x 1500 km (A),f_hp_km,800.00010455915049
+elliptic 800 x 1500 km (A),f_mass_check_rel,6.3110987426354127e-11
+elliptic 800 x 1500 km (A),f_mass_sum_vs_model_rel,0
+elliptic 800 x 1500 km (A),f_max_rate_cmd_dps,1.5722250528798338
+elliptic 800 x 1500 km (A),f_orbit_da,12014.385965553112
+elliptic 800 x 1500 km (A),f_orbit_de,0.0011036055021918303
+elliptic 800 x 1500 km (A),f_p3_ok,1
+elliptic 800 x 1500 km (A),f_pass_alpha,1
+elliptic 800 x 1500 km (A),f_pass_att,1
+elliptic 800 x 1500 km (A),f_pass_margins,1
+elliptic 800 x 1500 km (A),f_pass_sat,1
+elliptic 800 x 1500 km (A),f_pm_min,40.960859613122892
+elliptic 800 x 1500 km (A),f_q_fairing,0.32605360288783186
+elliptic 800 x 1500 km (A),f_q_max,38515.917343012748
+elliptic 800 x 1500 km (A),f_qw_ig,-0.8494963721396761
+elliptic 800 x 1500 km (A),f_qx_ig,0.2278300498186942
+elliptic 800 x 1500 km (A),f_qy_ig,-0.33037366446929256
+elliptic 800 x 1500 km (A),f_qz_ig,0.34249470644999969
+elliptic 800 x 1500 km (A),f_rcs_sat,0
+elliptic 800 x 1500 km (A),f_reached,1
+elliptic 800 x 1500 km (A),f_remaining,120.9538683260073
+elliptic 800 x 1500 km (A),f_remaining_last,120.9538683260073
+elliptic 800 x 1500 km (A),f_rx_ig,-5215629.8089478333
+elliptic 800 x 1500 km (A),f_ry_ig,-1169141.9825343643
+elliptic 800 x 1500 km (A),f_rz_ig,-4791238.4126578001
+elliptic 800 x 1500 km (A),f_sat_max,0
+elliptic 800 x 1500 km (A),f_t_end,3243.5661475781194
+elliptic 800 x 1500 km (A),f_t_err_out,160.27937272778374
+elliptic 800 x 1500 km (A),f_t_err_win,158.12237272777344
+elliptic 800 x 1500 km (A),f_t_fairing,199.49937272797101
+elliptic 800 x 1500 km (A),f_t_ign2,157.12337272776867
+elliptic 800 x 1500 km (A),f_t_q_max,64.839999999945547
+elliptic 800 x 1500 km (A),f_t_reign,3236.0419919818951
+elliptic 800 x 1500 km (A),f_t_sep1,155.12337272776867
+elliptic 800 x 1500 km (A),f_table_cmd_diff_deg,0.083123990230162467
+elliptic 800 x 1500 km (A),f_unstable,0
+elliptic 800 x 1500 km (A),f_v5_1,-0.00068785343319177628
+elliptic 800 x 1500 km (A),f_v5_2,-0.00031525548547506332
+elliptic 800 x 1500 km (A),f_vx_ig,3946.1687677391319
+elliptic 800 x 1500 km (A),f_vy_ig,-5344.6388770100584
+elliptic 800 x 1500 km (A),f_vz_ig,-2993.4165242789777
+elliptic 800 x 1500 km (A),fg_alt_start,73903.403401033953
+elliptic 800 x 1500 km (A),fg_calls,254
+elliptic 800 x 1500 km (A),fg_calls_held,0
+elliptic 800 x 1500 km (A),fg_calls_reduced,0
+elliptic 800 x 1500 km (A),fg_coast_ok,1
+elliptic 800 x 1500 km (A),fg_cut_late,0
+elliptic 800 x 1500 km (A),fg_cut_stage1,1
+elliptic 800 x 1500 km (A),fg_decreases,0
+elliptic 800 x 1500 km (A),fg_dv2,336.27596848415124
+elliptic 800 x 1500 km (A),fg_f_last_decrease,0
+elliptic 800 x 1500 km (A),fg_failed,0
+elliptic 800 x 1500 km (A),fg_failures,0
+elliptic 800 x 1500 km (A),fg_flags,0
+elliptic 800 x 1500 km (A),fg_max_ldot,0.0033938673838612532
+elliptic 800 x 1500 km (A),fg_max_rho,0.045309726253935499
+elliptic 800 x 1500 km (A),fg_max_rho_flag,0
+elliptic 800 x 1500 km (A),fg_max_tgo_up,0.0041235842141134071
+elliptic 800 x 1500 km (A),fg_monotonic,1
+elliptic 800 x 1500 km (A),fg_pre2_conv,1
+elliptic 800 x 1500 km (A),fg_pre2_it,2
+elliptic 800 x 1500 km (A),fg_pre_conv,1
+elliptic 800 x 1500 km (A),fg_pre_it,20
+elliptic 800 x 1500 km (A),fg_q_start,220.94510155173049
+elliptic 800 x 1500 km (A),fg_r_apo_pred,7178139.5139909098
+elliptic 800 x 1500 km (A),fg_reductions,0
+elliptic 800 x 1500 km (A),fg_t_apo_pred,3239.8038145600176
+elliptic 800 x 1500 km (A),fg_t_armed1,407.64437272465489
+elliptic 800 x 1500 km (A),fg_t_cut1,411.70367096641587
+elliptic 800 x 1500 km (A),fg_t_cut2,3243.5661475781194
+elliptic 800 x 1500 km (A),fg_t_freeze1,406.70337272467714
+elliptic 800 x 1500 km (A),fg_t_freeze2,3238.5659919824093
+elliptic 800 x 1500 km (A),fg_t_ig,3236.0419919818951
+elliptic 800 x 1500 km (A),fg_t_last_decrease,-1
+elliptic 800 x 1500 km (A),fg_t_start,157.12337272776867
+elliptic 800 x 1500 km (A),fg_tb2_pred,7.5236451562452658
+elliptic 800 x 1500 km (A),fg_tcut_pred_first,420.73578360104841
+elliptic 800 x 1500 km (A),fg_tcut_pred_max,420.80122772086014
+elliptic 800 x 1500 km (A),fg_tcut_pred_min,411.64176147726744
+elliptic 800 x 1500 km (A),fg_tgo_freeze1,4.9992913664862613
+elliptic 800 x 1500 km (A),fg_tgo_freeze2,4.9995078517040383
+elliptic 800 x 1500 km (A),m_inc_deg,51.600000000000001
+elliptic 800 x 1500 km (A),m_lat,35
+elliptic 800 x 1500 km (A),m_payload,300
+elliptic 800 x 1500 km (A),p_alt_fairing,113805.60818905011
+elliptic 800 x 1500 km (A),p_alt_sep1,71833.18328859657
+elliptic 800 x 1500 km (A),p_ang_prog_peg_deg,3.8413849451662836
+elliptic 800 x 1500 km (A),p_bias,-3654.0003542974591
+elliptic 800 x 1500 km (A),p_bias_err0,3657.5244580963627
+elliptic 800 x 1500 km (A),p_bias_err1,-3.5241037989035249
+elliptic 800 x 1500 km (A),p_bias_err2,0.0033944780007004738
+elliptic 800 x 1500 km (A),p_burn2,7.524147651617568
+elliptic 800 x 1500 km (A),p_cpu,41.902409474000002
+elliptic 800 x 1500 km (A),p_cpu_flight,3.1715934699999999
+elliptic 800 x 1500 km (A),p_da,-0.014535081572830677
+elliptic 800 x 1500 km (A),p_de,-2.2240727592937048e-09
+elliptic 800 x 1500 km (A),p_di_deg,-0.00018033872487452005
+elliptic 800 x 1500 km (A),p_dr,0.0033944780007004738
+elliptic 800 x 1500 km (A),p_flights,13
+elliptic 800 x 1500 km (A),p_fpa_deg,0.00014405327804852108
+elliptic 800 x 1500 km (A),p_fpa_sep1_deg,17.592848710306292
+elliptic 800 x 1500 km (A),p_fres1,0.030348228290677071
+elliptic 800 x 1500 km (A),p_fres2,0.014535081572830677
+elliptic 800 x 1500 km (A),p_ha_km,1499.9999680460244
+elliptic 800 x 1500 km (A),p_hp_km,800.00000288381148
+elliptic 800 x 1500 km (A),p_last_prop,2600
+elliptic 800 x 1500 km (A),p_loss_drag,96.560843016324327
+elliptic 800 x 1500 km (A),p_loss_gravity,1386.2238552936703
+elliptic 800 x 1500 km (A),p_loss_ideal,9230.0966277647403
+elliptic 800 x 1500 km (A),p_loss_pressure,74.999533645693603
+elliptic 800 x 1500 km (A),p_loss_steering,16.605112483784882
+elliptic 800 x 1500 km (A),p_mass_check_rel,3.4839662577732226e-12
+elliptic 800 x 1500 km (A),p_max_rate_cmd_dps,1.5695053949350444
+elliptic 800 x 1500 km (A),p_ok,1
+elliptic 800 x 1500 km (A),p_psi_deg,47.302851487588555
+elliptic 800 x 1500 km (A),p_q_ign2,220.83158497565438
+elliptic 800 x 1500 km (A),p_q_max,38513.859722207089
+elliptic 800 x 1500 km (A),p_remaining,120.95290081569672
+elliptic 800 x 1500 km (A),p_remaining_last,120.95290081569672
+elliptic 800 x 1500 km (A),p_sigma_deg,49.166699591293877
+elliptic 800 x 1500 km (A),p_steps,41928
+elliptic 800 x 1500 km (A),p_t_cut1,411.70378120530887
+elliptic 800 x 1500 km (A),p_t_cut2,3243.5839591934691
+elliptic 800 x 1500 km (A),p_t_fairing,199.50240242208858
+elliptic 800 x 1500 km (A),p_t_hold_end,15.58141956751296
+elliptic 800 x 1500 km (A),p_t_ig,3236.0598115418516
+elliptic 800 x 1500 km (A),p_t_ign2,157.12337272730278
+elliptic 800 x 1500 km (A),p_t_ign3,-1
+elliptic 800 x 1500 km (A),p_t_q_max,64.841419567509519
+elliptic 800 x 1500 km (A),p_t_sep1,155.12337272730278
+elliptic 800 x 1500 km (A),p_t_sep2,-1
+elliptic 800 x 1500 km (A),p_t_vertical,9.4163632230466643
+elliptic 800 x 1500 km (A),p_theta_deg,2.7994854911942091
+elliptic 800 x 1500 km (A),p_two_burn,1
+elliptic 800 x 1500 km (A),p_v5_1,-0.030348228290677071
+elliptic 800 x 1500 km (A),p_v5_2,-0.014535081572830677
+elliptic 800 x 1500 km (A),p_v_sep1,3435.0323471632182
+elliptic 800 x 1500 km (A),p_vair_cut1,7655.7072833271268
+elliptic 800 x 1500 km (A),pg_alt_start,73906.724566109478
+elliptic 800 x 1500 km (A),pg_calls,254
+elliptic 800 x 1500 km (A),pg_calls_held,0
+elliptic 800 x 1500 km (A),pg_calls_reduced,0
+elliptic 800 x 1500 km (A),pg_coast_ok,1
+elliptic 800 x 1500 km (A),pg_cut_late,0
+elliptic 800 x 1500 km (A),pg_cut_stage1,1
+elliptic 800 x 1500 km (A),pg_decreases,0
+elliptic 800 x 1500 km (A),pg_dv2,336.27609336120167
+elliptic 800 x 1500 km (A),pg_f_last_decrease,0
+elliptic 800 x 1500 km (A),pg_failed,0
+elliptic 800 x 1500 km (A),pg_failures,0
+elliptic 800 x 1500 km (A),pg_flags,0
+elliptic 800 x 1500 km (A),pg_max_ldot,0.0033957574279906183
+elliptic 800 x 1500 km (A),pg_max_rho,0.044630662244183619
+elliptic 800 x 1500 km (A),pg_max_rho_flag,0
+elliptic 800 x 1500 km (A),pg_max_tgo_up,0.0041386243006513723
+elliptic 800 x 1500 km (A),pg_monotonic,1
+elliptic 800 x 1500 km (A),pg_pre2_conv,1
+elliptic 800 x 1500 km (A),pg_pre2_it,2
+elliptic 800 x 1500 km (A),pg_pre_conv,1
+elliptic 800 x 1500 km (A),pg_pre_it,20
+elliptic 800 x 1500 km (A),pg_q_start,220.83158497565438
+elliptic 800 x 1500 km (A),pg_r_apo_pred,7178139.4123393884
+elliptic 800 x 1500 km (A),pg_reductions,0
+elliptic 800 x 1500 km (A),pg_t_apo_pred,3239.8216302337723
+elliptic 800 x 1500 km (A),pg_t_armed1,407.65275179689866
+elliptic 800 x 1500 km (A),pg_t_cut1,411.70378120530887
+elliptic 800 x 1500 km (A),pg_t_cut2,3243.5839591934691
+elliptic 800 x 1500 km (A),pg_t_freeze1,406.70275179689952
+elliptic 800 x 1500 km (A),pg_t_freeze2,3238.5833116120348
+elliptic 800 x 1500 km (A),pg_t_ig,3236.0598115418516
+elliptic 800 x 1500 km (A),pg_t_last_decrease,-1
+elliptic 800 x 1500 km (A),pg_t_start,157.12337272730278
+elliptic 800 x 1500 km (A),pg_tb2_pred,7.5236373838411588
+elliptic 800 x 1500 km (A),pg_tcut_pred_first,420.73587648703858
+elliptic 800 x 1500 km (A),pg_tcut_pred_max,420.80125124830715
+elliptic 800 x 1500 km (A),pg_tcut_pred_min,411.6418476963305
+elliptic 800 x 1500 km (A),pg_tgo_freeze1,5
+elliptic 800 x 1500 km (A),pg_tgo_freeze2,5
+elliptic 800 x 1500 km (A),v6_dalt_sep1,-3.9601502809673548
+elliptic 800 x 1500 km (A),v6_dr_sep1,5.5014468338306477
+elliptic 800 x 1500 km (A),v6_dspeed_sep1_rel,4.9099109295906237e-06
+elliptic 800 x 1500 km (A),v6_dt_sep1,4.6588866098318249e-10
+elliptic 800 x 1500 km (A),v6_dvdir_sep1_deg,0.0010115095660022889
+propellant depletion (A500, payload 1.1 x capability),f_alpha_atm_deg,2.2175631135856855
+propellant depletion (A500, payload 1.1 x capability),f_alpha_maxq_deg,0.0076081712286030084
+propellant depletion (A500, payload 1.1 x capability),f_ang_prog_peg_deg,5.0453699512925336
+propellant depletion (A500, payload 1.1 x capability),f_burn2,0
+propellant depletion (A500, payload 1.1 x capability),f_cpu,32.991774626000002
+propellant depletion (A500, payload 1.1 x capability),f_cutlen1,-1
+propellant depletion (A500, payload 1.1 x capability),f_cutlen2,-1
+propellant depletion (A500, payload 1.1 x capability),f_da,-332871.45696792845
+propellant depletion (A500, payload 1.1 x capability),f_de,0.0051498968469490258
+propellant depletion (A500, payload 1.1 x capability),f_depleted,1
+propellant depletion (A500, payload 1.1 x capability),f_di_deg,0.010877714238724195
+propellant depletion (A500, payload 1.1 x capability),f_dr,-300011.79445528146
+propellant depletion (A500, payload 1.1 x capability),f_err_coast_deg,0
+propellant depletion (A500, payload 1.1 x capability),f_err_ign_deg,0.42256342010288461
+propellant depletion (A500, payload 1.1 x capability),f_err_out_deg,0.42256343013333375
+propellant depletion (A500, payload 1.1 x capability),f_err_stage1_deg,0.33506725609199323
+propellant depletion (A500, payload 1.1 x capability),f_err_upper_deg,0.42256342010288461
+propellant depletion (A500, payload 1.1 x capability),f_err_win_deg,0.13112229145397314
+propellant depletion (A500, payload 1.1 x capability),f_events_d4,0
+propellant depletion (A500, payload 1.1 x capability),f_events_ok,1
+propellant depletion (A500, payload 1.1 x capability),f_finite,1
+propellant depletion (A500, payload 1.1 x capability),f_fpa_deg,0.065761591476966141
+propellant depletion (A500, payload 1.1 x capability),f_frames,432017
+propellant depletion (A500, payload 1.1 x capability),f_frames_coast,0
+propellant depletion (A500, payload 1.1 x capability),f_fres1,-1
+propellant depletion (A500, payload 1.1 x capability),f_fres2,-1
+propellant depletion (A500, payload 1.1 x capability),f_gi_min,49.704559560553719
+propellant depletion (A500, payload 1.1 x capability),f_gimbal_max_deg,0.35021175983346847
+propellant depletion (A500, payload 1.1 x capability),f_gimbal_rate_max_dps,1.070412305685589
+propellant depletion (A500, payload 1.1 x capability),f_gr_min,9.9653671302677758
+propellant depletion (A500, payload 1.1 x capability),f_ha_km,200.83598541457673
+propellant depletion (A500, payload 1.1 x capability),f_hp_km,133.4211006495664
+propellant depletion (A500, payload 1.1 x capability),f_mass_check_rel,6.4522057746726472e-11
+propellant depletion (A500, payload 1.1 x capability),f_mass_sum_vs_model_rel,0
+propellant depletion (A500, payload 1.1 x capability),f_max_rate_cmd_dps,1.8559996346118655
+propellant depletion (A500, payload 1.1 x capability),f_orbit_da,12696.092098853551
+propellant depletion (A500, payload 1.1 x capability),f_orbit_de,0.0013179852261626431
+propellant depletion (A500, payload 1.1 x capability),f_p3_ok,1
+propellant depletion (A500, payload 1.1 x capability),f_pass_alpha,1
+propellant depletion (A500, payload 1.1 x capability),f_pass_att,1
+propellant depletion (A500, payload 1.1 x capability),f_pass_margins,1
+propellant depletion (A500, payload 1.1 x capability),f_pass_sat,1
+propellant depletion (A500, payload 1.1 x capability),f_pm_min,41.796648678244225
+propellant depletion (A500, payload 1.1 x capability),f_q_fairing,0.34375916010343216
+propellant depletion (A500, payload 1.1 x capability),f_q_max,37212.319789957481
+propellant depletion (A500, payload 1.1 x capability),f_rcs_sat,0
+propellant depletion (A500, payload 1.1 x capability),f_reached,0
+propellant depletion (A500, payload 1.1 x capability),f_remaining,0
+propellant depletion (A500, payload 1.1 x capability),f_remaining_last,0
+propellant depletion (A500, payload 1.1 x capability),f_sat_max,0
+propellant depletion (A500, payload 1.1 x capability),f_t_end,432.01603053633289
+propellant depletion (A500, payload 1.1 x capability),f_t_err_out,160.52637272778492
+propellant depletion (A500, payload 1.1 x capability),f_t_err_win,158.12237272777344
+propellant depletion (A500, payload 1.1 x capability),f_t_fairing,200.19037272797431
+propellant depletion (A500, payload 1.1 x capability),f_t_ign2,157.12337272776867
+propellant depletion (A500, payload 1.1 x capability),f_t_q_max,65.723999999949768
+propellant depletion (A500, payload 1.1 x capability),f_t_sep1,155.12337272776867
+propellant depletion (A500, payload 1.1 x capability),f_table_cmd_diff_deg,0.098141120980691415
+propellant depletion (A500, payload 1.1 x capability),f_unstable,0
+propellant depletion (A500, payload 1.1 x capability),fg_alt_start,72953.606102045625
+propellant depletion (A500, payload 1.1 x capability),fg_calls,274
+propellant depletion (A500, payload 1.1 x capability),fg_calls_held,0
+propellant depletion (A500, payload 1.1 x capability),fg_calls_reduced,0
+propellant depletion (A500, payload 1.1 x capability),fg_coast_ok,1
+propellant depletion (A500, payload 1.1 x capability),fg_cut_late,0
+propellant depletion (A500, payload 1.1 x capability),fg_cut_stage1,-1
+propellant depletion (A500, payload 1.1 x capability),fg_decreases,0
+propellant depletion (A500, payload 1.1 x capability),fg_dv2,0
+propellant depletion (A500, payload 1.1 x capability),fg_f_last_decrease,0
+propellant depletion (A500, payload 1.1 x capability),fg_failed,0
+propellant depletion (A500, payload 1.1 x capability),fg_failures,0
+propellant depletion (A500, payload 1.1 x capability),fg_flags,0
+propellant depletion (A500, payload 1.1 x capability),fg_max_ldot,0.0031147703324353035
+propellant depletion (A500, payload 1.1 x capability),fg_max_rho,0.046369536160696723
+propellant depletion (A500, payload 1.1 x capability),fg_max_rho_flag,0
+propellant depletion (A500, payload 1.1 x capability),fg_max_tgo_up,0.0050861488241480401
+propellant depletion (A500, payload 1.1 x capability),fg_monotonic,1
+propellant depletion (A500, payload 1.1 x capability),fg_pre2_conv,0
+propellant depletion (A500, payload 1.1 x capability),fg_pre2_it,0
+propellant depletion (A500, payload 1.1 x capability),fg_pre_conv,1
+propellant depletion (A500, payload 1.1 x capability),fg_pre_it,20
+propellant depletion (A500, payload 1.1 x capability),fg_q_start,232.2929114523786
+propellant depletion (A500, payload 1.1 x capability),fg_r_apo_pred,0
+propellant depletion (A500, payload 1.1 x capability),fg_reductions,0
+propellant depletion (A500, payload 1.1 x capability),fg_t_apo_pred,-1
+propellant depletion (A500, payload 1.1 x capability),fg_t_armed1,-1
+propellant depletion (A500, payload 1.1 x capability),fg_t_cut1,-1
+propellant depletion (A500, payload 1.1 x capability),fg_t_cut2,-1
+propellant depletion (A500, payload 1.1 x capability),fg_t_freeze1,429.67537272413392
+propellant depletion (A500, payload 1.1 x capability),fg_t_freeze2,-1
+propellant depletion (A500, payload 1.1 x capability),fg_t_ig,-1
+propellant depletion (A500, payload 1.1 x capability),fg_t_last_decrease,-1
+propellant depletion (A500, payload 1.1 x capability),fg_t_start,157.12337272776867
+propellant depletion (A500, payload 1.1 x capability),fg_tb2_pred,0
+propellant depletion (A500, payload 1.1 x capability),fg_tcut_pred_first,443.81560508393477
+propellant depletion (A500, payload 1.1 x capability),fg_tcut_pred_max,443.91526011429681
+propellant depletion (A500, payload 1.1 x capability),fg_tcut_pred_min,434.56506706289258
+propellant depletion (A500, payload 1.1 x capability),fg_tgo_freeze1,4.9999047015923566
+propellant depletion (A500, payload 1.1 x capability),fg_tgo_freeze2,-1
+propellant depletion (A500, payload 1.1 x capability),m_inc_deg,51.600000000000001
+propellant depletion (A500, payload 1.1 x capability),m_lat,35
+propellant depletion (A500, payload 1.1 x capability),m_payload,561
+propellant depletion (A500, payload 1.1 x capability),p_alt_fairing,112849.5558845019
+propellant depletion (A500, payload 1.1 x capability),p_alt_sep1,70905.683440786786
+propellant depletion (A500, payload 1.1 x capability),p_ang_prog_peg_deg,5.0394064098508071
+propellant depletion (A500, payload 1.1 x capability),p_bias,-3631.3554745577276
+propellant depletion (A500, payload 1.1 x capability),p_bias_err0,3634.5170442918316
+propellant depletion (A500, payload 1.1 x capability),p_bias_err1,-3.1615697341039777
+propellant depletion (A500, payload 1.1 x capability),p_bias_err2,0.0027443878352642059
+propellant depletion (A500, payload 1.1 x capability),p_burn2,2.114831628376578
+propellant depletion (A500, payload 1.1 x capability),p_cpu,55.162109567999998
+propellant depletion (A500, payload 1.1 x capability),p_cpu_flight,3.4853286259999998
+propellant depletion (A500, payload 1.1 x capability),p_da,-0.036546632647514343
+propellant depletion (A500, payload 1.1 x capability),p_de,1.0965112029768314e-06
+propellant depletion (A500, payload 1.1 x capability),p_di_deg,-8.1500293683892867e-05
+propellant depletion (A500, payload 1.1 x capability),p_dr,0.0027443878352642059
+propellant depletion (A500, payload 1.1 x capability),p_flights,16
+propellant depletion (A500, payload 1.1 x capability),p_fpa_deg,6.2824611554469236e-05
+propellant depletion (A500, payload 1.1 x capability),p_fpa_sep1_deg,18.206500924481112
+propellant depletion (A500, payload 1.1 x capability),p_fres1,0.026148436591029167
+propellant depletion (A500, payload 1.1 x capability),p_fres2,0.036546632647514343
+propellant depletion (A500, payload 1.1 x capability),p_ha_km,500.00750540760345
+propellant depletion (A500, payload 1.1 x capability),p_hp_km,499.99242149913124
+propellant depletion (A500, payload 1.1 x capability),p_last_prop,2600
+propellant depletion (A500, payload 1.1 x capability),p_loss_drag,92.368554161750225
+propellant depletion (A500, payload 1.1 x capability),p_loss_gravity,1424.8987495583588
+propellant depletion (A500, payload 1.1 x capability),p_loss_ideal,9180.1890775828451
+propellant depletion (A500, payload 1.1 x capability),p_loss_pressure,75.193410386039218
+propellant depletion (A500, payload 1.1 x capability),p_loss_steering,13.783932117160038
+propellant depletion (A500, payload 1.1 x capability),p_mass_check_rel,3.0490955452882551e-12
+propellant depletion (A500, payload 1.1 x capability),p_max_rate_cmd_dps,1.854635710850401
+propellant depletion (A500, payload 1.1 x capability),p_ok,1
+propellant depletion (A500, payload 1.1 x capability),p_psi_deg,47.282793025716444
+propellant depletion (A500, payload 1.1 x capability),p_q_ign2,232.1769466400082
+propellant depletion (A500, payload 1.1 x capability),p_q_max,37210.578430612157
+propellant depletion (A500, payload 1.1 x capability),p_remaining,-45.16477798902568
+propellant depletion (A500, payload 1.1 x capability),p_remaining_last,-45.16477798902568
+propellant depletion (A500, payload 1.1 x capability),p_sigma_deg,49.166699591293877
+propellant depletion (A500, payload 1.1 x capability),p_steps,43684
+propellant depletion (A500, payload 1.1 x capability),p_t_cut1,434.67637808865379
+propellant depletion (A500, payload 1.1 x capability),p_t_cut2,3160.9875745147219
+propellant depletion (A500, payload 1.1 x capability),p_t_fairing,200.1956741645688
+propellant depletion (A500, payload 1.1 x capability),p_t_hold_end,15.583442996126703
+propellant depletion (A500, payload 1.1 x capability),p_t_ig,3158.8727428863453
+propellant depletion (A500, payload 1.1 x capability),p_t_ign2,157.12337272730281
+propellant depletion (A500, payload 1.1 x capability),p_t_ign3,-1
+propellant depletion (A500, payload 1.1 x capability),p_t_q_max,65.723442996123708
+propellant depletion (A500, payload 1.1 x capability),p_t_sep1,155.12337272730281
+propellant depletion (A500, payload 1.1 x capability),p_t_sep2,-1
+propellant depletion (A500, payload 1.1 x capability),p_t_vertical,9.8320108787765133
+propellant depletion (A500, payload 1.1 x capability),p_theta_deg,2.3654999335085281
+propellant depletion (A500, payload 1.1 x capability),p_two_burn,1
+propellant depletion (A500, payload 1.1 x capability),p_v5_1,-0.026148436591029167
+propellant depletion (A500, payload 1.1 x capability),p_v5_2,-0.036546632647514343
+propellant depletion (A500, payload 1.1 x capability),p_v_sep1,3288.5825816438869
+propellant depletion (A500, payload 1.1 x capability),p_vair_cut1,7573.9444313617187
+propellant depletion (A500, payload 1.1 x capability),pg_alt_start,72956.851673785597
+propellant depletion (A500, payload 1.1 x capability),pg_calls,275
+propellant depletion (A500, payload 1.1 x capability),pg_calls_held,0
+propellant depletion (A500, payload 1.1 x capability),pg_calls_reduced,0
+propellant depletion (A500, payload 1.1 x capability),pg_coast_ok,1
+propellant depletion (A500, payload 1.1 x capability),pg_cut_late,0
+propellant depletion (A500, payload 1.1 x capability),pg_cut_stage1,1
+propellant depletion (A500, payload 1.1 x capability),pg_decreases,0
+propellant depletion (A500, payload 1.1 x capability),pg_dv2,86.115581595423464
+propellant depletion (A500, payload 1.1 x capability),pg_f_last_decrease,0
+propellant depletion (A500, payload 1.1 x capability),pg_failed,0
+propellant depletion (A500, payload 1.1 x capability),pg_failures,0
+propellant depletion (A500, payload 1.1 x capability),pg_flags,0
+propellant depletion (A500, payload 1.1 x capability),pg_max_ldot,0.0031168452524334921
+propellant depletion (A500, payload 1.1 x capability),pg_max_rho,0.046450756725525705
+propellant depletion (A500, payload 1.1 x capability),pg_max_rho_flag,0
+propellant depletion (A500, payload 1.1 x capability),pg_max_tgo_up,0.0050801812503209476
+propellant depletion (A500, payload 1.1 x capability),pg_monotonic,1
+propellant depletion (A500, payload 1.1 x capability),pg_pre2_conv,1
+propellant depletion (A500, payload 1.1 x capability),pg_pre2_it,2
+propellant depletion (A500, payload 1.1 x capability),pg_pre_conv,1
+propellant depletion (A500, payload 1.1 x capability),pg_pre_it,20
+propellant depletion (A500, payload 1.1 x capability),pg_q_start,232.1769466400082
+propellant depletion (A500, payload 1.1 x capability),pg_r_apo_pred,6878136.9961605733
+propellant depletion (A500, payload 1.1 x capability),pg_reductions,0
+propellant depletion (A500, payload 1.1 x capability),pg_t_apo_pred,3159.930073886329
+propellant depletion (A500, payload 1.1 x capability),pg_t_armed1,432.5253168995626
+propellant depletion (A500, payload 1.1 x capability),pg_t_cut1,434.67637808865379
+propellant depletion (A500, payload 1.1 x capability),pg_t_cut2,3160.9875745147219
+propellant depletion (A500, payload 1.1 x capability),pg_t_freeze1,429.67531689956519
+propellant depletion (A500, payload 1.1 x capability),pg_t_freeze2,3158.8727428863453
+propellant depletion (A500, payload 1.1 x capability),pg_t_ig,3158.8727428863453
+propellant depletion (A500, payload 1.1 x capability),pg_t_last_decrease,-1
+propellant depletion (A500, payload 1.1 x capability),pg_t_start,157.12337272730281
+propellant depletion (A500, payload 1.1 x capability),pg_tb2_pred,2.1146619999668417
+propellant depletion (A500, payload 1.1 x capability),pg_tcut_pred_first,443.81567804098728
+propellant depletion (A500, payload 1.1 x capability),pg_tcut_pred_max,443.91518567828621
+propellant depletion (A500, payload 1.1 x capability),pg_tcut_pred_min,434.56505982179618
+propellant depletion (A500, payload 1.1 x capability),pg_tgo_freeze1,5
+propellant depletion (A500, payload 1.1 x capability),pg_tgo_freeze2,2.1144986098588561
+propellant depletion (A500, payload 1.1 x capability),v6_dalt_sep1,-3.8819041205570102
+propellant depletion (A500, payload 1.1 x capability),v6_dr_sep1,5.2315774054223922
+propellant depletion (A500, payload 1.1 x capability),v6_dspeed_sep1_rel,4.8823259462584405e-06
+propellant depletion (A500, payload 1.1 x capability),v6_dt_sep1,4.6586023927375209e-10
+propellant depletion (A500, payload 1.1 x capability),v6_dvdir_sep1_deg,0.0010463587320072836

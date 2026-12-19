@@ -1,0 +1,5 @@
+rocket,case,key,iteration,value,pass,err_out_deg,t_err_out_s,err_win_deg,t_err_win_s,sat_max_s,t_sat_max_s,alpha_maxq_deg,gimbal_max_deg,gimbal_rate_max_dps,rcs_sat_s,finite,events_ok,p3_ok,p3_min
+A,"correct bracket [15 pass, 0.1 fail]",gimbal_deg,0,1.224744871,0,179.9981704,105.783,179.628096,155.3793727,96.225,55.429,179.6918952,1.224744912,1985.069572,0,1,0,0,-12.58798177
+A,"wrong bracket [0.3 'pass', 0.1 fail]",gimbal_deg,0,0.1732050808,0,179.9954391,55.118,179.9849606,155.3533727,154.927,0.197,92.26069267,0.1732050863,7708.058849,0,1,0,0,-5.135245833
+A,"correct bracket [15 pass, 0.1 fail]",gimbal_deg,1,15,1,0.8879273883,158.6093727,1.010253266,410.9962332,0,0,2.608759804,2.529623952,4.509599102,0,1,1,1,13.63691168
+A,"wrong bracket [0.3 'pass', 0.1 fail]",gimbal_deg,1,0.3,0,179.9998674,50.957,179.9688945,155.4253727,154.792,0.332,89.32255019,0.2999999977,5834.745816,0,1,0,0,-7.561251176

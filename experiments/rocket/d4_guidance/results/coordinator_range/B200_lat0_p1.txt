@@ -1,0 +1,35 @@
+B200-0.1 plan: ok theta_k 2.8857 deg, psi 89.8936 deg (Sigma_I 89.9000), remaining 5769.783 kg, bias 0.0 m, 25 flights, 17.9 s
+    scan theta 0.500: ok 1493.012 kg 
+    scan theta 1.000: ok 3009.788 kg 
+    scan theta 1.500: ok 4757.496 kg 
+    scan theta 2.000: ok 5390.309 kg 
+    scan theta 2.500: ok 5706.821 kg 
+    scan theta 3.000: ok 5761.605 kg 
+    scan theta 3.500: ok 5578.525 kg 
+    scan theta 4.000: fail 6000.000 kg PEG convergence failure
+    scan theta 4.500: fail 5910.147 kg ground
+    scan theta 5.000: fail 6000.000 kg ground
+    scan theta 5.500: fail 6000.000 kg ground
+    scan theta 6.000: fail 6000.000 kg ground
+    search theta 2.80902: ok 5767.9766 kg 
+    search theta 2.69098: ok 5753.3879 kg 
+    search theta 2.87167: ok 5769.7491 kg 
+    search theta 2.86967: ok 5769.7435 kg 
+    search theta 2.87401: ok 5769.7553 kg 
+    search theta 2.92214: ok 5768.9967 kg 
+    search theta 2.90463: ok 5769.2085 kg 
+    search theta 2.88571: ok 5769.7832 kg 
+    search theta 2.89294: ok 5769.6594 kg 
+    search theta 2.88124: ok 5769.7702 kg 
+    search theta 2.88847: ok 5769.7704 kg 
+    search theta 2.88371: ok 5769.7739 kg 
+B200-0.1 6DOF: reached da -0.000 m, de 1.027e-05, di 0.000003 deg, remaining 5769.753 kg, cpu 32.4 s
+    t      0.000  lift-off
+    t    147.100  stage 1 burnout and separation
+    t    149.100  stage 2 ignition
+    t    197.572  fairing separation
+    t    360.556  stage 2 burnout and separation
+    t    362.556  stage 3 ignition
+    t    372.293  guidance cutoff (stage 3)
+    t    372.293  final shutdown
+METRICS f_alpha_atm_deg=2.4128219366402126 f_alpha_maxq_deg=0.036304950058490409 f_ang_prog_peg_deg=4.2655047109341924 f_burn2=0 f_cpu=32.359464457999998 f_cutlen1=0.00040665297281607452 f_cutlen2=-1 f_da=-2.54092738032341e-05 f_de=1.0273627853151867e-05 f_depleted=0 f_di_deg=2.9472350211310959e-06 f_dr=-0.22282153647392988 f_err_coast_deg=0 f_err_ign_deg=0.31200584273095922 f_err_out_deg=0.31200583488584044 f_err_stage1_deg=0.26562744420397105 f_err_upper_deg=0.31200584273095922 f_err_win_deg=0.15419099483376142 f_events_d4=1 f_events_ok=1 f_finite=1 f_fpa_deg=-0.00058863231754038045 f_frames=372294 f_frames_coast=0 f_fres1=2.54092738032341e-05 f_fres2=-1 f_gi_min=54.944237048473852 f_gimbal_max_deg=0.55223813667272037 f_gimbal_rate_max_dps=2.2044734366992342 f_gr_min=10.969964511890332 f_ha_km=200.06758130609524 f_hp_km=199.93241864308621 f_mass_check_rel=-2.089500044315747e-10 f_mass_sum_vs_model_rel=0 f_max_rate_cmd_dps=1.6379912974318778 f_orbit_da=379.36335445381701 f_orbit_de=0.0030773313375770084 f_p3_ok=1 f_pass_alpha=1 f_pass_att=1 f_pass_margins=1 f_pass_sat=1 f_pm_min=48.47171611264875 f_q_fairing=0.35502528047235571 f_q_max=43548.587337710247 f_rcs_sat=0 f_reached=1 f_remaining=5769.7532420532498 f_remaining_last=5769.7532420532498 f_sat_max=0 f_t_end=372.2930472747617 f_t_err_out=152.33374999986825 f_t_err_win=150.09874999985757 f_t_fairing=197.57175000008425 f_t_ign2=149.0997499998528 f_t_q_max=69.128999999966027 f_t_sep1=147.0997499998528 f_table_cmd_diff_deg=0.092447913636904938 f_unstable=0 f_v5_1=-2.54092738032341e-05 fg_alt_start=68656.642776343971 fg_calls=220 fg_calls_held=0 fg_calls_reduced=0 fg_coast_ok=1 fg_cut_late=0 fg_cut_stage1=2 fg_decreases=0 fg_dv2=0 fg_f_last_decrease=0 fg_failed=0 fg_failures=0 fg_flags=0 fg_max_ldot=0.0055369363600545488 fg_max_rho=0.047791223245291087 fg_max_rho_flag=0 fg_max_tgo_up=0.012295251766403226 fg_monotonic=1 fg_pre2_conv=0 fg_pre2_it=0 fg_pre_conv=1 fg_pre_it=25 fg_q_start=401.77010925722698 fg_r_apo_pred=0 fg_reductions=0 fg_t_apo_pred=-1 fg_t_armed1=367.29364062190712 fg_t_cut1=372.2930472747617 fg_t_cut2=-1 fg_t_freeze1=367.29364062190712 fg_t_freeze2=-1 fg_t_ig=-1 fg_t_last_decrease=-1 fg_t_start=149.0997499998528 fg_tb2_pred=0 fg_tcut_pred_first=389.1989728107219 fg_tcut_pred_max=389.20684748074768 fg_tcut_pred_min=372.29291374436923 fg_tgo_freeze1=4.9992731224621139 fg_tgo_freeze2=-1 m_inc_deg=0.10000000000000001 m_lat=0 m_payload=1 p_alt_fairing=113250.56523924973 p_alt_sep1=66664.05555171892 p_ang_prog_peg_deg=4.2496453773830547 p_bias=0 p_burn2=0 p_cpu=17.945259389 p_cpu_flight=0.55369797600000004 p_da=-0.0027248114347457886 p_de=1.2902349833525764e-05 p_di_deg=2.8375524805542511e-06 p_dr=-0.27599882241338491 p_flights=25 p_fpa_deg=-0.00073924635936858257 p_fpa_sep1_deg=18.666501558791438 p_fres1=0.0027248114347457886 p_fres2=0 p_ha_km=200.08487069997938 p_hp_km=199.91512385039684 p_last_prop=6000 p_loss_drag=38.682291081368845 p_loss_gravity=1387.9120398150665 p_loss_ideal=8846.3508644553767 p_loss_pressure=75.000400227381022 p_loss_steering=40.178580382769731 p_mass_check_rel=8.8577154319304103e-13 p_max_rate_cmd_dps=1.6413932389376609 p_ok=1 p_psi_deg=89.893645435270244 p_q_ign2=401.10893675129671 p_q_max=43543.658310659914 p_remaining=5769.7831885313426 p_remaining_last=5769.7831885313426 p_sigma_deg=89.899999999999807 p_steps=7452 p_t_cut1=372.29178080619829 p_t_cut2=-1 p_t_fairing=197.56080799361769 p_t_hold_end=15.83026899130458 p_t_ig=-1 p_t_ign2=149.09975000000617 p_t_ign3=362.55564062501003 p_t_q_max=69.1302689913027 p_t_sep1=147.09975000000617 p_t_sep2=360.55564062501003 p_t_vertical=9.5627097994623895 p_theta_deg=2.8857093158583362 p_two_burn=0 p_v5_1=-0.0027248114347457886 p_v_sep1=3156.3719522429724 p_vair_cut1=7304.5775529488747 pg_alt_start=68668.05226731766 pg_calls=220 pg_calls_held=0 pg_calls_reduced=0 pg_coast_ok=1 pg_cut_late=0 pg_cut_stage1=2 pg_decreases=0 pg_dv2=0 pg_f_last_decrease=0 pg_failed=0 pg_failures=0 pg_flags=0 pg_max_ldot=0.0049793926852723588 pg_max_rho=0.048512583190815368 pg_max_rho_flag=0 pg_max_tgo_up=0.012301497323420563 pg_monotonic=1 pg_pre2_conv=0 pg_pre2_it=0 pg_pre_conv=1 pg_pre_it=25 pg_q_start=401.10893675129671 pg_r_apo_pred=0 pg_reductions=0 pg_t_apo_pred=-1 pg_t_armed1=367.29126458726711 pg_t_cut1=372.29178080619829 pg_t_cut2=-1 pg_t_freeze1=367.29126458726711 pg_t_freeze2=-1 pg_t_ig=-1 pg_t_last_decrease=-1 pg_t_start=149.09975000000617 pg_tb2_pred=0 pg_tcut_pred_first=389.19863008435607 pg_tcut_pred_max=389.20589209617583 pg_tcut_pred_min=372.29126458726711 pg_tgo_freeze1=5 pg_tgo_freeze2=-1 v6_dalt_sep1=-12.240053211338818 v6_dr_sep1=14.321151199891721 v6_dspeed_sep1_rel=1.9352467744202793e-05 v6_dt_sep1=-1.5336354408646002e-10 v6_dvdir_sep1_deg=0.0034068313722168926

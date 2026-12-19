@@ -1,0 +1,44 @@
+====================================================================================================
+A_LEO500 theta_k = 2.853 deg, azimuth = 46.994 deg (first guess 47.283) | search evaluations: 41
+  reached: a err -0.00 m, e err 5.175e-04, i err 0.00000 deg | hp 496.440 km, ha 503.560 km
+  propellant left 191.9 kg = 7.38 % of 2600 kg, equivalent dv 997.0 m/s | final mass 751.9 kg
+  max q 38035 Pa at t=64.1 s, alt 10.98 km, Mach 1.55
+  fairing drop t=199.1 s alt 113.6 km
+  liftoff accel 13.73 m/s2 (thrust+drag, i.e. excluding gravity)
+   burnout_stage1   t   155.12 s  alt    71.91 km  v_in   3436.8  v_air   3165.4 m/s  fpa_in  17.600  fpa_air  19.165 deg  q    316.46 Pa  M 10.78  m    4530.0 kg  thrust acc  63.13 m/s2
+   cutoff1          t   409.70 s  alt   209.69 km  v_in   7870.6  v_air   7575.1 m/s  fpa_in  -0.000  fpa_air  -0.000 deg  q      0.01 Pa  M 27.64  m     771.1 kg  thrust acc  41.50 m/s2
+   ignition2        t  3135.68 s  alt   512.98 km  v_in   7523.6  v_air   7215.0 m/s  fpa_in   0.002  fpa_air   0.002 deg  q      0.00 Pa  M 26.32  m     771.1 kg  thrust acc  41.50 m/s2
+   cutoff2          t  3137.71 s  alt   513.01 km  v_in   7608.7  v_air   7300.0 m/s  fpa_in  -0.000  fpa_air  -0.000 deg  q      0.00 Pa  M 26.63  m     751.9 kg  thrust acc   0.00 m/s2
+  PEG start: t 157.12 alt 73.99 km q 231.8 Pa Mach 10.86 | first call 22 iters, conv True | first cmd vs v_air 3.98 deg, vs last thrust dir 3.65 deg | max rate 0.173 deg/s | nonconv calls 0 of 253
+  losses to cutoff 1     ideal 9146.1 | pressure 73.8 | drag 95.2 | gravity(rel) 1385.7 | steering(rel) 16.4 | v_rel 7575.1 (closure -3.77e-10) || inertial: gravity 878.3 steering 622.6 drag_proj 82.4 v_in 7870.6 (closure -3.91e-10)
+  losses to final cutoff ideal 9231.2 | pressure 73.8 | drag 95.2 | gravity(rel) 1745.8 | steering(rel) 16.4 | v_rel 7300.0 (closure -3.50e-08) || inertial: gravity 1225.2 steering 622.6 drag_proj 82.4 v_in 7608.7 (closure -3.44e-08)
+  coast: 2726.0 s, min alt 209.69 km, apogee radius error 3559.7 m | burn 2: 2.024 s, dv 85.08 m/s, mode vel_a
+====================================================================================================
+B_LEO400 theta_k = 2.304 deg, azimuth = 47.270 deg (first guess 47.276) | search evaluations: 40
+  reached: a err 0.00 m, e err 8.658e-04, i err 0.00001 deg | hp 394.132 km, ha 405.868 km
+  propellant left 1368.3 kg = 22.81 % of 6000 kg, equivalent dv 728.0 m/s | final mass 7068.3 kg
+  max q 38316 Pa at t=66.5 s, alt 10.99 km, Mach 1.55
+  fairing drop t=221.5 s alt 112.0 km
+  liftoff accel 13.25 m/s2 (thrust+drag, i.e. excluding gravity)
+   burnout_stage1   t   147.10 s  alt    59.56 km  v_in   2784.0  v_air   2511.4 m/s  fpa_in  17.579  fpa_air  19.561 deg  q   1031.21 Pa  M  7.95  m   54200.0 kg  thrust acc  47.97 m/s2
+   burnout_stage2   t   360.56 s  alt   174.78 km  v_in   6248.9  v_air   5957.9 m/s  fpa_in   3.570  fpa_air   3.745 deg  q      0.01 Pa  M 21.74  m   14300.0 kg  thrust acc  33.57 m/s2
+   cutoff1          t   553.32 s  alt   211.16 km  v_in   7842.3  v_air   7545.8 m/s  fpa_in  -0.000  fpa_air  -0.000 deg  q      0.01 Pa  M 27.53  m    7189.2 kg  thrust acc  11.13 m/s2
+   ignition2        t  3243.37 s  alt   416.73 km  v_in   7604.6  v_air   7299.1 m/s  fpa_in   0.003  fpa_air   0.003 deg  q      0.00 Pa  M 26.63  m    7189.2 kg  thrust acc  11.13 m/s2
+   cutoff2          t  3248.48 s  alt   416.79 km  v_in   7661.9  v_air   7356.4 m/s  fpa_in   0.000  fpa_air   0.000 deg  q      0.00 Pa  M 26.84  m    7068.3 kg  thrust acc   0.00 m/s2
+  PEG start: t 149.10 alt 61.24 km q 831.9 Pa Mach 8.01 | first call 24 iters, conv True | first cmd vs v_air 7.27 deg, vs last thrust dir 6.86 deg | max rate 0.174 deg/s | nonconv calls 1 of 403
+  losses to cutoff 1     ideal 9111.8 | pressure 74.1 | drag 38.1 | gravity(rel) 1411.4 | steering(rel) 42.5 | v_rel 7545.8 (closure 4.79e-10) || inertial: gravity 879.6 steering 664.4 drag_proj 32.8 v_in 7842.3 (closure 2.79e-10)
+  losses to final cutoff ideal 9169.2 | pressure 74.1 | drag 38.1 | gravity(rel) 1658.1 | steering(rel) 42.5 | v_rel 7356.4 (closure -2.47e-08) || inertial: gravity 1117.3 steering 664.4 drag_proj 32.8 v_in 7661.9 (closure -2.44e-08)
+  coast: 2690.0 s, min alt 211.16 km, apogee radius error 5868.4 m | burn 2: 5.111 s, dv 57.36 m/s, mode vel_a
+====================================================================================================
+B_GTO theta_k = 2.838 deg, azimuth = 86.432 deg (first guess 86.469) | search evaluations: 41
+  reached: a err -1.53 m, e err -1.703e-08, i err 0.00000 deg | hp 250.000 km, ha 35785.997 km
+  propellant left 1042.7 kg = 17.38 % of 6000 kg, equivalent dv 1312.5 m/s | final mass 3242.7 kg
+  max q 39712 Pa at t=64.8 s, alt 11.01 km, Mach 1.58
+  fairing drop t=202.9 s alt 111.9 km
+  liftoff accel 13.52 m/s2 (thrust+drag, i.e. excluding gravity)
+   burnout_stage1   t   147.10 s  alt    64.15 km  v_in   3097.7  v_air   2657.0 m/s  fpa_in  17.871  fpa_air  20.964 deg  q    644.27 Pa  M  8.63  m   50700.0 kg  thrust acc  51.28 m/s2
+   burnout_stage2   t   360.56 s  alt   204.09 km  v_in   7242.5  v_air   6765.9 m/s  fpa_in   3.185  fpa_air   3.410 deg  q      0.01 Pa  M 24.68  m   10800.0 kg  thrust acc  44.44 m/s2
+   cutoff1          t   572.21 s  alt   250.23 km  v_in  10194.9  v_air   9714.2 m/s  fpa_in  -0.000  fpa_air  -0.000 deg  q      0.00 Pa  M 35.44  m    3242.7 kg  thrust acc  24.67 m/s2
+  PEG start: t 149.10 alt 66.03 km q 499.9 Pa Mach 8.71 | first call 44 iters, conv True | first cmd vs v_air 6.10 deg, vs last thrust dir 5.72 deg | max rate 0.232 deg/s | nonconv calls 162 of 422
+  losses to cutoff 1     ideal 11421.6 | pressure 73.4 | drag 38.8 | gravity(rel) 1451.2 | steering(rel) 144.0 | v_rel 9714.2 (closure -3.24e-10) || inertial: gravity 858.1 steering 724.7 drag_proj 33.9 v_in 10194.9 (closure -5.42e-10)
+  losses to final cutoff ideal 11421.6 | pressure 73.4 | drag 38.8 | gravity(rel) 1451.2 | steering(rel) 144.0 | v_rel 9714.2 (closure -3.24e-10) || inertial: gravity 858.1 steering 724.7 drag_proj 33.9 v_in 10194.9 (closure -5.42e-10)

@@ -1,0 +1,64 @@
+== coastatt rocket=0 alt=500
+error '' reached 1 met 1 da_m -0.000226 de 9.465e-07 di_deg -7.714e-05
+  0.0 이륙
+  65.0 최대 동압
+  155.1 1단 정지·분리
+  157.1 2단 점화
+  199.3 페어링 분리
+  409.8 엔진 정지
+  409.8 관성 비행
+  3134.3 재점화
+  3136.3 엔진 정지
+  3136.3 위성 분리
++z to the nadir across the velocity: max 1.683 deg; alpha first above 90 deg at altitude -1 km
+coast 409.8 .. 3134.3 s (0.76 h): nose-velocity max 0.00335 deg, +z to nadir max 2.078 deg, flight-path angle max 1.29 deg, displayed alpha max 3.05 deg, 26335 samples; turn 3.975 deg; hold max 8.54e-07 deg over 450 samples
+
+== coastatt rocket=0 alt=2000 inc=51.6 payload=200
+error '' reached 1 met 1 da_m -0.000192 de 1.813e-06 di_deg -1.133e-04
+  0.0 이륙
+  64.6 최대 동압
+  155.1 1단 정지·분리
+  157.1 2단 점화
+  199.4 페어링 분리
+  408.6 엔진 정지
+  408.6 관성 비행
+  3619.0 재점화
+  3627.5 엔진 정지
+  3627.5 위성 분리
++z to the nadir across the velocity: max 1.591 deg; alpha first above 90 deg at altitude -1 km
+coast 408.6 .. 3619.0 s (0.89 h): nose-velocity max 0.00320 deg, +z to nadir max 7.066 deg, flight-path angle max 6.92 deg, displayed alpha max 4.01 deg, 31194 samples; turn 3.279 deg; hold max 1.21e-06 deg over 450 samples
+
+== coastatt rocket=1 alt=20200 inc=55 payload=1000
+error '' reached 1 met 1 da_m -0.003440 de 5.767e-08 di_deg 4.743e-05
+  0.0 이륙
+  66.6 최대 동압
+  147.1 1단 정지·분리
+  149.1 2단 점화
+  211.3 페어링 분리
+  360.6 2단 정지·분리
+  362.6 3단 점화
+  542.8 엔진 정지
+  542.8 관성 비행
+  11139.1 재점화
+  11189.3 엔진 정지
+  11189.3 위성 분리
++z to the nadir across the velocity: max 1.414 deg; alpha first above 90 deg at altitude -1 km
+coast 542.8 .. 11139.1 s (2.94 h): nose-velocity max 0.00267 deg, +z to nadir max 37.108 deg, flight-path angle max 37.09 deg, displayed alpha max 30.35 deg, 105052 samples; turn 1.127 deg; hold max 0.00e+00 deg over 450 samples
+
+== coastatt rocket=1 alt=35786 inc=35 payload=500
+error '' reached 1 met 1 da_m -0.000277 de 1.558e-08 di_deg -3.359e-05
+  0.0 이륙
+  66.4 최대 동압
+  147.1 1단 정지·분리
+  149.1 2단 점화
+  210.3 페어링 분리
+  360.6 2단 정지·분리
+  362.6 3단 점화
+  536.0 엔진 정지
+  536.0 관성 비행
+  19446.2 재점화
+  19492.6 엔진 정지
+  19492.6 위성 분리
++z to the nadir across the velocity: max 0.273 deg; alpha first above 90 deg at altitude 32750 km
+coast 536.0 .. 19446.2 s (5.25 h): nose-velocity max 0.00258 deg, +z to nadir max 46.886 deg, flight-path angle max 46.89 deg, displayed alpha max 150.58 deg, 188193 samples; turn 0.674 deg; hold max 1.21e-06 deg over 450 samples
+

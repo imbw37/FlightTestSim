@@ -9,6 +9,16 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
+option(FTS_BUILD_EXPERIMENTS "Build experiment programs under experiments/ (not part of CI)" OFF)
+option(FTS_BUILD_APP "Build the demo prototype: d2/d3 libraries, fts_sim and the app" OFF)
+
+# The app's exe must run without a separately installed VC++ redistributable: with
+# FTS_BUILD_APP every target (ours and the fetched ones, see cmake/AppDependencies.cmake)
+# links the static MSVC runtime. Set before any target is created; the default build keeps /MD.
+if(FTS_BUILD_APP AND MSVC)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(Dependencies)
 
@@ -17,3 +27,13 @@ add_subdirectory(third_party/nrlmsise00)
 add_subdirectory(physics)
 add_subdirectory(tools)
 add_subdirectory(tests)
+
+# Libraries fts_d2_aero / fts_d3_control are shared; experiment executables only with
+# FTS_BUILD_EXPERIMENTS (see experiments/rocket/*/CMakeLists.txt).
+if(FTS_BUILD_EXPERIMENTS OR FTS_BUILD_APP)
+  add_subdirectory(experiments/rocket)
+endif()
+if(FTS_BUILD_APP)
+  add_subdirectory(sim)
+  add_subdirectory(app)
+endif()

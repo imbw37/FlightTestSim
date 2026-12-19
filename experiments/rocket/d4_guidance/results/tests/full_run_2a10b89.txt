@@ -1,0 +1,532 @@
+D4 automatic-guidance experiment (SPEC.md), phase 1
+
+== V1: thrust integrals (closed form R§1.1 (d)) vs numerical quadrature ==
+  list 0 (3 phases, t_go 352.000 s): rel. diff L 5.8e-16 J 1.8e-16 H 4.2e-16 S 5.8e-16 Q 9.7e-16 P 2.4e-15
+  list 1 (4 phases, t_go 355.500 s): rel. diff L 1.8e-15 J 1.6e-16 H 7.9e-16 S 1.3e-16 Q 0.0e+00 P 2.3e-16
+  list 2 (1 phases, t_go 260.000 s): rel. diff L 0.0e+00 J 1.4e-16 H 0.0e+00 S 1.2e-16 Q 4.2e-16 P 1.1e-15
+  list 3 (1 phases, t_go 0.700 s): rel. diff L 1.3e-16 J 1.8e-16 H 3.8e-16 S 3.6e-16 Q 1.9e-16 P 5.5e-16
+  list 4 (1 phases, t_go 30.000 s): rel. diff L 0.0e+00 J 5.6e-16 H 6.0e-16 S 1.9e-16 Q 4.6e-16 P 3.2e-16
+  list 5 (1 phases, t_go 37.000 s): rel. diff L 1.4e-16 J 6.9e-15 H 9.4e-14 S 6.3e-15 Q 1.7e-13 P 3.1e-12
+  list 6 (2 phases, t_go 7.100 s): rel. diff L 1.2e-16 J 0.0e+00 H 3.4e-16 S 1.9e-16 Q 4.1e-16 P 2.0e-16
+  largest relative difference 3.08e-12 (criterion 1e-9): PASS
+
+== V2: elements <-> state round trips, apoapsis radius, inclination ==
+  a 6878137 e 0.0000 i 51.6: rel. diff a 2.7e-16, e absolute 1.3e-16 (relative 0.0e+00), i 2.5e-16, r_apo 0.0e+00; vs plan-1 r 0.0e+00 v 0.0e+00
+  a 6878137 e 0.0001 i 97.6: rel. diff a 6.8e-16, e absolute 2.5e-16 (relative 2.5e-12), i 0.0e+00, r_apo 4.1e-16; vs plan-1 r 0.0e+00 v 0.0e+00
+  a 24400000 e 0.7306 i 6.0: rel. diff a 1.5e-16, e absolute 1.1e-16 (relative 1.5e-16), i 4.2e-15, r_apo 0.0e+00; vs plan-1 r 3.4e-15 v 1.9e-15
+  a 7000000 e 0.0500 i 35.0: rel. diff a 4.0e-16, e absolute 1.5e-16 (relative 3.1e-15), i 1.8e-16, r_apo 2.5e-16; vs plan-1 r 8.8e-16 v 9.5e-16
+  a 7578137 e 0.0020 i 170.0: rel. diff a 1.1e-15, e absolute 7.3e-16 (relative 3.6e-13), i 1.5e-16, r_apo 1.8e-15; vs plan-1 r 0.0e+00 v 0.0e+00
+  largest difference (a, r_apo, i relative; e absolute) 4.24e-15 (criterion 1e-12): PASS
+  (added) Kepler propagation vs elements, largest relative difference 4.96e-15 (reported)
+
+== V3: ideal single-stage PEG (point mass, inverse square, vacuum, instant steering) ==
+  c1: ok dr -0.0020 m, dv +0.000001 m/s, gamma -0.0000000 deg, di +0.0000000 deg; pre-iteration 12 passes (converged), calls 259, flags 0, max rho 0.0476 m/s, remaining 120.98 kg: PASS
+  c2: ok dr +0.0002 m, dv -0.000002 m/s, gamma -0.0000002 deg, di +0.0000000 deg; pre-iteration 16 passes (converged), calls 249, flags 0, max rho 0.0381 m/s, remaining 212.24 kg: PASS
+  c3: ok dr +0.0051 m, dv -0.000013 m/s, gamma -0.0000011 deg, di -0.0000001 deg; pre-iteration 30 passes (converged), calls 246, flags 62, max rho 0.119 m/s, remaining 243.38 kg: PASS
+  c6: ok dr -0.0007 m, dv -0.000002 m/s, gamma -0.0000003 deg, di +0.0000001 deg; pre-iteration 20 passes (converged), calls 251, flags 0, max rho 0.0455 m/s, remaining 194.67 kg: PASS
+  criteria: radius 10 m, speed 0.01 m/s, flight-path angle and plane 0.001 deg: PASS
+
+== V4: multi-stage PEG with a coast (B stage 2 remainder + 2 s + stage 3), ideal conditions ==
+  (a) first converged prediction vs actual cutoff <= 1 % of the first t_go; (b) predicted cutoff of the last call before stage-2 burnout vs the first call after stage-3 ignition <= 0.1 s
+  b1 (100 km, 3000 m/s, 15 deg): ok first converged prediction 375.762 s (t_go 375.8 s), actual 376.744 s, difference +0.9814 s (limit 3.758): PASS; across the staging 376.760 -> 376.765 s, step +0.0051 s: PASS
+  b2 (80 km, 2800 m/s, 20 deg): ok first converged prediction 391.451 s (t_go 391.5 s), actual 392.129 s, difference +0.6777 s (limit 3.915): PASS; across the staging 392.105 -> 392.112 s, step +0.0070 s: PASS
+  b3 (120 km, 3200 m/s, 10 deg): ok first converged prediction 356.870 s (t_go 356.9 s), actual 358.272 s, difference +1.4020 s (limit 3.569): PASS; across the staging 358.351 -> 358.355 s, step +0.0039 s: PASS
+  b4 (90 km, 2600 m/s, 25 deg): ok first converged prediction 407.652 s (t_go 407.7 s), actual 408.175 s, difference +0.5221 s (limit 4.077): PASS; across the staging 408.121 -> 408.129 s, step +0.0081 s: PASS
+  b5 (110 km, 3400 m/s, 12 deg): ok first converged prediction 340.740 s (t_go 340.7 s), actual 341.640 s, difference +0.9009 s (limit 3.407): PASS; across the staging 341.771 -> 341.766 s, step -0.0045 s: PASS
+  b6 (70 km, 2500 m/s, 22 deg): ok first converged prediction 415.550 s (t_go 415.5 s), actual 416.531 s, difference +0.9814 s (limit 4.155): PASS; across the staging 416.463 -> 416.473 s, step +0.0097 s: PASS
+  b7 (130 km, 3000 m/s, 8 deg): ok first converged prediction 373.958 s (t_go 374.0 s), actual 375.904 s, difference +1.9469 s (limit 3.740): PASS; across the staging 375.914 -> 375.920 s, step +0.0059 s: PASS
+  b8 (95 km, 3100 m/s, 18 deg): ok first converged prediction 368.174 s (t_go 368.2 s), actual 368.681 s, difference +0.5066 s (limit 3.682): PASS; across the staging 368.692 -> 368.697 s, step +0.0044 s: PASS
+  (a) PASS, (b) PASS: PASS
+
+== V5: engine cutoff, |f - target| at the cutoff state from the plan-1 elements (planner flights of V3, V4) ==
+  12 cutoffs, largest |f - target| 1.240e-02 m (criterion 0.1 m): PASS (the 6DOF cutoffs are in REF)
+
+== V7: launch direction ==
+  due east, phi_c 5.000: Sigma_I 90.000000000000000 deg, psi 90.000000000000000 deg
+  due east, phi_c 34.819: Sigma_I 90.000000000000000 deg, psi 90.000000000000000 deg
+  due east, phi_c -35.000: Sigma_I 90.000000000000000 deg, psi 90.000000000000000 deg
+  i 51.6, phi_c 34.819: north psi 47.264820, south psi 132.735180 deg; symmetry 0.0e+00, component form 0.0e+00, i back 1.1e-16 rad
+  i 97.6, phi_c 34.819: north psi -12.012065, south psi -167.987935 deg; symmetry 0.0e+00, component form 0.0e+00, i back 0.0e+00 rad
+  i 35.0, phi_c 34.819: north psi 86.001529, south psi 93.998471 deg; symmetry 0.0e+00, component form 0.0e+00, i back 0.0e+00 rad
+  i 6.0, phi_c 4.960: north psi 86.406528, south psi 93.593472 deg; symmetry 0.0e+00, component form 0.0e+00, i back 4.4e-16 rad
+  i 30 deg < phi_c: input error raised: yes
+  plane normal: n_z - cos i 0.0e+00, n . r 0.0e+00 (found)
+  formula values: largest difference 4.44e-16 (criterion 1e-12): PASS
+  mirror (A500, theta 2 deg, symmetric J2 world): ok / ok; a 6878.136999 / 6878.136999 km, e 4.722e-04 / 4.722e-04, i 51.599947 / 51.599947 deg, remaining -56.0727 / -56.0727 kg, end position mirror difference 1.181e-06 m
+  mirror: largest relative element difference 9.92e-13 (criterion 1e-6): PASS
+  V7: PASS
+
+== V8: mass bookkeeping ==
+  planner flights (V3, V4): largest |m_f - (m_0 - burned - dropped)| / m_f 3.34e-14; mass sum vs D3 mass model 0.00e+00 (criterion 1e-9, revision 1): PASS (the REF flights are in REF)
+
+== R1: stage reduction, second burn on the next stage (test rocket, ideal conditions) ==
+  400 km two burns: ok; cut 1 187.43 s (stage 2), re-ignition 2902.55 s, cut 2 2903.48 s, da -0.014 m, remaining (stage 3) 3886.94 kg: PASS
+  GTO one burn: ok; cut 203.53 s (stage 2), da -0.035 m: PASS
+  R1: PASS
+
+== R2: stage reduction decided per pass (test rocket, one burn, start speed scan) ==
+  start 3000 m/s: ok cut stage 3, calls ending reduced 0 / held 0 of 217, transient reductions 1, flags 83, max rho 0.502, failures 0, da -0.026 m, J 323.964 kg: PASS
+  start 3100 m/s: ok cut stage 3, calls ending reduced 0 / held 0 of 216, transient reductions 1, flags 81, max rho 0.482, failures 0, da -0.000 m, J 363.024 kg: PASS
+  start 3200 m/s: ok cut stage 3, calls ending reduced 0 / held 0 of 214, transient reductions 1, flags 80, max rho 0.462, failures 0, da +0.000 m, J 403.351 kg: PASS
+  start 3300 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 212, transient reductions 0, flags 77, max rho 0.487, failures 0, da -0.000 m, J 445.014 kg: PASS
+  start 3380 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 211, transient reductions 0, flags 75, max rho 0.43, failures 0, da -0.000 m, J 479.274 kg: PASS
+  start 3382 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 211, transient reductions 0, flags 75, max rho 0.428, failures 0, da -0.000 m, J 480.142 kg: PASS
+  start 3384 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 211, transient reductions 0, flags 75, max rho 0.426, failures 0, da -0.000 m, J 481.010 kg: PASS
+  start 3386 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 211, transient reductions 0, flags 75, max rho 0.424, failures 0, da -0.000 m, J 481.879 kg: PASS
+  start 3388 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 211, transient reductions 0, flags 75, max rho 0.422, failures 0, da -0.000 m, J 482.748 kg: PASS
+  start 3390 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 211, transient reductions 0, flags 75, max rho 0.421, failures 0, da -0.063 m, J 483.618 kg: PASS
+  start 3392 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 211, transient reductions 0, flags 76, max rho 0.419, failures 0, da -0.000 m, J 484.488 kg: PASS
+  start 3394 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 211, transient reductions 0, flags 76, max rho 0.417, failures 0, da -0.000 m, J 485.359 kg: PASS
+  start 3396 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 211, transient reductions 0, flags 76, max rho 0.417, failures 0, da -0.000 m, J 486.230 kg: PASS
+  start 3398 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 211, transient reductions 0, flags 74, max rho 0.415, failures 0, da -0.000 m, J 487.105 kg: PASS
+  start 3400 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 74, max rho 0.413, failures 0, da -0.000 m, J 487.978 kg: PASS
+  start 3402 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 73, max rho 0.411, failures 0, da -0.000 m, J 488.851 kg: PASS
+  start 3404 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 73, max rho 0.411, failures 0, da -0.000 m, J 489.724 kg: PASS
+  start 3406 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 73, max rho 0.41, failures 0, da -0.007 m, J 490.598 kg: PASS
+  start 3408 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 73, max rho 0.41, failures 0, da -0.000 m, J 491.473 kg: PASS
+  start 3410 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 73, max rho 0.41, failures 0, da -0.000 m, J 492.349 kg: PASS
+  start 3412 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 73, max rho 0.409, failures 0, da +0.000 m, J 493.224 kg: PASS
+  start 3414 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 73, max rho 0.409, failures 0, da -0.000 m, J 494.101 kg: PASS
+  start 3416 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 73, max rho 0.409, failures 0, da -0.000 m, J 494.978 kg: PASS
+  start 3418 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 73, max rho 0.408, failures 0, da -0.000 m, J 495.855 kg: PASS
+  start 3420 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 73, max rho 0.408, failures 0, da -0.000 m, J 496.733 kg: PASS
+  start 3422 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 73, max rho 0.407, failures 0, da +0.000 m, J 497.612 kg: PASS
+  start 3424 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 73, max rho 0.407, failures 0, da -0.000 m, J 498.491 kg: PASS
+  start 3426 m/s: ok cut stage 3, calls ending reduced 1 / held 1 of 210, transient reductions 0, flags 74, max rho 0.407, failures 0, da -0.000 m, J 499.371 kg: PASS
+  start 3428 m/s: ok cut stage 2, calls ending reduced 44 / held 1 of 208, transient reductions 0, flags 74, max rho 0.406, failures 0, da -0.017 m, J 505.476 kg: PASS
+  start 3430 m/s: ok cut stage 2, calls ending reduced 73 / held 1 of 208, transient reductions 0, flags 74, max rho 0.406, failures 0, da -0.028 m, J 508.120 kg: PASS
+  start 3432 m/s: ok cut stage 2, calls ending reduced 89 / held 1 of 208, transient reductions 0, flags 74, max rho 0.406, failures 0, da -0.038 m, J 510.752 kg: PASS
+  start 3434 m/s: ok cut stage 2, calls ending reduced 103 / held 1 of 208, transient reductions 0, flags 74, max rho 0.404, failures 0, da -0.048 m, J 513.400 kg: PASS
+  start 3436 m/s: ok cut stage 2, calls ending reduced 115 / held 1 of 208, transient reductions 0, flags 74, max rho 0.848, failures 0, da -0.050 m, J 516.041 kg: PASS
+  start 3438 m/s: ok cut stage 2, calls ending reduced 126 / held 2 of 208, transient reductions 0, flags 73, max rho 0.866, failures 0, da -0.050 m, J 518.700 kg: PASS
+      call t 0.00: passes 93 rho 0.0729 |v_go| 7308.4 t_go 211.39 final stage 2 (first pass 2)
+      call t 0.00: passes 1 rho 0.0702 |v_go| 7308.4 t_go 211.39 final stage 2 (first pass 2)
+      call t 1.00: passes 10 rho 0.0704 |v_go| 7298.2 t_go 210.43 final stage 2 (first pass 2)
+      call t 2.00: passes 10 rho 0.0815 |v_go| 7288.0 t_go 209.46 final stage 2 (first pass 3)
+      call t 3.00: passes 6 rho 0.0638 |v_go| 7275.8 t_go 210.50 final stage 3 (first pass 3)
+      call t 4.00: passes 7 rho 0.0702 |v_go| 7265.6 t_go 209.56 final stage 3 (first pass 3)
+      call t 5.00: passes 10 rho 0.155 |v_go| 7254.0 t_go 208.61 final stage 3 (first pass 3)
+      call t 6.00: passes 10 rho 0.229 |v_go| 7241.6 t_go 207.65 final stage 3 (first pass 3)
+      call t 7.00: passes 10 rho 0.284 |v_go| 7228.4 t_go 206.67 final stage 3 (first pass 3)
+      call t 8.00: passes 10 rho 0.325 |v_go| 7214.7 t_go 205.68 final stage 3 (first pass 3)
+      call t 9.00: passes 10 rho 0.354 |v_go| 7200.6 t_go 204.69 final stage 3 (first pass 3)
+      call t 10.00: passes 10 rho 0.375 |v_go| 7186.1 t_go 203.70 final stage 3 (first pass 3)
+      call t 11.00: passes 10 rho 0.388 |v_go| 7171.3 t_go 202.70 final stage 3 (first pass 3)
+      call t 12.00: passes 10 rho 0.395 |v_go| 7156.3 t_go 201.70 final stage 3 (first pass 3)
+      call t 13.00: passes 10 rho 0.397 |v_go| 7141.1 t_go 200.69 final stage 3 (first pass 3)
+      call t 14.00: passes 10 rho 0.397 |v_go| 7125.9 t_go 199.69 final stage 3 (first pass 3)
+      call t 15.00: passes 10 rho 0.393 |v_go| 7110.5 t_go 198.68 final stage 3 (first pass 3)
+      call t 16.00: passes 10 rho 0.388 |v_go| 7095.0 t_go 197.68 final stage 3 (first pass 3)
+      call t 17.00: passes 10 rho 0.382 |v_go| 7079.4 t_go 196.67 final stage 3 (first pass 3)
+      call t 18.00: passes 10 rho 0.375 |v_go| 7063.8 t_go 195.67 final stage 3 (first pass 3)
+      call t 19.00: passes 10 rho 0.367 |v_go| 7048.2 t_go 194.66 final stage 3 (first pass 3)
+      call t 20.00: passes 10 rho 0.36 |v_go| 7032.4 t_go 193.66 final stage 3 (first pass 3)
+      call t 21.00: passes 10 rho 0.352 |v_go| 7016.7 t_go 192.65 final stage 3 (first pass 3)
+      call t 22.00: passes 10 rho 0.345 |v_go| 7000.8 t_go 191.65 final stage 3 (first pass 3)
+      call t 23.00: passes 10 rho 0.337 |v_go| 6984.9 t_go 190.64 final stage 3 (first pass 3)
+      call t 24.00: passes 10 rho 0.33 |v_go| 6968.9 t_go 189.64 final stage 3 (first pass 3)
+      call t 25.00: passes 10 rho 0.323 |v_go| 6952.9 t_go 188.63 final stage 3 (first pass 3)
+      call t 26.00: passes 10 rho 0.316 |v_go| 6936.8 t_go 187.63 final stage 3 (first pass 3)
+      call t 27.00: passes 10 rho 0.309 |v_go| 6920.6 t_go 186.63 final stage 3 (first pass 3)
+      call t 28.00: passes 10 rho 0.302 |v_go| 6904.4 t_go 185.62 final stage 3 (first pass 3)
+      call t 29.00: passes 10 rho 0.295 |v_go| 6888.1 t_go 184.62 final stage 3 (first pass 3)
+      call t 30.00: passes 10 rho 0.288 |v_go| 6871.7 t_go 183.61 final stage 3 (first pass 3)
+      call t 31.00: passes 10 rho 0.282 |v_go| 6855.3 t_go 182.61 final stage 3 (first pass 3)
+      call t 32.00: passes 10 rho 0.275 |v_go| 6838.7 t_go 181.61 final stage 3 (first pass 3)
+      call t 33.00: passes 10 rho 0.269 |v_go| 6822.1 t_go 180.60 final stage 3 (first pass 3)
+      call t 34.00: passes 10 rho 0.263 |v_go| 6805.4 t_go 179.60 final stage 3 (first pass 3)
+      call t 35.00: passes 10 rho 0.256 |v_go| 6788.7 t_go 178.60 final stage 3 (first pass 3)
+      call t 36.00: passes 10 rho 0.25 |v_go| 6771.8 t_go 177.59 final stage 3 (first pass 3)
+      call t 37.00: passes 10 rho 0.244 |v_go| 6754.9 t_go 176.59 final stage 3 (first pass 3)
+      call t 38.00: passes 10 rho 0.238 |v_go| 6737.9 t_go 175.59 final stage 3 (first pass 3)
+      call t 39.00: passes 10 rho 0.232 |v_go| 6720.8 t_go 174.58 final stage 3 (first pass 3)
+      call t 40.00: passes 10 rho 0.226 |v_go| 6703.6 t_go 173.58 final stage 3 (first pass 3)
+      call t 41.00: passes 10 rho 0.22 |v_go| 6686.4 t_go 172.57 final stage 3 (first pass 3)
+      call t 42.00: passes 10 rho 0.214 |v_go| 6669.0 t_go 171.57 final stage 3 (first pass 3)
+      call t 43.00: passes 10 rho 0.208 |v_go| 6651.6 t_go 170.57 final stage 3 (first pass 3)
+      call t 44.00: passes 10 rho 0.202 |v_go| 6634.1 t_go 169.56 final stage 3 (first pass 3)
+      call t 45.00: passes 10 rho 0.196 |v_go| 6616.4 t_go 168.56 final stage 3 (first pass 3)
+      call t 46.00: passes 10 rho 0.19 |v_go| 6598.7 t_go 167.56 final stage 3 (first pass 3)
+      call t 47.00: passes 10 rho 0.185 |v_go| 6580.9 t_go 166.55 final stage 3 (first pass 3)
+      call t 48.00: passes 10 rho 0.179 |v_go| 6563.0 t_go 165.55 final stage 3 (first pass 3)
+      call t 49.00: passes 10 rho 0.174 |v_go| 6545.1 t_go 164.55 final stage 3 (first pass 3)
+      call t 50.00: passes 10 rho 0.168 |v_go| 6527.0 t_go 163.54 final stage 3 (first pass 3)
+      call t 51.00: passes 10 rho 0.163 |v_go| 6508.8 t_go 162.54 final stage 3 (first pass 3)
+      call t 52.00: passes 10 rho 0.158 |v_go| 6490.5 t_go 161.53 final stage 3 (first pass 3)
+      call t 53.00: passes 10 rho 0.153 |v_go| 6472.2 t_go 160.53 final stage 3 (first pass 3)
+      call t 54.00: passes 10 rho 0.147 |v_go| 6453.7 t_go 159.53 final stage 3 (first pass 3)
+      call t 55.00: passes 10 rho 0.142 |v_go| 6435.1 t_go 158.52 final stage 3 (first pass 3)
+      call t 56.00: passes 10 rho 0.137 |v_go| 6416.5 t_go 157.52 final stage 3 (first pass 3)
+      call t 57.00: passes 10 rho 0.133 |v_go| 6397.7 t_go 156.52 final stage 3 (first pass 3)
+      call t 58.00: passes 10 rho 0.128 |v_go| 6378.8 t_go 155.51 final stage 3 (first pass 3)
+      call t 59.00: passes 10 rho 0.123 |v_go| 6359.9 t_go 154.51 final stage 3 (first pass 3)
+      call t 60.00: passes 10 rho 0.119 |v_go| 6340.8 t_go 153.50 final stage 3 (first pass 3)
+      call t 61.00: passes 10 rho 0.114 |v_go| 6321.6 t_go 152.50 final stage 3 (first pass 3)
+      call t 62.00: passes 10 rho 0.11 |v_go| 6302.3 t_go 151.50 final stage 3 (first pass 3)
+      call t 63.00: passes 10 rho 0.105 |v_go| 6282.9 t_go 150.49 final stage 3 (first pass 3)
+      call t 64.00: passes 10 rho 0.101 |v_go| 6263.4 t_go 149.49 final stage 3 (first pass 3)
+      call t 65.00: passes 10 rho 0.0969 |v_go| 6243.7 t_go 148.49 final stage 3 (first pass 3)
+      call t 66.00: passes 10 rho 0.0929 |v_go| 6224.0 t_go 147.48 final stage 3 (first pass 3)
+      call t 67.00: passes 10 rho 0.0889 |v_go| 6204.2 t_go 146.48 final stage 3 (first pass 3)
+      call t 68.00: passes 10 rho 0.0851 |v_go| 6184.2 t_go 145.47 final stage 3 (first pass 3)
+      call t 69.00: passes 10 rho 0.0813 |v_go| 6164.1 t_go 144.47 final stage 3 (first pass 3)
+      call t 70.00: passes 10 rho 0.0777 |v_go| 6143.9 t_go 143.47 final stage 3 (first pass 3)
+      call t 71.00: passes 10 rho 0.0741 |v_go| 6123.6 t_go 142.46 final stage 3 (first pass 3)
+      call t 72.00: passes 10 rho 0.0707 |v_go| 6103.2 t_go 141.46 final stage 3 (first pass 3)
+      call t 73.00: passes 10 rho 13 |v_go| 6082.3 t_go 138.46 final stage 2 (first pass 3) FAILED
+  start 3440 m/s: PEG convergence failure cut stage 0, calls ending reduced 5 / held 2 of 75, transient reductions 0, flags 70, max rho 13, failures 1, da -20504333.652 m, J 500.000 kg: FAIL
+  start 3442 m/s: ok cut stage 2, calls ending reduced 148 / held 3 of 208, transient reductions 0, flags 68, max rho 1.9, failures 0, da -0.049 m, J 524.035 kg: PASS
+      call t 0.00: passes 93 rho 0.0724 |v_go| 7304.0 t_go 211.36 final stage 2 (first pass 2)
+      call t 0.00: passes 1 rho 0.0697 |v_go| 7304.0 t_go 211.36 final stage 2 (first pass 2)
+      call t 1.00: passes 10 rho 0.071 |v_go| 7293.7 t_go 210.39 final stage 2 (first pass 2)
+      call t 2.00: passes 10 rho 0.169 |v_go| 7282.2 t_go 209.41 final stage 2 (first pass 2)
+      call t 3.00: passes 10 rho 0.248 |v_go| 7270.2 t_go 208.43 final stage 2 (first pass 3)
+      call t 4.00: passes 10 rho 0.2 |v_go| 7258.4 t_go 207.45 final stage 2 (first pass 3)
+      call t 5.00: passes 7 rho 0.0618 |v_go| 7245.5 t_go 208.47 final stage 3 (first pass 3)
+      call t 6.00: passes 10 rho 0.124 |v_go| 7234.1 t_go 207.52 final stage 3 (first pass 3)
+      call t 7.00: passes 10 rho 0.209 |v_go| 7221.8 t_go 206.56 final stage 3 (first pass 3)
+      call t 8.00: passes 10 rho 0.27 |v_go| 7208.6 t_go 205.58 final stage 3 (first pass 3)
+      call t 9.00: passes 10 rho 0.314 |v_go| 7194.9 t_go 204.60 final stage 3 (first pass 3)
+      call t 10.00: passes 10 rho 0.346 |v_go| 7180.7 t_go 203.61 final stage 3 (first pass 3)
+      call t 11.00: passes 10 rho 0.367 |v_go| 7166.2 t_go 202.61 final stage 3 (first pass 3)
+      call t 12.00: passes 10 rho 0.38 |v_go| 7151.3 t_go 201.62 final stage 3 (first pass 3)
+      call t 13.00: passes 10 rho 0.387 |v_go| 7136.3 t_go 200.61 final stage 3 (first pass 3)
+      call t 14.00: passes 10 rho 0.389 |v_go| 7121.1 t_go 199.61 final stage 3 (first pass 3)
+      call t 15.00: passes 10 rho 0.388 |v_go| 7105.7 t_go 198.61 final stage 3 (first pass 3)
+      call t 16.00: passes 10 rho 0.384 |v_go| 7090.3 t_go 197.60 final stage 3 (first pass 3)
+      call t 17.00: passes 10 rho 0.379 |v_go| 7074.8 t_go 196.60 final stage 3 (first pass 3)
+      call t 18.00: passes 10 rho 0.373 |v_go| 7059.2 t_go 195.59 final stage 3 (first pass 3)
+      call t 19.00: passes 10 rho 0.366 |v_go| 7043.5 t_go 194.59 final stage 3 (first pass 3)
+      call t 20.00: passes 10 rho 0.358 |v_go| 7027.8 t_go 193.58 final stage 3 (first pass 3)
+      call t 21.00: passes 10 rho 0.351 |v_go| 7012.0 t_go 192.58 final stage 3 (first pass 3)
+      call t 22.00: passes 10 rho 0.344 |v_go| 6996.2 t_go 191.57 final stage 3 (first pass 3)
+      call t 23.00: passes 10 rho 0.336 |v_go| 6980.3 t_go 190.57 final stage 3 (first pass 3)
+      call t 24.00: passes 10 rho 0.329 |v_go| 6964.3 t_go 189.56 final stage 3 (first pass 3)
+      call t 25.00: passes 10 rho 0.322 |v_go| 6948.3 t_go 188.56 final stage 3 (first pass 3)
+      call t 26.00: passes 10 rho 0.315 |v_go| 6932.2 t_go 187.55 final stage 3 (first pass 3)
+      call t 27.00: passes 10 rho 0.308 |v_go| 6916.0 t_go 186.55 final stage 3 (first pass 3)
+      call t 28.00: passes 10 rho 0.301 |v_go| 6899.8 t_go 185.55 final stage 3 (first pass 3)
+      call t 29.00: passes 10 rho 0.295 |v_go| 6883.5 t_go 184.54 final stage 3 (first pass 3)
+      call t 30.00: passes 10 rho 0.288 |v_go| 6867.1 t_go 183.54 final stage 3 (first pass 3)
+      call t 31.00: passes 10 rho 0.281 |v_go| 6850.6 t_go 182.54 final stage 3 (first pass 3)
+      call t 32.00: passes 10 rho 0.275 |v_go| 6834.1 t_go 181.53 final stage 3 (first pass 3)
+      call t 33.00: passes 10 rho 0.268 |v_go| 6817.5 t_go 180.53 final stage 3 (first pass 3)
+      call t 34.00: passes 10 rho 0.262 |v_go| 6800.8 t_go 179.52 final stage 3 (first pass 3)
+      call t 35.00: passes 10 rho 0.256 |v_go| 6784.1 t_go 178.52 final stage 3 (first pass 3)
+      call t 36.00: passes 10 rho 0.249 |v_go| 6767.2 t_go 177.52 final stage 3 (first pass 3)
+      call t 37.00: passes 10 rho 0.243 |v_go| 6750.3 t_go 176.51 final stage 3 (first pass 3)
+      call t 38.00: passes 10 rho 0.237 |v_go| 6733.3 t_go 175.51 final stage 3 (first pass 3)
+      call t 39.00: passes 10 rho 0.231 |v_go| 6716.2 t_go 174.51 final stage 3 (first pass 3)
+      call t 40.00: passes 10 rho 0.225 |v_go| 6699.0 t_go 173.50 final stage 3 (first pass 3)
+      call t 41.00: passes 10 rho 0.219 |v_go| 6681.7 t_go 172.50 final stage 3 (first pass 3)
+      call t 42.00: passes 10 rho 0.213 |v_go| 6664.4 t_go 171.50 final stage 3 (first pass 3)
+      call t 43.00: passes 10 rho 0.207 |v_go| 6647.0 t_go 170.49 final stage 3 (first pass 3)
+      call t 44.00: passes 10 rho 0.201 |v_go| 6629.4 t_go 169.49 final stage 3 (first pass 3)
+      call t 45.00: passes 10 rho 0.196 |v_go| 6611.8 t_go 168.48 final stage 3 (first pass 3)
+      call t 46.00: passes 10 rho 0.19 |v_go| 6594.1 t_go 167.48 final stage 3 (first pass 3)
+      call t 47.00: passes 10 rho 0.184 |v_go| 6576.3 t_go 166.48 final stage 3 (first pass 3)
+      call t 48.00: passes 10 rho 0.179 |v_go| 6558.4 t_go 165.47 final stage 3 (first pass 3)
+      call t 49.00: passes 10 rho 0.173 |v_go| 6540.4 t_go 164.47 final stage 3 (first pass 3)
+      call t 50.00: passes 10 rho 0.168 |v_go| 6522.4 t_go 163.47 final stage 3 (first pass 3)
+      call t 51.00: passes 10 rho 0.163 |v_go| 6504.2 t_go 162.46 final stage 3 (first pass 3)
+      call t 52.00: passes 10 rho 0.157 |v_go| 6485.9 t_go 161.46 final stage 3 (first pass 3)
+      call t 53.00: passes 10 rho 12.9 |v_go| 6467.7 t_go 158.46 final stage 2 (first pass 3) FAILED
+  start 3444 m/s: PEG convergence failure cut stage 0, calls ending reduced 7 / held 2 of 55, transient reductions 0, flags 51, max rho 12.9, failures 1, da -20616231.191 m, J 500.000 kg: FAIL
+      call t 0.00: passes 93 rho 0.0721 |v_go| 7301.8 t_go 211.34 final stage 2 (first pass 2)
+      call t 0.00: passes 1 rho 0.0694 |v_go| 7301.8 t_go 211.34 final stage 2 (first pass 2)
+      call t 1.00: passes 10 rho 0.0713 |v_go| 7291.5 t_go 210.37 final stage 2 (first pass 2)
+      call t 2.00: passes 10 rho 0.17 |v_go| 7280.0 t_go 209.39 final stage 2 (first pass 2)
+      call t 3.00: passes 10 rho 0.241 |v_go| 7267.6 t_go 208.41 final stage 2 (first pass 2)
+      call t 4.00: passes 10 rho 0.295 |v_go| 7254.9 t_go 207.42 final stage 2 (first pass 2)
+      call t 5.00: passes 10 rho 0.353 |v_go| 7242.0 t_go 206.44 final stage 2 (first pass 3)
+      call t 6.00: passes 10 rho 0.294 |v_go| 7229.1 t_go 205.45 final stage 2 (first pass 3)
+      call t 7.00: passes 10 rho 11.7 |v_go| 7214.9 t_go 206.47 final stage 3 (first pass 3) FAILED
+  start 3446 m/s: PEG convergence failure cut stage 0, calls ending reduced 8 / held 4 of 9, transient reductions 0, flags 6, max rho 11.7, failures 1, da -20781459.183 m, J 500.000 kg: FAIL
+  start 3448 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 70, max rho 0.481, failures 0, da -0.047 m, J 532.462 kg: PASS
+  start 3450 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 70, max rho 0.384, failures 0, da -0.047 m, J 535.116 kg: PASS
+  start 3452 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 70, max rho 0.383, failures 0, da -0.046 m, J 537.742 kg: PASS
+  start 3454 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 69, max rho 0.383, failures 0, da -0.045 m, J 540.369 kg: PASS
+  start 3456 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 69, max rho 0.383, failures 0, da -0.045 m, J 542.998 kg: PASS
+  start 3458 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 70, max rho 0.383, failures 0, da -0.044 m, J 545.628 kg: PASS
+  start 3460 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 70, max rho 0.383, failures 0, da -0.043 m, J 548.260 kg: PASS
+  start 3462 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 69, max rho 0.382, failures 0, da -0.042 m, J 550.893 kg: PASS
+  start 3464 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 69, max rho 0.382, failures 0, da -0.042 m, J 553.528 kg: PASS
+  start 3466 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 69, max rho 0.382, failures 0, da -0.041 m, J 556.164 kg: PASS
+  start 3468 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 70, max rho 0.382, failures 0, da -0.040 m, J 558.801 kg: PASS
+  start 3470 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 70, max rho 0.381, failures 0, da -0.040 m, J 561.440 kg: PASS
+  start 3472 m/s: ok cut stage 2, calls ending reduced 208 / held 1 of 208, transient reductions 0, flags 70, max rho 0.381, failures 0, da -0.039 m, J 564.080 kg: PASS
+  start 3474 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.381, failures 0, da -0.081 m, J 566.721 kg: PASS
+  start 3476 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.381, failures 0, da -0.080 m, J 569.365 kg: PASS
+  start 3478 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.381, failures 0, da -0.078 m, J 572.009 kg: PASS
+  start 3480 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.38, failures 0, da -0.077 m, J 574.655 kg: PASS
+  start 3482 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.38, failures 0, da -0.076 m, J 577.303 kg: PASS
+  start 3484 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.38, failures 0, da -0.075 m, J 579.952 kg: PASS
+  start 3486 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.38, failures 0, da -0.074 m, J 582.603 kg: PASS
+  start 3488 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.38, failures 0, da -0.073 m, J 585.255 kg: PASS
+  start 3490 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.379, failures 0, da -0.072 m, J 587.908 kg: PASS
+  start 3492 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.379, failures 0, da -0.071 m, J 590.563 kg: PASS
+  start 3494 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.379, failures 0, da -0.070 m, J 593.219 kg: PASS
+  start 3496 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.379, failures 0, da -0.069 m, J 595.877 kg: PASS
+  start 3498 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.379, failures 0, da -0.068 m, J 598.536 kg: PASS
+  start 3500 m/s: ok cut stage 2, calls ending reduced 207 / held 1 of 207, transient reductions 0, flags 70, max rho 0.378, failures 0, da -0.067 m, J 601.197 kg: PASS
+  start 3600 m/s: ok cut stage 2, calls ending reduced 206 / held 0 of 206, transient reductions 0, flags 68, max rho 0.368, failures 0, da -0.064 m, J 736.101 kg: PASS
+  start 3700 m/s: ok cut stage 2, calls ending reduced 205 / held 0 of 205, transient reductions 0, flags 67, max rho 0.358, failures 0, da -0.061 m, J 874.707 kg: PASS
+  start 3800 m/s: ok cut stage 2, calls ending reduced 204 / held 0 of 204, transient reductions 0, flags 65, max rho 0.349, failures 0, da -0.057 m, J 1017.062 kg: PASS
+  start 3900 m/s: ok cut stage 2, calls ending reduced 203 / held 0 of 203, transient reductions 0, flags 64, max rho 0.339, failures 0, da -0.052 m, J 1163.213 kg: PASS
+  start 4000 m/s: ok cut stage 2, calls ending reduced 202 / held 0 of 202, transient reductions 0, flags 63, max rho 0.331, failures 0, da -0.046 m, J 1313.205 kg: PASS
+  start 4100 m/s: ok cut stage 2, calls ending reduced 201 / held 0 of 201, transient reductions 0, flags 61, max rho 0.323, failures 0, da -0.041 m, J 1467.078 kg: PASS
+  start 4200 m/s: ok cut stage 2, calls ending reduced 200 / held 0 of 200, transient reductions 0, flags 60, max rho 0.315, failures 0, da -0.035 m, J 1624.871 kg: PASS
+  start 4300 m/s: ok cut stage 2, calls ending reduced 199 / held 0 of 199, transient reductions 0, flags 59, max rho 0.308, failures 0, da -0.030 m, J 1786.616 kg: PASS
+  start 4400 m/s: ok cut stage 2, calls ending reduced 198 / held 0 of 198, transient reductions 0, flags 58, max rho 0.302, failures 0, da -0.000 m, J 1952.345 kg: PASS
+  start 4500 m/s: ok cut stage 2, calls ending reduced 197 / held 0 of 197, transient reductions 0, flags 56, max rho 0.295, failures 0, da -0.000 m, J 2122.082 kg: PASS
+  start 4600 m/s: ok cut stage 2, calls ending reduced 195 / held 0 of 195, transient reductions 0, flags 55, max rho 0.29, failures 0, da -0.033 m, J 2295.847 kg: PASS
+  cut on stage 2: 45, on stage 3: 31; flights with a transient reduction (first pass reduced, last pass not): 3
+  continuity: largest change of J between neighbouring 2 m/s starts 32.462 kg (at 3448 m/s)
+  R2: FAIL
+
+== R3: freeze timing with T_g 2 s (ideal, V3 cases) ==
+  T_freeze 2 s, c1: ok t_go at the freeze 2.0000 s, late 0, da -0.002 m: PASS
+  T_freeze 2 s, c3: ok t_go at the freeze 2.0000 s, late 0, da -0.013 m: PASS
+  T_freeze 2 s, c6: ok t_go at the freeze 2.0000 s, late 0, da -0.004 m: PASS
+  T_freeze 1 s, c1: ok t_go at the freeze 1.0000 s, late 0, da -0.002 m: PASS
+  T_freeze 1 s, c3: ok t_go at the freeze 1.0000 s, late 0, da -0.004 m: PASS
+  T_freeze 1 s, c6: ok t_go at the freeze 1.0000 s, late 0, da -0.004 m: PASS
+  R3: PASS
+
+== R4: arming of the apoapsis condition and monotonic f (A500 planner, theta 2.7927 deg) ==
+  ok; f decreases while armed 0 (last at -1.000 s), late 0, armed at 407.685 s, cut 409.776 s: PASS
+
+== R5: phase masses with the fairing attached (B, stage 2 burning) ==
+  fairing unknown: 3 phases, stage-2 start mass 35200.0 kg (current 35200.0), stage-3 start mass 11700.0 kg (want 11700.0): PASS
+  fairing known (t 30 s): 4 phases, stage-2 start mass 35200.0 kg (current 35200.0), stage-3 start mass 11700.0 kg (want 11700.0): PASS
+  R5: PASS
+
+== R6: reduction switch, test rocket RGTO, theta_k 2.8 deg, payload 314-322 kg (planner and 6DOF) ==
+  RGTO@314.0: planner cut stage 2, J 504.522 kg, da -0.0002 m, reduced/held calls 193/0, flags 0, max rho 0.0732, failed 0 | 6DOF cut stage 2, J 504.406 kg, da -0.1000 m, de 8.28e-09, di -0.000034, reduced/held 193/0, flags 0, failed 0: PASS
+  RGTO@314.5: planner cut stage 2, J 504.087 kg, da -0.0002 m, reduced/held calls 193/0, flags 0, max rho 0.0733, failed 0 | 6DOF cut stage 2, J 503.971 kg, da -0.0668 m, de 8.66e-09, di -0.000034, reduced/held 193/0, flags 0, failed 0: PASS
+  RGTO@315.0: planner cut stage 2, J 503.653 kg, da -0.0002 m, reduced/held calls 193/0, flags 0, max rho 0.0733, failed 0 | 6DOF cut stage 2, J 503.537 kg, da -0.0301 m, de 9.08e-09, di -0.000034, reduced/held 193/0, flags 0, failed 0: PASS
+  RGTO@315.5: planner cut stage 2, J 503.219 kg, da -0.0002 m, reduced/held calls 193/0, flags 0, max rho 0.0734, failed 0 | 6DOF cut stage 2, J 503.103 kg, da -0.0136 m, de 9.27e-09, di -0.000034, reduced/held 193/0, flags 0, failed 0: PASS
+  RGTO@316.0: planner cut stage 2, J 502.784 kg, da -0.0002 m, reduced/held calls 193/0, flags 0, max rho 0.0734, failed 0 | 6DOF cut stage 2, J 502.669 kg, da -0.0543 m, de 8.82e-09, di -0.000034, reduced/held 193/0, flags 0, failed 0: PASS
+  RGTO@316.5: planner cut stage 2, J 502.350 kg, da -0.0002 m, reduced/held calls 193/0, flags 0, max rho 0.0734, failed 0 | 6DOF cut stage 2, J 502.235 kg, da -0.0878 m, de 8.46e-09, di -0.000034, reduced/held 193/0, flags 0, failed 0: PASS
+  RGTO@317.0: planner cut stage 2, J 501.916 kg, da -0.0002 m, reduced/held calls 193/0, flags 0, max rho 0.0735, failed 0 | 6DOF cut stage 2, J 501.800 kg, da -0.0000 m, de 9.45e-09, di -0.000034, reduced/held 193/0, flags 0, failed 0: PASS
+  RGTO@317.5: planner cut stage 2, J 501.481 kg, da -0.0002 m, reduced/held calls 193/0, flags 0, max rho 0.0735, failed 0 | 6DOF cut stage 2, J 501.366 kg, da -0.0000 m, de 9.46e-09, di -0.000035, reduced/held 193/0, flags 0, failed 0: PASS
+  RGTO@318.0: planner cut stage 2, J 501.047 kg, da -0.0991 m, reduced/held calls 193/0, flags 0, max rho 0.0736, failed 0 | 6DOF cut stage 2, J 500.932 kg, da -0.0000 m, de 9.46e-09, di -0.000035, reduced/held 193/0, flags 0, failed 0: PASS
+  RGTO@318.5: planner cut stage 2, J 500.613 kg, da -0.0580 m, reduced/held calls 193/0, flags 0, max rho 0.0708, failed 0 | 6DOF cut stage 2, J 500.497 kg, da -0.0000 m, de 9.47e-09, di -0.000035, reduced/held 193/0, flags 0, failed 0: PASS
+  RGTO@319.0: planner cut stage 2, J 500.179 kg, da -0.0169 m, reduced/held calls 193/0, flags 0, max rho 0.0708, failed 0 | 6DOF cut stage 2, J 500.063 kg, da -0.0000 m, de 9.48e-09, di -0.000035, reduced/held 193/0, flags 0, failed 0: PASS
+  RGTO@319.5: planner cut stage 3, J 499.515 kg, da -0.0011 m, reduced/held calls 100/0, flags 0, max rho 0.0709, failed 0 | 6DOF cut stage 3, J 499.481 kg, da -0.0117 m, de 2.92e-08, di -0.000037, reduced/held 92/0, flags 0, failed 0: PASS
+  RGTO@320.0: planner cut stage 3, J 499.387 kg, da -0.0022 m, reduced/held calls 75/0, flags 0, max rho 0.0709, failed 0 | 6DOF cut stage 3, J 499.352 kg, da -0.0536 m, de 2.86e-08, di -0.000037, reduced/held 70/0, flags 0, failed 0: PASS
+  RGTO@320.5: planner cut stage 3, J 499.257 kg, da -0.0024 m, reduced/held calls 58/0, flags 0, max rho 0.071, failed 0 | 6DOF cut stage 3, J 499.222 kg, da -0.0204 m, de 2.89e-08, di -0.000037, reduced/held 54/0, flags 0, failed 0: PASS
+  RGTO@321.0: planner cut stage 3, J 499.126 kg, da -0.0015 m, reduced/held calls 45/0, flags 0, max rho 0.071, failed 0 | 6DOF cut stage 3, J 499.091 kg, da -0.0544 m, de 2.84e-08, di -0.000036, reduced/held 42/0, flags 0, failed 0: PASS
+  RGTO@321.5: planner cut stage 3, J 498.995 kg, da -0.0032 m, reduced/held calls 34/0, flags 0, max rho 0.071, failed 0 | 6DOF cut stage 3, J 498.961 kg, da -0.0093 m, de 2.89e-08, di -0.000036, reduced/held 32/1, flags 0, failed 0: PASS
+  RGTO@322.0: planner cut stage 3, J 498.864 kg, da -0.0007 m, reduced/held calls 24/1, flags 0, max rho 0.0711, failed 0 | 6DOF cut stage 3, J 498.830 kg, da -0.0557 m, de 2.83e-08, di -0.000036, reduced/held 22/1, flags 0, failed 0: PASS
+  continuity: largest change of J between neighbouring payloads (0.5 kg apart): planner 0.664 kg, 6DOF 0.582 kg
+  R6: PASS
+
+== V13: stage reduction, test rocket (B with stage 3 of 500 kg propellant, 300 kg dry), payload 0.5 t ==
+  R400@500
+    planner: ok, remaining 4328.416 kg, da -0.0801 m, de +2.82e-07, di -0.000041 deg, cut stage 2, calls ending reduced 181, t_go at freeze 5.0000 / 0.9341 s, late 0, failed 0, flags 0, max rho 0.0462
+    6DOF: reached, remaining 4328.284 kg, da -0.0008 m, de +4.42e-06, di -0.000041 deg, hp/ha 400.0/400.0 km, cut stage 2, calls ending reduced 181, t_go at freeze 4.9997 / 0.9343 s, late 0, failed 0, flags 0, max rho 0.0462
+    V5 8.01e-02 m; D3: attitude 1 (err 0.288 / 0.256 deg), alpha 1 (0.017 deg), saturation 1 (0.000 s), margins 1 (PM 47.6 deg, GR 10.87 dB); events D3 1 / D4 1; cpu plan 48 s, 6DOF 152 s
+    reduction to stage 2, accuracy, no failure, V5, D4 events: PASS (D3 criteria reported only)
+  RGTO@500
+    planner: ok, remaining 532.250 kg, da -0.0009 m, de +1.18e-08, di -0.000035 deg, cut stage 2, calls ending reduced 172, t_go at freeze 5.0000 / -1.0000 s, late 0, failed 0, flags 1, max rho 0.0925
+    6DOF: reached, remaining 532.190 kg, da -0.0008 m, de +7.93e-09, di -0.000033 deg, hp/ha 250.0/35786.0 km, cut stage 2, calls ending reduced 172, t_go at freeze 5.0000 / -1.0000 s, late 0, failed 0, flags 1, max rho 0.0925
+    V5 8.57e-04 m; D3: attitude 1 (err 0.273 / 0.163 deg), alpha 1 (0.016 deg), saturation 1 (0.000 s), margins 1 (PM 47.3 deg, GR 10.82 dB); events D3 0 / D4 1; cpu plan 41 s, 6DOF 25 s
+    reduction to stage 2, accuracy, no failure, V5, D4 events: PASS (D3 criteria reported only)
+  V13 (test rocket): PASS; the reference missions are checked in REF
+
+== V14: freeze timing, T_g 2 s with T_freeze 2 s and 1 s, reference missions ==
+  A500 tg2 tf2
+    planner: ok, remaining 191.003 kg, da -0.0048 m, de +9.89e-07, di -0.000080 deg, cut stage 2, calls ending reduced 0, t_go at freeze 2.0000 / 2.0000 s, late 0, failed 0, flags 0, max rho 0.0468
+    6DOF: reached, remaining 191.004 kg, da -0.0004 m, de +9.89e-07, di -0.000080 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 1.9992 / 1.9992 s, late 0, failed 0, flags 0, max rho 0.0469
+    V5 1.34e-02 m; D3: attitude 1 (err 0.398 / 0.125 deg), alpha 1 (0.007 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 62 s, 6DOF 187 s
+    freeze window (T_freeze - 0.1, T_freeze], no late cutoff: PASS; accuracy and no failure (reported): PASS
+  A1200 tg2 tf2
+    planner: ok, remaining 44.768 kg, da -0.0131 m, de +2.13e-06, di +0.000029 deg, cut stage 2, calls ending reduced 0, t_go at freeze 2.0000 / 2.0000 s, late 0, failed 0, flags 0, max rho 0.0488
+    6DOF: reached, remaining 44.768 kg, da -0.0005 m, de +2.12e-06, di +0.000029 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 1.9999 / 1.9993 s, late 0, failed 0, flags 0, max rho 0.0487
+    V5 3.43e-02 m; D3: attitude 1 (err 0.435 / 0.129 deg), alpha 1 (0.008 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 64 s, 6DOF 191 s
+    freeze window (T_freeze - 0.1, T_freeze], no late cutoff: PASS; accuracy and no failure (reported): PASS
+  B400 tg2 tf2
+    planner: ok, remaining 1365.472 kg, da -0.0015 m, de +3.06e-06, di -0.000125 deg, cut stage 3, calls ending reduced 0, t_go at freeze 2.0000 / 2.0000 s, late 0, failed 0, flags 0, max rho 0.0492
+    6DOF: reached, remaining 1365.389 kg, da -0.0000 m, de +3.04e-06, di -0.000123 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 2.0000 / 1.9998 s, late 0, failed 0, flags 0, max rho 0.0493
+    V5 1.52e-03 m; D3: attitude 1 (err 0.375 / 0.151 deg), alpha 1 (0.020 deg), saturation 1 (0.000 s), margins 1 (PM 49.8 deg, GR 11.70 dB); events D3 1 / D4 1; cpu plan 58 s, 6DOF 184 s
+    freeze window (T_freeze - 0.1, T_freeze], no late cutoff: PASS; accuracy and no failure (reported): PASS
+  BGTO tg2 tf2
+    planner: ok, remaining 1038.589 kg, da -0.0001 m, de +1.04e-08, di -0.000020 deg, cut stage 3, calls ending reduced 0, t_go at freeze 2.0000 / -1.0000 s, late 0, failed 0, flags 46, max rho 0.205
+    6DOF: reached, remaining 1038.546 kg, da -0.0041 m, de +8.89e-09, di -0.000017 deg, hp/ha 250.0/35786.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 1.9999 / -1.0000 s, late 0, failed 0, flags 46, max rho 0.209
+    V5 4.15e-03 m; D3: attitude 1 (err 0.351 / 0.153 deg), alpha 1 (0.018 deg), saturation 1 (0.000 s), margins 1 (PM 48.8 deg, GR 11.01 dB); events D3 1 / D4 1; cpu plan 60 s, 6DOF 38 s
+    freeze window (T_freeze - 0.1, T_freeze], no late cutoff: PASS; accuracy and no failure (reported): PASS
+  A500 tg2 tf1
+    planner: ok, remaining 191.003 kg, da -0.0048 m, de +9.89e-07, di -0.000080 deg, cut stage 2, calls ending reduced 0, t_go at freeze 1.0000 / 1.0000 s, late 0, failed 0, flags 0, max rho 0.0468
+    6DOF: reached, remaining 191.004 kg, da -0.0004 m, de +9.89e-07, di -0.000080 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 0.9992 / 0.9992 s, late 0, failed 0, flags 0, max rho 0.0469
+    V5 1.34e-02 m; D3: attitude 1 (err 0.398 / 0.125 deg), alpha 1 (0.007 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 75 s, 6DOF 174 s
+    freeze window (T_freeze - 0.1, T_freeze], no late cutoff: PASS; accuracy and no failure (reported): PASS
+  A1200 tg2 tf1
+    planner: ok, remaining 44.768 kg, da -0.0050 m, de +1.26e-06, di +0.000018 deg, cut stage 2, calls ending reduced 0, t_go at freeze 1.0000 / 1.0000 s, late 0, failed 0, flags 0, max rho 0.0485
+    6DOF: reached, remaining 44.768 kg, da -0.0005 m, de +1.45e-06, di +0.000020 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 0.9999 / 0.9996 s, late 0, failed 0, flags 0, max rho 0.0485
+    V5 3.43e-02 m; D3: attitude 1 (err 0.433 / 0.130 deg), alpha 1 (0.008 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 78 s, 6DOF 185 s
+    freeze window (T_freeze - 0.1, T_freeze], no late cutoff: PASS; accuracy and no failure (reported): PASS
+  B400 tg2 tf1
+    planner: ok, remaining 1365.472 kg, da -0.0007 m, de +1.98e-06, di -0.000081 deg, cut stage 3, calls ending reduced 0, t_go at freeze 1.0000 / 1.0000 s, late 0, failed 0, flags 0, max rho 0.0492
+    6DOF: reached, remaining 1365.389 kg, da -0.0000 m, de +2.38e-06, di -0.000095 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 1.0000 / 0.9999 s, late 0, failed 0, flags 0, max rho 0.0493
+    V5 1.07e-03 m; D3: attitude 1 (err 0.375 / 0.151 deg), alpha 1 (0.020 deg), saturation 1 (0.000 s), margins 1 (PM 49.8 deg, GR 11.70 dB); events D3 1 / D4 1; cpu plan 63 s, 6DOF 185 s
+    freeze window (T_freeze - 0.1, T_freeze], no late cutoff: PASS; accuracy and no failure (reported): PASS
+  BGTO tg2 tf1
+    planner: ok, remaining 1038.530 kg, da -0.0001 m, de +1.23e-08, di -0.000045 deg, cut stage 3, calls ending reduced 0, t_go at freeze 1.0000 / -1.0000 s, late 0, failed 0, flags 46, max rho 0.205
+    6DOF: reached, remaining 1038.540 kg, da -0.0004 m, de +8.39e-09, di -0.000019 deg, hp/ha 250.0/35786.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 0.9997 / -1.0000 s, late 0, failed 0, flags 46, max rho 0.209
+    V5 3.83e-04 m; D3: attitude 1 (err 0.351 / 0.153 deg), alpha 1 (0.018 deg), saturation 1 (0.000 s), margins 1 (PM 48.8 deg, GR 11.01 dB); events D3 1 / D4 1; cpu plan 65 s, 6DOF 43 s
+    freeze window (T_freeze - 0.1, T_freeze], no late cutoff: PASS; accuracy and no failure (reported): PASS
+  V14: PASS
+
+== V15: paths not flown in phase 1 (planner and 6DOF) ==
+  fairing known (B400)
+    planner: ok, remaining 1365.452 kg, da -0.0021 m, de +4.48e-06, di -0.000180 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0492
+    6DOF: reached, remaining 1365.523 kg, da -0.0000 m, de +4.48e-06, di -0.000180 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9997 / 4.9991 s, late 0, failed 0, flags 0, max rho 0.0501
+    V5 4.34e-03 m; D3: attitude 1 (err 0.374 / 0.151 deg), alpha 1 (0.020 deg), saturation 1 (0.000 s), margins 1 (PM 49.8 deg, GR 11.70 dB); events D3 1 / D4 1; cpu plan 64 s, 6DOF 185 s
+    accuracy and no failure: PASS
+  q_PEG 0.01 kPa (B400)
+    planner: ok, remaining 1351.510 kg, da -0.0021 m, de +4.47e-06, di -0.000180 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0402
+    6DOF: reached, remaining 1351.332 kg, da -0.0000 m, de +4.47e-06, di -0.000180 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9994 / 4.9994 s, late 0, failed 0, flags 0, max rho 0.0403
+    V5 4.45e-03 m; D3: attitude 1 (err 0.309 / 0.147 deg), alpha 1 (0.019 deg), saturation 1 (0.000 s), margins 1 (PM 49.9 deg, GR 11.76 dB); events D3 1 / D4 1; cpu plan 82 s, 6DOF 189 s
+    accuracy and no failure: PASS
+  gravity prediction N (A500)
+    planner: ok, remaining 191.003 kg, da -0.0385 m, de +1.52e-08, di +0.000000 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 2.0456 s, late 0, failed 0, flags 0, max rho 0.0467
+    6DOF: reached, remaining 191.004 kg, da -0.0004 m, de +2.77e-08, di +0.000000 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9997 / 2.0456 s, late 0, failed 0, flags 0, max rho 0.0468
+    V5 3.85e-02 m; D3: attitude 1 (err 0.400 / 0.126 deg), alpha 1 (0.007 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 67 s, 6DOF 178 s
+    accuracy and no failure: PASS
+  south solution (A500)
+    planner: ok, remaining 192.196 kg, da -0.0302 m, de +1.46e-06, di +0.000079 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 1.9929 s, late 0, failed 0, flags 0, max rho 0.0452
+    6DOF: reached, remaining 192.198 kg, da -0.0004 m, de +1.46e-06, di +0.000079 deg, hp/ha 500.0/500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9994 / 1.9930 s, late 0, failed 0, flags 0, max rho 0.0452
+    V5 3.02e-02 m; D3: attitude 1 (err 0.444 / 0.131 deg), alpha 1 (0.007 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 66 s, 6DOF 181 s
+    accuracy and no failure: PASS
+  h_coast 50 ms (A1200)
+    planner: ok, remaining 44.768 kg, da -0.0199 m, de +3.16e-06, di +0.000043 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0502
+    6DOF: reached, remaining 44.768 kg, da -0.0005 m, de +3.16e-06, di +0.000043 deg, hp/ha 1200.0/1200.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 4.9990 s, late 0, failed 0, flags 0, max rho 0.0506
+    V5 6.71e-02 m; D3: attitude 1 (err 0.436 / 0.129 deg), alpha 1 (0.008 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.83 dB); events D3 1 / D4 1; cpu plan 65 s, 6DOF 31 s
+    accuracy and no failure: PASS
+  PEG from stage-3 ignition (B400; scan 1.3-2.4 deg, 0.05 deg)
+    planner: ok, remaining 1074.361 kg, da -0.0022 m, de +4.38e-06, di -0.000171 deg, cut stage 3, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0171
+    6DOF: reached, remaining 1074.058 kg, da -0.0000 m, de +4.38e-06, di -0.000171 deg, hp/ha 400.0/400.0 km, cut stage 3, calls ending reduced 0, t_go at freeze 4.9998 / 4.9998 s, late 0, failed 0, flags 0, max rho 0.016
+    V5 3.97e-03 m; D3: attitude 1 (err 0.314 / 0.175 deg), alpha 1 (0.016 deg), saturation 1 (0.000 s), margins 1 (PM 50.1 deg, GR 11.92 dB); events D3 1 / D4 1; cpu plan 113 s, 6DOF 166 s
+    accuracy and no failure: PASS
+  elliptic 800 x 1500 km (A)
+    planner: ok, remaining 120.953 kg, da -0.0145 m, de -2.22e-09, di -0.000180 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 5.0000 s, late 0, failed 0, flags 0, max rho 0.0446
+    6DOF: reached, remaining 120.954 kg, da -0.0003 m, de -1.39e-08, di -0.000179 deg, hp/ha 800.0/1500.0 km, cut stage 2, calls ending reduced 0, t_go at freeze 4.9993 / 4.9995 s, late 0, failed 0, flags 0, max rho 0.0453
+    V5 3.03e-02 m; D3: attitude 1 (err 0.417 / 0.124 deg), alpha 1 (0.007 deg), saturation 1 (0.000 s), margins 1 (PM 41.0 deg, GR 9.82 dB); events D3 1 / D4 1; cpu plan 55 s, 6DOF 159 s
+    accuracy and no failure: PASS
+  propellant depletion (A500, payload 1.1 x capability)
+    planner: ok, remaining -45.165 kg, da -0.0365 m, de +1.10e-06, di -0.000082 deg, cut stage 2, calls ending reduced 0, t_go at freeze 5.0000 / 2.1145 s, late 0, failed 0, flags 0, max rho 0.0465
+    6DOF: NOT reached (propellant depleted), remaining 0.000 kg, da -332871.4570 m, de +5.15e-03, di +0.010878 deg, hp/ha 133.4/200.8 km, cut stage 0, calls ending reduced 0, t_go at freeze 4.9999 / -1.0000 s, late 0, failed 0, flags 0, max rho 0.0464
+    V5 3.65e-02 m; D3: attitude 1 (err 0.423 / 0.131 deg), alpha 1 (0.008 deg), saturation 1 (0.000 s), margins 1 (PM 41.8 deg, GR 9.97 dB); events D3 1 / D4 0; cpu plan 60 s, 6DOF 28 s
+    planner predicts a shortage (-45.2 kg), the 6DOF runs out and ends with the orbit reached: PASS
+  V15: PASS
+
+== REF: reference flights (planner + 6DOF), baseline settings of SPEC 9.4 ==
+                                                A500           A1200            B400            BGTO
+  -- planner (3DOF)
+  theta_k [deg]                               2.7927          2.5208          2.1910          2.7682
+  psi [deg]                                  47.2828        -11.9263         47.2758         86.4691
+  Sigma_I [deg]                              49.1667         -9.2708         49.1667         86.6295
+  remaining [kg]                             191.003          44.768        1365.452        1038.584
+  apogee bias [m]                            -3384.8        -11726.8         -5699.9             0.0
+  first cutoff [s]                           409.776         422.109         553.297         572.380
+  re-ignition [s]                           3133.734        3370.363        3239.620          -1.000
+  final cutoff [s]                          3135.779        3375.536        3244.879          -1.000
+  second-burn dv [m/s]                        86.049         263.226          59.010           0.000
+  second burn [s]                             2.0455          5.1738          5.2588          0.0000
+  delta-a [m]                                -0.0386         -0.0199         -0.0021         -0.0633
+  delta-e                                 +9.895e-07      +3.157e-06      +4.480e-06      +9.336e-09
+  delta-i [deg]                            -0.000080       +0.000043       -0.000180       -0.000015
+  radius error [m]                            +0.002          +0.020          +0.013          -0.244
+  flight-path angle [deg]                  +0.000057       +0.000181       +0.000257       -0.000489
+  PEG calls                                      250             262             402             420
+  PEG flags                                        0               0               0              34
+  largest rho [m/s]                           0.0468          0.0502          0.0492           0.202
+  pre-iteration passes                            19              19              21              32
+  1st converged pred. cut [s]                418.727         431.605         563.121         580.118
+  f decreases (armed steps)                        0               0               0               0
+  |f - target| cut 1 [m]                    2.82e-02        6.71e-02        4.34e-03        6.33e-02
+  |f - target| cut 2 [m]                    3.86e-02        1.99e-02        2.12e-03        0.00e+00
+  mass check (rel.)                          3.2e-12         3.9e-12         2.8e-12         6.2e-12
+  planner flights                                 23              23              19              18
+  planning cpu [s]                              60.6            61.7            55.6            59.4
+  one planner flight cpu [s]                    2.45            2.78            3.43            3.38
+  -- 6DOF
+  reached                                          1               1               1               1
+  remaining [kg]                             191.004          44.768        1365.376        1038.535
+  first cutoff [s]                           409.776         422.109         553.301         572.382
+  re-ignition [s]                           3133.699        3370.351        3239.631          -1.000
+  final cutoff [s]                          3135.745        3375.525        3244.890          -1.000
+  second-burn dv [m/s]                        86.049         263.226          59.010           0.000
+  second burn [s]                             2.0455          5.1738          5.2587          0.0000
+  delta-a [m]                                -0.0004         -0.0005         -0.0000         -0.0035
+  delta-e                                 +9.896e-07      +3.157e-06      +4.480e-06      +8.801e-09
+  delta-i [deg]                            -0.000080       +0.000043       -0.000180       -0.000014
+  radius error [m]                            +0.180          +0.150          -0.148          -0.215
+  flight-path angle [deg]                  +0.000057       +0.000181       +0.000257       -0.000445
+  PEG start q [Pa]                             215.5           198.1           838.4           542.9
+  PEG calls                                      250             262             402             420
+  PEG flags                                        0               0               0              34
+  PEG failures                                     0               0               0               0
+  largest rho [m/s]                           0.0469          0.0506          0.0493           0.202
+  pre-iteration passes                            19              19              21              32
+  t_go increase [s]                            0.004           0.004           0.011           0.031
+  1st converged pred. cut [s]                418.727         431.605         563.127         580.120
+  pred. cutoff min [s]                       409.713         422.002         552.563         572.382
+  pred. cutoff max [s]                       418.790         431.684         563.210         580.102
+  f decreases (armed frames)                       0               0               0               0
+    last decrease at t [s]                    -1.000          -1.000          -1.000          -1.000
+  program -> PEG angle [deg]                   3.623           4.719           6.614           5.432
+  max command rate PEG [deg/s]                 1.516           1.784           2.000           1.942
+  |f - target| cut 1 [m]                    6.67e-04        1.05e-03        5.91e-06        3.46e-03
+  |f - target| cut 2 [m]                    3.88e-04        5.24e-04        2.06e-05       -1.00e+00
+  err outside windows [deg]                    0.400           0.436           0.374           0.356
+    at t [s]                                   160.2           160.5           152.9           152.6
+  err in windows [deg]                         0.125           0.129           0.151           0.153
+  err after ignitions [deg]                    0.400           0.436           0.374           0.356
+  alpha q>=0.8qmax [deg]                       0.007           0.008           0.020           0.018
+  q_max [kPa]                                  38.49           38.19           38.89           43.21
+  longest saturation [s]                       0.000           0.000           0.000           0.000
+  gimbal max [deg]                             0.318           0.331           0.718           0.575
+  gimbal rate max [deg/s]                      1.019           1.019           2.469           2.231
+  phase margin min [deg]                        41.0            41.0            49.8            48.8
+  gain reduction min [dB]                       9.82            9.83           11.70           11.01
+  gain increase min [dB]                       49.15           49.19           55.60           55.25
+  orbit a excursion [m]                      11925.1         17242.9         12110.5         86473.1
+  orbit e excursion                         1.16e-03        1.88e-03        1.25e-03        1.18e-03
+  mass check (rel.)                          4.9e-11         8.1e-11        -9.5e-11        -1.9e-10
+  6DOF cpu [s]                                 171.9           179.5           182.0            38.5
+  -- verdicts
+  A500   accuracy (1 km, 0.001, 0.01 deg): PASS; D3 criteria: PASS; convergence: PASS
+  A1200  accuracy (1 km, 0.001, 0.01 deg): PASS; D3 criteria: PASS; convergence: PASS
+  B400   accuracy (1 km, 0.001, 0.01 deg): PASS; D3 criteria: PASS; convergence: PASS
+  BGTO   accuracy (1 km, 0.001, 0.01 deg): PASS; D3 criteria: PASS; convergence: PASS
+  V5 (planner and 6DOF, plan-1 elements): largest |f - target| at the cutoffs 6.71e-02 m (criterion 0.1 m): PASS
+  V8 (planner and 6DOF flights): largest relative mass difference 1.90e-10 (criterion 1e-9): PASS
+  V13 (reference missions): stage reductions planner / 6DOF all zero: PASS
+  V6 (measured; [가정] criterion velocity direction 0.2 deg, speed 0.2 %):
+    A500   stage-1 separation: time +0.0000 s, position 5.5 m, altitude -4.0 m, velocity direction 0.0010 deg, speed +0.0005 %; applied command vs table 0.0823 deg: within
+    A1200  stage-1 separation: time +0.0000 s, position 5.2 m, altitude -4.0 m, velocity direction 0.0011 deg, speed +0.0004 %; applied command vs table 0.0920 deg: within
+    B400   stage-1 separation: time -0.0000 s, position 6.9 m, altitude -3.9 m, velocity direction 0.0008 deg, speed -0.0016 %; applied command vs table 0.1162 deg: within
+    BGTO   stage-1 separation: time -0.0000 s, position 6.8 m, altitude -3.8 m, velocity direction 0.0007 deg, speed -0.0014 %; applied command vs table 0.0825 deg: within
+  V11 (measured): planning cpu / one planner flight / 6DOF cpu / PEG calls
+    A500   60.6 s / 2.45 s / 171.9 s / 250 calls (6DOF)
+    A1200  61.7 s / 2.78 s / 179.5 s / 262 calls (6DOF)
+    B400   55.6 s / 3.43 s / 182.0 s / 402 calls (6DOF)
+    BGTO   59.4 s / 3.38 s / 38.5 s / 420 calls (6DOF)
+  V12 (appendix A vs this planner): [가정] criterion remaining difference <= 1 % of the last-stage propellant
+    A500   theta 2.793 / 2.853 deg, psi 47.28 / 46.99 deg, remaining 191.0 / 191.9 kg (diff -0.9, limit 26.0): PASS
+           stage-1 burnout 155.1 / 155.1 s, 72.0 / 71.9 km, 3434 / 3437 m/s, fpa 17.67 / 17.6 deg; first cutoff 409.8 / 409.7 s; burn 2 2.05 / 2.0 s, 86.0 / 85 m/s; bias -3385 / -3557 m
+           losses ideal 9149 / 9146, pressure 75.0 / 74, drag 96.4 / 95, gravity 1387.6 / 1386, steering 16.2 / 16 m/s
+    B400   theta 2.191 / 2.304 deg, psi 47.28 / 47.27 deg, remaining 1365.5 / 1368.3 kg (diff -2.8, limit 60.0): PASS
+           stage-1 burnout 147.1 / 147.1 s, 59.7 / 59.6 km, 2782 / 2784 m/s, fpa 17.67 / 17.6 deg; first cutoff 553.3 / 553.3 s; burn 2 5.26 / 5.1 s, 59.0 / 57 m/s; bias -5700 / -5859 m
+           losses ideal 9112 / 9112, pressure 75.3 / 74, drag 37.2 / 38, gravity 1412.8 / 1411, steering 42.0 / 43 m/s
+    BGTO   theta 2.768 / 2.838 deg, psi 86.47 / 86.43 deg, remaining 1038.6 / 1042.7 kg (diff -4.1, limit 60.0): PASS
+           stage-1 burnout 147.1 / 147.1 s, 64.2 / 64.2 km, 3093 / 3098 m/s, fpa 17.98 / 17.9 deg; first cutoff 572.4 / 572.2 s; burn 2 0.00 / 0.0 s, 0.0 / 0 m/s; bias 0 / 0 m
+           losses ideal 11425 / 11422, pressure 75.7 / 73, drag 38.8 / 39, gravity 1453.7 / 1451, steering 142.9 / 144 m/s
+  V12: PASS
+  REF: accuracy PASS, D3 criteria PASS, convergence PASS, V5 PASS, V8 PASS, V12 PASS
+
+== Verdicts ==
+V1 PASS, V2 PASS, V3 PASS, V4 PASS, V5 PASS, V7 PASS, V8 PASS, R1 PASS, R2 FAIL, R3 PASS, R4 PASS, R5 PASS, R6 PASS, V13 PASS, V14 PASS, V15 PASS, REF PASS
+exit 4
