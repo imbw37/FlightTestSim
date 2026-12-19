@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <string_view>
 #include <system_error>
+#include <vector>
 
 namespace fts::sim {
 
@@ -53,6 +55,7 @@ std::string path_utf8(const fs::path& p) {
 bool window_drawable(int w, int h) { return w > 0 && h > 0; }
 
 void apply_rocket_defaults(MissionInputs& in, RocketId rocket, TargetKind kind) {
+  if (in.rocket != rocket) in.dist.gust_base_km = rocket == RocketId::A ? 8 : 6;
   in.rocket = rocket;
   in.kind = kind;
   if (rocket == RocketId::A) in.payload_kg = 300;
@@ -92,6 +95,30 @@ std::string inclination_range_text(double site_lat_deg) {
   char buf[64];
   std::snprintf(buf, sizeof buf, "%.1f° ~ %.1f°", r.min_deg, r.max_deg);
   return buf;
+}
+
+fs::path utf8_path(const std::string& s) { return fs::path(std::u8string(s.begin(), s.end())); }
+
+std::string check_settings_name(const std::string& name) {
+  if (name.find_first_not_of(' ') == std::string::npos) return "설정 이름을 적으십시오.";
+  if (name.size() > 200) return "설정 이름이 너무 깁니다 (200바이트까지).";
+  const bool bad_char = std::any_of(name.begin(), name.end(), [](char ch) {
+    return std::string_view("\\/:*?\"<>|").find(ch) != std::string_view::npos || (ch >= 0 && ch < 32);
+  });
+  if (bad_char || name.back() == '.' || name.back() == ' ')
+    return "설정 이름에 쓸 수 없는 글자가 있습니다 (\\ / : * ? \" < > |, 끝의 점이나 빈칸).";
+  return {};
+}
+
+std::vector<std::string> list_settings(const fs::path& dir) {
+  std::vector<std::string> names;
+  std::error_code ec;
+  for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+    if (!it->is_regular_file(ec) || it->path().extension() != ".json") continue;
+    names.push_back(path_utf8(it->path().stem()));
+  }
+  std::sort(names.begin(), names.end());
+  return names;
 }
 
 }  // namespace fts::sim

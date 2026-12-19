@@ -82,14 +82,16 @@ void ascent_rows(const sim::MissionResult& r, double t) {
 void orbit_rows(const sim::MissionResult& r, double t) {
   const sim::OrbitReadout o = sim::orbit_readout(r, t);
   if (!begin_rows("##orbit", {"##value"})) return;
-  row({"분리 후", text("%.1f일", o.days)});
+  const bool sat_only = r.mode == sim::MissionMode::SatelliteOnly;
+  row({sat_only ? "계산 시작 후" : "분리 후", text("%.1f일", o.days)});
   row({"평균 고도(지표 기준)", o.has_daily ? text("%.1f km (%d일째 일평균)", o.mean_alt_km, o.day) : "아직 없음"});
   row({"F10.7", o.has_daily ? text("%.1f (일평균)", o.f107) : "아직 없음"});
   row({"근지점 고도(순간, 적도 반지름 기준)", km_text(o.perigee_km)});
   row({"원지점 고도(순간, 적도 반지름 기준)", km_text(o.apogee_km)});
   row({"경사각", deg_text(o.incl_deg)});
   row({"승교점 적경", deg_text(o.raan_deg)});
-  row({"재진입", o.reentered ? text("분리 후 %.1f일", o.reentry_day) : "없음 (계산한 기간 안)"});
+  row({"재진입", o.reentered ? text(sat_only ? "계산 시작 후 %.1f일" : "분리 후 %.1f일", o.reentry_day)
+                             : "없음 (계산한 기간 안)"});
   ImGui::EndTable();
 }
 
@@ -232,7 +234,8 @@ void orbit_graphs(const sim::MissionResult& r, const sim::Timeline& tl, double n
   if (!ImPlot::BeginSubplots("##orbit_graphs", 1, 2, size, kSubplotFlags)) return;
   for (const Graph& g : {Graph{"평균 고도 [km] (지표 기준, 일평균)", &DailyMean::mean_alt_km}, Graph{"F10.7 (일평균)", &DailyMean::f107}}) {
     if (!ImPlot::BeginPlot(g.title, {-1, 0}, kPlotFlags)) continue;
-    ImPlot::SetupAxes("분리 후 일수", nullptr, ImPlotAxisFlags_None, ImPlotAxisFlags_AutoFit);
+    ImPlot::SetupAxes(r.mode == sim::MissionMode::SatelliteOnly ? "계산 시작 후 일수" : "분리 후 일수", nullptr,
+                      ImPlotAxisFlags_None, ImPlotAxisFlags_AutoFit);
     ImPlot::SetupAxisLimits(ImAxis_X1, -kPadX * days, (1 + kPadX) * days, ImPlotCond_Always);
     DailySeries s{daily.data(), n, step, g.field};
     ImPlot::PlotLineG("##value", daily_point, &s, thin_count(n, step), spec);
@@ -260,7 +263,8 @@ void info_details(PlaybackState& pb, const sim::MissionResult& r, const sim::Mis
     ImGui::SeparatorText("궤도");
     orbit_rows(r, t);
   }
-  if (t >= tl.t_sep && !r.orbit.snapshots.empty()) {  // no orbit after ground contact / a non-finite state
+  if (r.mode == sim::MissionMode::Launch && t >= tl.t_sep && !r.orbit.snapshots.empty()) {
+    // no orbit after ground contact / a non-finite state; no target in the satellite-only mode
     ImGui::SeparatorText("투입 궤도와 목표");
     insertion_table(r.insertion, in);
   }
@@ -311,9 +315,11 @@ void result_summary_window(AppState& app) {
       }
       ImGui::TextDisabled("기준: 반장축 1 km, 이심률 0.001, 경사각 0.01°");
     }
-    ImGui::SeparatorText("추진제와 발사 전 계획");
+    const bool launch = r.mode == sim::MissionMode::Launch;
+    ImGui::SeparatorText(launch ? "추진제와 발사 전 계획" : "계산");
     if (begin_rows("##plan", {"##value"})) {
       for (const sim::ValueRow& v : sim::plan_rows(r)) row({v.name, v.value});
+      if (launch) row({"외란", sim::disturbance_text(app.inputs.dist)});
       ImGui::EndTable();
     }
   }
@@ -333,8 +339,12 @@ void graph_section(PlaybackState& pb, const sim::MissionResult& r) {
   ImGui::TextUnformatted("그래프");
   if (!g.open) return;
   ImGui::SameLine(0, ImGui::GetFontSize() * 1.5f);
-  if (ImGui::RadioButton("고도·속도·동압", g.shown == sim::Phase::Ascent)) g.shown = sim::Phase::Ascent;
-  ImGui::SameLine();
+  if (r.ascent.empty()) {
+    g.shown = sim::Phase::Orbit;  // satellite-only mode
+  } else {
+    if (ImGui::RadioButton("고도·속도·동압", g.shown == sim::Phase::Ascent)) g.shown = sim::Phase::Ascent;
+    ImGui::SameLine();
+  }
   if (ImGui::RadioButton("평균 고도·F10.7", g.shown == sim::Phase::Orbit)) g.shown = sim::Phase::Orbit;
 
   const ImVec2 avail = ImGui::GetContentRegionAvail();

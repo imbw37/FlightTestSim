@@ -2,7 +2,7 @@
 // The ascent of a mission: pre-launch planning (D4 3DOF planner, theta_k search, launch
 // direction, transfer-apogee bias, attitude-program table) and the 6DOF guided flight (D3
 // flight + D4 guidance), both with the baseline settings of the D4 experiment
-// (experiments/rocket/d4_guidance/baseline.hpp) and the one world of the mission.
+// (physics/rocket/guidance/baseline.hpp) and the one world of the mission.
 //
 // THREAD SAFETY: as run_mission (mission.hpp): one ascent at a time per process.
 #include <atomic>
@@ -104,6 +104,10 @@ struct AscentCallbacks {
   // predicted end time
   std::function<void(double t, double t_expected)> flying;
 };
+
+// The 6DOF flight's disturbances of the inputs (the D4 experiment's d3.* keys: degrees to
+// radians as x * pi / 180, gust base altitude km to m); switched-off disturbances are zero.
+d3::Disturbances flight_disturbances(const DisturbanceInputs& d);
 
 // Guidance target of the inputs (orbit altitudes, altitude_ref.hpp; inclination).
 d4::Target guidance_target(const MissionInputs& in);

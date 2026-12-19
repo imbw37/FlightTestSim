@@ -10,6 +10,7 @@
 #include <functional>
 #include <limits>
 #include <map>
+#include <nlohmann/json.hpp>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -19,6 +20,11 @@
 #include "fts/ephemeris.hpp"
 #include "fts/forces.hpp"
 #include "fts/gravity.hpp"
+#include "fts/scenario_json.hpp"
+#include "fts/orbit_mission.hpp"
+#include "fts/sim/playback.hpp"
+#include "fts/sim/ascent.hpp"
+#include "fts/sim/input_check.hpp"
 #include "fts/sim/mission.hpp"
 #include "fts/sim/world_config.hpp"
 #include "fts/time_frames.hpp"
@@ -62,6 +68,13 @@ MissionInputs experiment_inputs(const std::string& name) {
     in.perigee_km = 250, in.apogee_km = 35786, in.incl_deg = 6.0, in.site_lat_deg = 5.0;
   } else if (name == "A1200") {
     in.rocket = RocketId::A, in.payload_kg = 300, in.alt_km = 1200, in.incl_deg = 97.6;
+  } else if (name == "A500_gust") {  // F3_A500_gust: d3.gust_shape=4 (M300) gust_hb_km=8 gust_az=90 misalign=0.4 misalign_az=90
+    in.rocket = RocketId::A, in.payload_kg = 300, in.alt_km = 500, in.incl_deg = 51.6;
+    in.dist.gust = GustModel::Model1997, in.dist.gust_size_m = 300, in.dist.gust_base_km = 8, in.dist.gust_dir_deg = 90;
+    in.dist.misalign_on = true, in.dist.misalign_deg = 0.4, in.dist.misalign_az_deg = 90;
+  } else if (name == "A500_sep") {  // F3_A500_sep: d3.sep_p=2 sep_y=-2
+    in.rocket = RocketId::A, in.payload_kg = 300, in.alt_km = 500, in.incl_deg = 51.6;
+    in.dist.sep_rate_on = true, in.dist.sep_pitch_dps = 2, in.dist.sep_yaw_dps = -2;
   }
   return in;
 }
@@ -420,6 +433,167 @@ TEST_CASE("angle of attack is recorded while the flight computes the aerodynamic
   CHECK_FALSE(aero_force_computed(10.0, false, 199.338));
 }
 
+TEST_CASE("disturbance inputs map to the flight's disturbances (decision 0006 section 2.8)") {
+  DisturbanceInputs d;  // all off
+  d3::Disturbances f = flight_disturbances(d);
+  CHECK(f.misalign_angle == 0.0);
+  CHECK(f.sep_rate.x == 0.0);
+  CHECK(f.sep_rate.y == 0.0);
+  CHECK(f.sep_rate.z == 0.0);
+  CHECK_FALSE(f.gust.active());
+
+  d.misalign_on = true, d.misalign_deg = 0.4, d.misalign_az_deg = 270;
+  d.sep_rate_on = true, d.sep_pitch_dps = 2, d.sep_yaw_dps = -1.5;
+  d.gust = GustModel::Model1997, d.gust_size_m = 150, d.gust_base_km = 6, d.gust_dir_deg = 180;
+  f = flight_disturbances(d);
+  CHECK(f.misalign_angle == 0.4 * kDeg);  // the experiment's key conversion x * pi / 180
+  CHECK(f.misalign_azimuth == 270 * kDeg);
+  CHECK(f.sep_rate.x == 0.0);  // roll: none
+  CHECK(f.sep_rate.y == 2 * kDeg);
+  CHECK(f.sep_rate.z == -1.5 * kDeg);
+  CHECK(f.gust.model == d3::rules::GustModel::Model1997);
+  CHECK(f.gust.length == 150.0);
+  CHECK(f.gust.base_alt == 6000.0);
+  CHECK(f.gust.azimuth == 180 * kDeg);
+  d.gust = GustModel::Classical, d.gust_size_m = 60;
+  CHECK(flight_disturbances(d).gust.model == d3::rules::GustModel::Classical);
+  CHECK(flight_disturbances(d).gust.length == 60.0);
+
+  // switched off: the values are kept for the screen but not flown
+  d.misalign_on = false, d.sep_rate_on = false, d.gust = GustModel::None;
+  f = flight_disturbances(d);
+  CHECK(f.misalign_angle == 0.0);
+  CHECK(f.sep_rate.y == 0.0);
+  CHECK_FALSE(f.gust.active());
+}
+
+TEST_CASE("disturbance input ranges (decision 0006 section 2.8)") {
+  DisturbanceInputs d;
+  CHECK(check_disturbances(d).empty());
+  d.misalign_deg = 5, d.sep_pitch_dps = 9, d.gust_base_km = 30;  // switched off: not checked
+  CHECK(check_disturbances(d).empty());
+
+  DisturbanceInputs m;
+  m.misalign_on = true;
+  m.misalign_deg = 0.40;
+  CHECK(check_disturbances(m).empty());
+  m.misalign_deg = 0.41;
+  CHECK(check_disturbances(m) == "추력 비정렬 0.41°는 확인한 범위(0 ~ 0.40°) 밖입니다.");
+  m.misalign_deg = -0.1;
+  CHECK_FALSE(check_disturbances(m).empty());
+  m.misalign_deg = 0.2, m.misalign_az_deg = std::numeric_limits<double>::quiet_NaN();
+  CHECK_FALSE(check_disturbances(m).empty());
+
+  DisturbanceInputs s;
+  s.sep_rate_on = true, s.sep_pitch_dps = -2, s.sep_yaw_dps = 2;
+  CHECK(check_disturbances(s).empty());
+  s.sep_yaw_dps = 2.01;
+  CHECK(check_disturbances(s) == "분리 각속도(요) 2.01°/s는 확인한 범위(-2 ~ 2°/s) 밖입니다.");
+
+  DisturbanceInputs g;
+  g.gust = GustModel::Model1997;
+  for (double size : {150.0, 300.0}) {
+    g.gust_size_m = size;
+    CHECK(check_disturbances(g).empty());
+  }
+  g.gust_size_m = 200;
+  CHECK(check_disturbances(g) == "1997 모형 돌풍의 반폭은 150 m나 300 m여야 합니다.");
+  g.gust = GustModel::Classical;
+  CHECK(check_disturbances(g).empty());  // 200 m: a classical thickness in 60 ~ 300 m
+  g.gust_size_m = 59;
+  CHECK(check_disturbances(g) == "고전 돌풍의 두께 59 m는 확인한 범위(60 ~ 300 m) 밖입니다.");
+  g.gust_size_m = 300, g.gust_base_km = 14;
+  CHECK(check_disturbances(g).empty());
+  g.gust_base_km = 1.9;
+  CHECK(check_disturbances(g) == "돌풍 바닥 고도 1.9 km는 확인한 범위(2 ~ 14 km) 밖입니다.");
+
+  // the mission refuses to start with a disturbance out of range, before the planning
+  MissionInputs in;
+  in.dist = m;
+  in.dist.misalign_az_deg = 90, in.dist.misalign_deg = 0.5;
+  CHECK(validate_inputs(in) == "추력 비정렬 0.5°는 확인한 범위(0 ~ 0.40°) 밖입니다.");
+}
+
+// Satellite-only mode (design 4.1): the orbit run of fts_orbit's "satellite_only" scenario.
+MissionInputs satellite_inputs() {
+  MissionInputs in;
+  in.mode = MissionMode::SatelliteOnly;
+  in.sat = {450.0, 820.5, 97.4, 33.25, 271.0, 12.5};
+  in.month = 7, in.day = 4, in.local_solar_hour = 6.5;  // Greenwich local solar time
+  in.drag_bc = 0.031, in.srp_bc = 0.017;
+  in.solar = {75.0, 190.0, 0.25, 12.0};
+  in.orbit_days = 1.0;
+  in.payload_kg = 0, in.incl_deg = 1.0;  // launch-only inputs: not used, not checked
+  in.dist.misalign_on = true, in.dist.misalign_deg = 9;
+  return in;
+}
+
+TEST_CASE("satellite-only mission equals the orbit tool's scenario") {
+  const MissionInputs in = satellite_inputs();
+  const MissionResult r = run(in);
+  REQUIRE(r.error_ko.empty());
+  CHECK(r.mode == MissionMode::SatelliteOnly);
+  CHECK(r.ascent.empty());
+  CHECK(r.plan.flights == 0);
+
+  // the same scenario written by hand, as fts_orbit reads it (fts_orbit --example)
+  const nlohmann::json j = nlohmann::json::parse(R"({"mode":"satellite_only",
+    "start":{"month":7,"day":4,"local_solar_hour":6.5},
+    "orbit":{"perigee_alt_km":450,"apogee_alt_km":820.5,"inclination_deg":97.4,"raan_deg":33.25,"argp_deg":271,
+             "mean_anomaly_deg":12.5},
+    "satellite":{"drag_bc_m2_per_kg":0.031,"srp_bc_m2_per_kg":0.017},
+    "environment":{"f107_min":75,"f107_max":190,"solar_phase0":0.25,"ap":12},
+    "numerics":{"gravity_degree":36,"rtol":1e-13,"max_days":1}})");
+  const OrbitScenario sc = scenario_from_json(j);
+  const GravityField g = GravityField::load_gfc(kData + "/gravity/EGM2008_120.gfc", sc.gravity_degree);
+  const OrbitResult o = run_orbit(sc, g);
+  REQUIRE(r.orbit.snapshots.size() == o.snapshots.size());
+  REQUIRE(o.snapshots.size() > 100);
+  for (size_t k = 0; k < o.snapshots.size(); ++k) {
+    CAPTURE(k);
+    CHECK(r.orbit.snapshots[k].t == o.snapshots[k].t);
+    CHECK(same_bits(r.orbit.snapshots[k].s.r, o.snapshots[k].s.r));
+    CHECK(same_bits(r.orbit.snapshots[k].s.v, o.snapshots[k].s.v));
+  }
+  REQUIRE(r.orbit.daily.size() == o.daily.size());
+  CHECK(r.orbit.daily.back().mean_alt_km == o.daily.back().mean_alt_km);
+  CHECK(r.orbit.end_time == o.end_time);
+
+  // the screen: the Earth's angle and the Sun of the scenario's epoch, no ascent in the timeline
+  const Ephemeris eph(sc.epoch);
+  CHECK(r.theta0 == eph.earth_rotation_angle(0.0));
+  REQUIRE_FALSE(r.sun_dir.empty());
+  CHECK(r.sun_dir.front().first == 0.0);
+  CHECK(r.sun_dir.back().first == r.orbit.end_time);
+  const Timeline tl = make_timeline(r);
+  CHECK(tl.t_launch == 0.0);
+  CHECK(tl.t_sep == 0.0);
+  CHECK(tl.t_end == r.orbit.end_time);
+  CHECK(phase_at(tl, 0.0) == Phase::Orbit);
+  REQUIRE_FALSE(r.events.empty());
+  CHECK(r.events.front().label_ko == "궤도 계산 시작");
+  CHECK(r.events.front().t == 0.0);
+}
+
+TEST_CASE("satellite-only inputs are checked") {
+  MissionInputs in = satellite_inputs();
+  CHECK(validate_inputs(in).empty());  // launch-only inputs and disturbances are not checked
+  in.sat.perigee_km = 119.9;
+  CHECK(validate_inputs(in) == "근지점 고도는 120 km 이상이어야 합니다.");
+  in.sat.perigee_km = 500, in.sat.apogee_km = 499;
+  CHECK(validate_inputs(in) == "원지점 고도는 근지점 고도보다 낮을 수 없습니다.");
+  in.sat.apogee_km = 500, in.sat.incl_deg = 180.5;
+  CHECK(validate_inputs(in) == "경사각은 0° 이상 180° 이하여야 합니다.");
+  in.sat.incl_deg = 0, in.sat.raan_deg = std::numeric_limits<double>::infinity();
+  CHECK(validate_inputs(in) == "입력값에 숫자가 아닌 값이 있습니다.");
+  in.sat.raan_deg = -400;  // any angle
+  CHECK(validate_inputs(in).empty());
+  in.month = 2, in.day = 30;  // the common checks still apply
+  CHECK(validate_inputs(in) == "날짜가 올바르지 않습니다.");
+  in.month = 3, in.orbit_days = 0;
+  CHECK_FALSE(validate_inputs(in).empty());
+}
+
 TEST_CASE("guidance target uses both ellipse altitudes") {
   MissionInputs in = experiment_inputs("BGTO");
   const d4::Target t = guidance_target(in);
@@ -522,6 +696,46 @@ TEST_SUITE("slow") {
                                   {"p_remaining", "192.1244209449128"},
                                   {"p_flights", "18"},
                               });
+  }
+
+  // Disturbances (decision 0006 section 2.8) set from the screen's inputs: the experiment's
+  // F3_A500_gust and F3_A500_sep with the product's settings (results/coast_attitude/ca60.csv)
+  TEST_CASE("A 500 km with a gust and a thrust misalignment equals the experiment") {
+    check_experiment("A500_gust", {
+                                      {"f_da", "-0.00039047375321388245"},
+                                      {"f_de", "8.7579084753712592e-07"},
+                                      {"f_di_deg", "3.5816414550436693e-05"},
+                                      {"f_dr", "0.80849533528089523"},
+                                      {"f_fpa_deg", "4.9724658800303007e-05"},
+                                      {"f_hp_km", "499.99397580009418"},
+                                      {"f_ha_km", "500.00602341895922"},
+                                      {"f_t_end", "3135.7470193508316"},
+                                      {"f_remaining", "190.98615100436615"},
+                                      {"f_remaining_last", "190.98615100436615"},
+                                      {"p_theta_deg", "2.7112668103569257"},
+                                      {"p_psi_deg", "47.282793025716444"},
+                                      {"p_remaining", "190.97728533931362"},
+                                      {"p_flights", "17"},
+                                  });
+  }
+
+  TEST_CASE("A 500 km with separation rates equals the experiment") {
+    check_experiment("A500_sep", {
+                                     {"f_da", "-0.00038997363299131393"},
+                                     {"f_de", "9.1943952483718127e-07"},
+                                     {"f_di_deg", "-7.84517208134354e-05"},
+                                     {"f_dr", "0.90632705017924309"},
+                                     {"f_fpa_deg", "5.2135726398235353e-05"},
+                                     {"f_hp_km", "499.99367557901144"},
+                                     {"f_ha_km", "500.00632364104035"},
+                                     {"f_t_end", "3135.7462756614959"},
+                                     {"f_remaining", "190.99460499393686"},
+                                     {"f_remaining_last", "190.99460499393686"},
+                                     {"p_theta_deg", "2.7112668103569257"},
+                                     {"p_psi_deg", "47.282793025716444"},
+                                     {"p_remaining", "190.97728533931362"},
+                                     {"p_flights", "17"},
+                                 });
   }
 
   TEST_CASE("B 400 km equals the experiment") {

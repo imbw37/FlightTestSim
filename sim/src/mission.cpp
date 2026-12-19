@@ -11,9 +11,12 @@
 #include <optional>
 #include <system_error>
 
+#include <nlohmann/json.hpp>
+
 #include "fts/constants.hpp"
 #include "fts/ephemeris.hpp"
 #include "fts/gravity.hpp"
+#include "fts/scenario_json.hpp"
 #include "fts/sim/altitude_ref.hpp"
 #include "fts/sim/app_logic.hpp"  // path_utf8
 #include "fts/sim/world_config.hpp"
@@ -188,6 +191,54 @@ void add_sun_directions(MissionResult& res, const Ephemeris& eph, double t_sep, 
   push(t_end);
 }
 
+// The satellite-only scenario as fts_orbit reads it (scenario_json.hpp), so that the screen's run
+// and the command-line tool's are the same computation. Numerics: the scenario defaults, as the
+// launch mode's orbit run (OrbitScenario).
+nlohmann::json satellite_scenario_json(const MissionInputs& in) {
+  const SatelliteOrbitInputs& o = in.sat;
+  const OrbitScenario defaults{};
+  return {{"mode", "satellite_only"},
+          {"start", {{"month", in.month}, {"day", in.day}, {"local_solar_hour", in.local_solar_hour}}},
+          {"orbit",
+           {{"perigee_alt_km", o.perigee_km}, {"apogee_alt_km", o.apogee_km}, {"inclination_deg", o.incl_deg},
+            {"raan_deg", o.raan_deg}, {"argp_deg", o.argp_deg}, {"mean_anomaly_deg", o.mean_anomaly_deg}}},
+          {"satellite", {{"drag_bc_m2_per_kg", in.drag_bc}, {"srp_bc_m2_per_kg", in.srp_bc}}},
+          {"environment",
+           {{"f107_min", in.solar.f_min}, {"f107_max", in.solar.f_max}, {"solar_phase0", in.solar.phase0},
+            {"ap", in.solar.ap}}},
+          {"numerics",
+           {{"gravity_degree", defaults.gravity_degree}, {"rtol", defaults.rtol}, {"max_days", in.orbit_days}}}};
+}
+
+void run_satellite_only(const MissionInputs& in, const GravityField& gravity, MissionProgress& prog,
+                        const std::atomic<bool>& cancel, MissionResult& res) {
+  res.mode = MissionMode::SatelliteOnly;
+  const OrbitScenario sc = scenario_from_json(satellite_scenario_json(in));
+  const Ephemeris eph(sc.epoch);
+  res.theta0 = eph.earth_rotation_angle(0.0);
+  res.events.push_back({0.0, "궤도 계산 시작"});
+  prog.sim_time = 0.0;
+  prog.fraction = 0.0;
+  prog.mean_alt_km = current_altitude_m(eci_to_ecef(sc.initial.r, eph.earth_rotation_angle(0.0))) / 1e3;
+  prog.f107 = in.solar.f107(0.0);
+  prog.stage = kStageOrbit;
+  const auto t_orbit = Clock::now();
+  const Progress on_progress = [&](double fraction, double t) {
+    prog.sim_time = t;
+    prog.fraction = std::clamp(fraction, 0.0, 1.0);
+  };
+  const auto on_day = [&](const DailyMean& d) {
+    prog.mean_alt_km = d.mean_alt_km;
+    prog.f107 = d.f107;
+  };
+  res.orbit = run_orbit(sc, gravity, on_progress, &cancel, on_day);
+  res.orbit_cpu_s = seconds_since(t_orbit);
+  if (res.orbit.cancelled) res.cancelled = true;
+  else prog.fraction = 1.0;
+  if (res.orbit.reentered) res.events.push_back({res.orbit.end_time, "재진입"});
+  add_sun_directions(res, eph, 0.0, res.orbit.end_time);
+}
+
 void run(const MissionInputs& in, const std::filesystem::path& data_dir, MissionProgress& prog,
          const std::atomic<bool>& cancel, MissionResult& res) {
   res.error_ko = validate_inputs(in);
@@ -206,6 +257,11 @@ void run(const MissionInputs& in, const std::filesystem::path& data_dir, Mission
   } catch (const std::exception&) {
     res.error_ko = "중력장 자료 파일을 읽지 못했습니다. 파일이 손상되었을 수 있으니 내려받은 zip을 다시 풀어 보십시오: " +
                    path_utf8(gravity_file);
+    return;
+  }
+
+  if (in.mode == MissionMode::SatelliteOnly) {
+    run_satellite_only(in, *gravity, prog, cancel, res);
     return;
   }
 

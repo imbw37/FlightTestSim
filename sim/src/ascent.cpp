@@ -116,6 +116,22 @@ std::string guidance_failure_ko(const d4::GuidanceStats& g) {
 }
 }  // namespace
 
+d3::Disturbances flight_disturbances(const DisturbanceInputs& d) {
+  d3::Disturbances f;  // none; the misalignment azimuth keeps d3's default while the angle is 0
+  if (d.misalign_on) {
+    f.misalign_angle = d.misalign_deg * kDeg;
+    f.misalign_azimuth = d.misalign_az_deg * kDeg;
+  }
+  if (d.sep_rate_on) f.sep_rate = {0.0, d.sep_pitch_dps * kDeg, d.sep_yaw_dps * kDeg};
+  if (d.gust != GustModel::None) {
+    f.gust.model = d.gust == GustModel::Classical ? d3::rules::GustModel::Classical : d3::rules::GustModel::Model1997;
+    f.gust.length = d.gust_size_m;
+    f.gust.base_alt = d.gust_base_km * 1000.0;
+    f.gust.azimuth = d.gust_dir_deg * kDeg;
+  }
+  return f;
+}
+
 d4::Target guidance_target(const MissionInputs& in) {
   // The guidance measures target altitudes from d4::kRref; the inputs are orbit altitudes.
   auto h = [](double km) { return orbit_radius_m(km * 1e3) - d4::kRref; };
@@ -170,7 +186,9 @@ AscentRun run_ascent(const MissionInputs& in, const d3::World& world, const Asce
   // ---- 6DOF guided flight (the experiment's run_mission without the experiment's switches)
   const d4::PlanFlight& pf = pr.best;
   d4::GuidedFlight gf(d4::flight_guidance_config(pc, pr), v, env, pf.table, s.h_coast);
-  d3::Flight fl(d4::baseline_flight_config(v, pr, s), world);
+  d3::FlightConfig fc = d4::baseline_flight_config(v, pr, s);
+  fc.dist = flight_disturbances(in.dist);  // after the baseline, as the experiment's d3.* keys
+  d3::Flight fl(fc, world);
   d4::connect_guidance(fl, gf, pr);
   out.flown = true;
   const auto t_flight = Clock::now();

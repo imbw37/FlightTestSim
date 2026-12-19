@@ -71,11 +71,45 @@ const char* outcome_name(GuidanceOutcome o) {
   return "";
 }
 
+// The satellite, solar and period inputs (both modes).
+template <class Row>
+void satellite_rows(const Row& v, const MissionInputs& in) {
+  v("위성 항력계수×면적÷질량", g17(in.drag_bc), "m²/kg");
+  v("위성 복사압 계수×면적÷질량", g17(in.srp_bc), "m²/kg");
+  v("F10.7 최저", g17(in.solar.f_min), "");
+  v("F10.7 최고", g17(in.solar.f_max), "");
+  v("Ap", g17(in.solar.ap), "");
+  v("태양 주기 시작 위치", g17(in.solar.phase0), "");
+  v("궤도 계산 기간", g17(in.orbit_days), "일");
+}
+
 bool write_summary(const std::filesystem::path& file, const MissionResult& r, const MissionInputs& in) {
   Csv c(file);
   c.row({"항목", "값", "단위"});
   auto v = [&](const char* name, const std::string& value, const char* unit) { c.row({text(name), value, text(unit)}); };
   // inputs
+  if (in.mode == MissionMode::SatelliteOnly) {
+    const SatelliteOrbitInputs& o = in.sat;
+    v("계산 모드", text("위성만 계산"), "");
+    v("시작 날짜(월)", std::to_string(in.month), "");
+    v("시작 날짜(일)", std::to_string(in.day), "");
+    v("그리니치 기준 지방 태양시", g17(in.local_solar_hour), "시");
+    v("근지점 고도(적도 반지름 기준)", g17(o.perigee_km), "km");
+    v("원지점 고도(적도 반지름 기준)", g17(o.apogee_km), "km");
+    v("경사각", g17(o.incl_deg), "°");
+    v("승교점 적경", g17(o.raan_deg), "°");
+    v("근지점 인수", g17(o.argp_deg), "°");
+    v("평균 근점 이각", g17(o.mean_anomaly_deg), "°");
+    satellite_rows(v, in);
+    const OutcomeText o_text = outcome_text(r);
+    v("결과", text(o_text.headline), "");
+    for (const std::string& n : o_text.notes) v("결과(덧붙임)", text(n), "");
+    v("궤도 계산 시간", num("%.3f", r.orbit_cpu_s), "s");
+    v("재진입", text(r.orbit.reentered ? "예" : "아니오"), "");
+    if (r.orbit.reentered) v("재진입 시각", g17(r.orbit.end_time), "s");
+    return c.ok();
+  }
+  v("계산 모드", text("로켓 발사"), "");
   v("로켓", text(in.rocket == RocketId::A ? "예시 로켓 A" : "예시 로켓 B"), "");
   v("탑재 질량", g17(in.payload_kg), "kg");
   v("발사장 위도", g17(in.site_lat_deg), "°");
@@ -92,13 +126,8 @@ bool write_summary(const std::filesystem::path& file, const MissionResult& r, co
   }
   v("목표 경사각", g17(in.incl_deg), "°");
   v("발사 방향 해", text(in.launch == LaunchSolution::North ? "북쪽" : "남쪽"), "");
-  v("위성 항력계수×면적÷질량", g17(in.drag_bc), "m²/kg");
-  v("위성 복사압 계수×면적÷질량", g17(in.srp_bc), "m²/kg");
-  v("F10.7 최저", g17(in.solar.f_min), "");
-  v("F10.7 최고", g17(in.solar.f_max), "");
-  v("Ap", g17(in.solar.ap), "");
-  v("태양 주기 시작 위치", g17(in.solar.phase0), "");
-  v("궤도 계산 기간", g17(in.orbit_days), "일");
+  v("외란", text(disturbance_text(in.dist)), "");
+  satellite_rows(v, in);
   // results
   const OutcomeText o = outcome_text(r);
   v("결과", text(o.headline), "");
@@ -196,7 +225,8 @@ std::string write_result_csv(const MissionResult& r, const MissionInputs& in, co
   std::filesystem::create_directories(dir, ec);
   if (ec || !std::filesystem::is_directory(dir, ec)) return "결과 폴더를 만들지 못했습니다: " + path_utf8(dir);
   const bool ok = write_summary(dir / kCsvSummary, r, in) && write_events(dir / kCsvEvents, r) &&
-                  write_ascent(dir / kCsvAscent, r) && write_orbit(dir / kCsvOrbit, r) &&
+                  (r.mode == MissionMode::SatelliteOnly || write_ascent(dir / kCsvAscent, r)) &&
+                  write_orbit(dir / kCsvOrbit, r) &&
                   write_daily(dir / kCsvDaily, r);
   return ok ? std::string() : "결과 파일을 쓰지 못했습니다: " + path_utf8(dir);
 }

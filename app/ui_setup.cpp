@@ -2,13 +2,19 @@
 // The start button is gated by validate_inputs and the data folder.
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <optional>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include "app_state.hpp"
 #include "fts/sim/app_logic.hpp"
 #include "fts/sim/input_check.hpp"
+#include "fts/sim/settings_json.hpp"
 #include "ui_common.hpp"
 
 namespace fts::app {
@@ -79,6 +85,51 @@ void rocket_row(sim::MissionInputs& in) {
   number("##payload", &in.payload_kg, "%g", "kg");
 }
 
+// A further row of the group above (empty name column).
+void next_row() {
+  ImGui::TableNextRow();
+  ImGui::TableSetColumnIndex(1);
+}
+
+void date_time(sim::MissionInputs& in, const char* time_label);
+
+void mode_row(sim::MissionInputs& in) {
+  group("모드");
+  if (ImGui::RadioButton("로켓 발사", in.mode == sim::MissionMode::Launch)) in.mode = sim::MissionMode::Launch;
+  ImGui::SameLine();
+  if (ImGui::RadioButton("위성만 계산", in.mode == sim::MissionMode::SatelliteOnly))
+    in.mode = sim::MissionMode::SatelliteOnly;
+  gap();
+  ImGui::AlignTextToFramePadding();
+  ImGui::TextDisabled(in.mode == sim::MissionMode::Launch
+                          ? "로켓으로 위성을 궤도에 올린 뒤 궤도를 계산합니다."
+                          : "로켓 없이, 입력한 궤도에서 위성의 궤도만 계산합니다(명령줄 도구 fts_orbit과 같은 계산).");
+}
+
+void satellite_orbit_rows(sim::MissionInputs& in) {
+  sim::SatelliteOrbitInputs& o = in.sat;
+  group("시작");
+  date_time(in, "그리니치 기준 지방 태양시");
+  group("궤도");
+  label("근지점 고도");
+  number("##sat_per", &o.perigee_km, "%g", "km");
+  ImGui::SameLine();
+  label("원지점 고도");
+  number("##sat_apo", &o.apogee_km, "%g", "km (적도 반지름 6,378.137 km 기준, 근지점 120 km 이상)");
+  next_row();
+  label("경사각");
+  number("##sat_inc", &o.incl_deg, "%g", "°");
+  ImGui::SameLine();
+  label("승교점 적경");
+  number("##sat_raan", &o.raan_deg, "%g", "°");
+  ImGui::SameLine();
+  label("근지점 인수");
+  number("##sat_argp", &o.argp_deg, "%g", "°");
+  ImGui::SameLine();
+  label("평균 근점 이각");
+  number("##sat_ma", &o.mean_anomaly_deg, "%g", "°");
+}
+
 void launch_row(sim::MissionInputs& in) {
   group("발사");
   label("위도");
@@ -87,12 +138,17 @@ void launch_row(sim::MissionInputs& in) {
   label("경도");
   number("##lon", &in.site_lon_deg, "%g", "°");
   gap();
+  date_time(in, "지방 태양시");
+}
+
+// Date and local solar time (launch site's, or Greenwich's in the satellite-only mode).
+void date_time(sim::MissionInputs& in, const char* time_label) {
   label("날짜");
   integer("##month", &in.month, "%d", "월");
   ImGui::SameLine();
   integer("##day", &in.day, "%d", "일");
   gap();
-  label("지방 태양시");
+  label(time_label);
   // hours and minutes of local_solar_hour
   int hour = static_cast<int>(std::floor(in.local_solar_hour));
   int minute = static_cast<int>(std::lround((in.local_solar_hour - hour) * 60));
@@ -177,6 +233,50 @@ void solar_row(sim::MissionInputs& in) {
   number("##phase", &in.solar.phase0, "%g", "(0 = 극소, 0.36 = 극대)");
 }
 
+void disturbance_rows(sim::MissionInputs& in) {
+  sim::DisturbanceInputs& d = in.dist;
+  group("외란");
+  ImGui::AlignTextToFramePadding();
+  ImGui::TextDisabled("선택, 기본 꺼짐. 6자유도 비행에만 들어가고 발사 전 계획은 모릅니다(결정 0006 2.8).");
+  next_row();
+  ImGui::Checkbox("추력 비정렬", &d.misalign_on);
+  ImGui::BeginDisabled(!d.misalign_on);
+  ImGui::SameLine();
+  number("##misalign", &d.misalign_deg, "%g", "°");
+  ImGui::SameLine();
+  label("방위");
+  number("##misalign_az", &d.misalign_az_deg, "%g", "° (비정렬 각 0 ~ 0.40°)");
+  ImGui::EndDisabled();
+  next_row();
+  ImGui::Checkbox("분리 각속도", &d.sep_rate_on);
+  ImGui::BeginDisabled(!d.sep_rate_on);
+  ImGui::SameLine();
+  label("피치");
+  number("##sep_p", &d.sep_pitch_dps, "%g", "°/s");
+  ImGui::SameLine();
+  label("요");
+  number("##sep_y", &d.sep_yaw_dps, "%g", "°/s (축마다 -2 ~ 2°/s)");
+  ImGui::EndDisabled();
+  next_row();
+  label("돌풍:");
+  if (ImGui::RadioButton("없음", d.gust == sim::GustModel::None)) d.gust = sim::GustModel::None;
+  ImGui::SameLine();
+  if (ImGui::RadioButton("고전 모형", d.gust == sim::GustModel::Classical)) d.gust = sim::GustModel::Classical;
+  ImGui::SameLine();
+  if (ImGui::RadioButton("1997 모형", d.gust == sim::GustModel::Model1997)) d.gust = sim::GustModel::Model1997;
+  ImGui::BeginDisabled(d.gust == sim::GustModel::None);
+  gap();
+  label(d.gust == sim::GustModel::Classical ? "두께" : "반폭");
+  number("##gust_size", &d.gust_size_m, "%g", d.gust == sim::GustModel::Classical ? "m (60 ~ 300)" : "m (150, 300)");
+  ImGui::SameLine();
+  label("바닥 고도");
+  number("##gust_base", &d.gust_base_km, "%g", "km (2 ~ 14)");
+  ImGui::SameLine();
+  label("방향");
+  number("##gust_dir", &d.gust_dir_deg, "%g", "° (발사 방향 기준, 90 = 옆바람)");
+  ImGui::EndDisabled();
+}
+
 void duration_row(sim::MissionInputs& in) {
   group("기간");
   bool listed = false;
@@ -189,6 +289,72 @@ void duration_row(sim::MissionInputs& in) {
     gap();
     ImGui::AlignTextToFramePadding();
     ImGui::Text("(명령줄 지정: %g일)", in.orbit_days);
+  }
+}
+
+// The settings files next to the program (design 4.1, plan 2026-12-19 decision 2): save under a
+// name, load from the folder's list. Loading replaces every input; a file that cannot be used
+// leaves the inputs as they are and says why.
+void settings_files(AppState& app) {
+  namespace fs = std::filesystem;
+  const fs::path dir = app.exe_dir / "settings";
+  ImGui::AlignTextToFramePadding();
+  ImGui::TextUnformatted("설정 파일");
+  ImGui::SameLine();
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
+  ImGui::InputTextWithHint("##settings_name", "이름", app.settings_name, sizeof app.settings_name);
+  ImGui::SameLine();
+  const std::string name = app.settings_name;
+  const std::string why_name = sim::check_settings_name(name);
+  const std::string why_inputs = sim::validate_inputs(app.inputs);
+  ImGui::BeginDisabled(!why_name.empty() || !why_inputs.empty() || app.exe_dir.empty());
+  if (ImGui::Button("저장")) {
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    const fs::path file = dir / sim::utf8_path(name + ".json");
+    std::ofstream out(file, std::ios::binary);
+    out << sim::settings_to_json(app.inputs) << "\n";
+    out.close();
+    app.settings_message = out ? "저장했습니다: " + sim::path_utf8(file) : "저장하지 못했습니다: " + sim::path_utf8(file);
+  }
+  ImGui::EndDisabled();
+
+  const std::vector<std::string> names = sim::list_settings(dir);
+  if (app.settings_pick >= static_cast<int>(names.size())) app.settings_pick = -1;
+  ImGui::SameLine(0, ImGui::GetFontSize() * 2);
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
+  const char* preview = app.settings_pick >= 0 ? names[app.settings_pick].c_str() : (names.empty() ? "(저장한 설정 없음)" : "고르십시오");
+  if (ImGui::BeginCombo("##settings_list", preview)) {
+    for (int k = 0; k < static_cast<int>(names.size()); ++k)
+      if (ImGui::Selectable(names[k].c_str(), k == app.settings_pick)) app.settings_pick = k;
+    ImGui::EndCombo();
+  }
+  ImGui::SameLine();
+  ImGui::BeginDisabled(app.settings_pick < 0);
+  if (ImGui::Button("불러오기")) {
+    const fs::path file = dir / sim::utf8_path(names[app.settings_pick] + ".json");
+    std::ifstream in(file, std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::string why;
+    if (!in && text.empty()) {
+      app.settings_message = "읽지 못했습니다: " + sim::path_utf8(file);
+    } else if (const std::optional<sim::MissionInputs> loaded = sim::settings_from_json(text, &why)) {
+      app.inputs = *loaded;
+      std::snprintf(app.settings_name, sizeof app.settings_name, "%s", names[app.settings_pick].c_str());
+      app.settings_message = "불러왔습니다: " + sim::path_utf8(file);
+    } else {
+      app.settings_message = why + " (" + sim::path_utf8(file) + ")";
+    }
+  }
+  ImGui::EndDisabled();
+  if (!why_name.empty() && !name.empty()) {
+    ImGui::SameLine(0, ImGui::GetFontSize() * 2);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("%s", why_name.c_str());
+  }
+  if (!app.settings_message.empty()) {
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("%s", app.settings_message.c_str());
   }
 }
 
@@ -207,17 +373,25 @@ void draw_setup(AppState& app, float top) {
     if (ImGui::BeginTable("setup", 2, ImGuiTableFlags_SizingFixedFit)) {
       ImGui::TableSetupColumn("group", ImGuiTableColumnFlags_WidthFixed);
       ImGui::TableSetupColumn("fields", ImGuiTableColumnFlags_WidthStretch);
-      rocket_row(in);
-      launch_row(in);
-      target_rows(in);
+      mode_row(in);
+      if (in.mode == sim::MissionMode::Launch) {
+        rocket_row(in);
+        launch_row(in);
+        target_rows(in);
+      } else {
+        satellite_orbit_rows(in);
+      }
       satellite_row(in);
       solar_row(in);
       duration_row(in);
+      if (in.mode == sim::MissionMode::Launch) disturbance_rows(in);
       ImGui::EndTable();
     }
 
     ImGui::Spacing();
     ImGui::Separator();
+    ImGui::Spacing();
+    settings_files(app);
     ImGui::Spacing();
     const std::string why = sim::validate_inputs(in);
     if (!app.data_dir) error_text("data 폴더를 찾지 못했습니다: " + join(app.data_searched));

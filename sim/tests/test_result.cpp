@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "fts/constants.hpp"
+#include "fts/elements.hpp"
 #include "fts/ephemeris.hpp"
 #include "fts/sim/mission.hpp"
 #include "fts/sim/result_csv.hpp"
@@ -335,6 +336,7 @@ TEST_CASE("CSV export writes and re-reads (Hangul folder)") {
   CHECK(summary.find("\"계획 비행 수\",24,\"회\"") != std::string::npos);
   CHECK(summary.find("\"반장축 판정(1 km)\",\"기준 안\"") != std::string::npos);
   CHECK(summary.find("\"발사 방향 해\",\"남쪽\"") != std::string::npos);  // the input, not the default
+  CHECK(summary.find("\"외란\",\"꺼짐\",") != std::string::npos);
   for (const char* row : {"\"반장축 목표\",6878.125,\"km\"", "\"반장축\",6878.25,\"km\"", "\"반장축 차이\",125,\"m\"",
                           "\"이심률 목표\",0.015625,", "\"이심률\",0.03125,", "\"이심률 차이\",0.0078125,",
                           "\"이심률 판정(0.001)\",\"기준 밖\"", "\"경사각 목표\",51.5,\"°\"", "\"경사각\",51.75,\"°\"",
@@ -347,6 +349,51 @@ TEST_CASE("CSV export writes and re-reads (Hangul folder)") {
   }
   CHECK(result_folder_name(2026, 12, 14, 9, 5, 7) == "result_20261214_090507");
   fs::remove_all(dir.parent_path(), ec);
+}
+
+TEST_CASE("CSV export of a satellite-only result: no ascent file") {
+  MissionInputs in;
+  in.mode = MissionMode::SatelliteOnly;
+  in.sat = {450.0, 820.5, 97.4, 33.25, 271.0, 12.5};
+  MissionResult r;
+  r.mode = MissionMode::SatelliteOnly;
+  const State6 s0 = elements_to_rv({c::WGS84_A + 600e3, 0.01, 1.7, 0.5, 4.7, 0.2}, c::GM_EARTH);
+  r.orbit.snapshots = {{0.0, s0}, {600.0, s0}};
+  r.orbit.end_time = 600.0;
+  r.events = {{0.0, "궤도 계산 시작"}};
+  const fs::path dir = fs::temp_directory_path() / fs::path(u8"fts 위성만 계산 시험") / "result_20261219_120000";
+  std::error_code ec;
+  fs::remove_all(dir.parent_path(), ec);
+  REQUIRE(write_result_csv(r, in, dir) == "");
+  CHECK_FALSE(fs::exists(dir / kCsvAscent));
+  for (const char* name : {kCsvSummary, kCsvEvents, kCsvOrbit, kCsvDaily}) CHECK(fs::exists(dir / name));
+  std::ifstream f(dir / kCsvSummary, std::ios::binary);
+  const std::string summary((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  CHECK(summary.find("\"계산 모드\",\"위성만 계산\",") != std::string::npos);
+  CHECK(summary.find("\"근지점 고도(적도 반지름 기준)\",450,\"km\"") != std::string::npos);
+  CHECK(summary.find("\"원지점 고도(적도 반지름 기준)\",820.5,\"km\"") != std::string::npos);
+  CHECK(summary.find("\"평균 근점 이각\",12.5,\"°\"") != std::string::npos);
+  CHECK(summary.find("\"그리니치 기준 지방 태양시\",12,\"시\"") != std::string::npos);
+  CHECK(summary.find("로켓") == std::string::npos);  // no rocket rows
+  CHECK(summary.find("외란") == std::string::npos);
+  CHECK(summary.find("\"결과\",\"입력한 궤도에서 위성의 궤도를 계산했습니다.\"") != std::string::npos);
+  f.close();
+  fs::remove_all(dir.parent_path(), ec);
+}
+
+TEST_CASE("summary: the disturbances in one line") {
+  DisturbanceInputs d;
+  CHECK(disturbance_text(d) == "꺼짐");
+  d.misalign_deg = 0.3;  // values of a switched-off disturbance are not shown
+  CHECK(disturbance_text(d) == "꺼짐");
+  d.misalign_on = true, d.misalign_az_deg = 270;
+  CHECK(disturbance_text(d) == "추력 비정렬 0.3°(방위 270°)");
+  d.sep_rate_on = true, d.sep_pitch_dps = 2, d.sep_yaw_dps = -2;
+  d.gust = GustModel::Model1997, d.gust_size_m = 300, d.gust_base_km = 8, d.gust_dir_deg = 90;
+  CHECK(disturbance_text(d) ==
+        "추력 비정렬 0.3°(방위 270°) · 분리 각속도 피치 2°/s, 요 -2°/s · 돌풍 1997 모형 반폭 300 m, 바닥 8 km, 방향 90°");
+  d.misalign_on = false, d.sep_rate_on = false, d.gust = GustModel::Classical, d.gust_size_m = 60;
+  CHECK(disturbance_text(d) == "돌풍 고전 모형 두께 60 m, 바닥 8 km, 방향 90°");
 }
 
 TEST_CASE("summary: a difference that rounds to zero carries no sign") {
