@@ -157,9 +157,11 @@ void check_reached(const MissionInputs& in, const MissionResult& r) {
 
   // coast attitude (decision 0007 section 2.6 as amended): from 30 s after the first cutoff
   // until the turn to the second burn's direction (kProductCoastAlign before the re-ignition)
-  // the nose follows the inertial velocity and the same side (body +z) faces the Earth; after
-  // the turn (a few degrees at 2 deg/s, settled within 15 s) the nose holds the direction it
-  // has at the re-ignition
+  // the nose follows the inertial velocity and the same side (body +z) faces the Earth, i.e.
+  // the nadir's part across the velocity (on a transfer to a high orbit the nose climbs with
+  // the velocity, so +z itself leaves the nadir by the flight-path angle); after the turn (a
+  // few degrees at 2 deg/s, settled within 15 s) the nose holds the direction it has at the
+  // re-ignition
   const auto coast = std::find_if(r.events.begin(), r.events.end(),
                                   [](const MissionEvent& e) { return e.label_ko == "관성 비행"; });
   if (coast != r.events.end()) {
@@ -186,7 +188,8 @@ void check_reached(const MissionInputs& in, const MissionResult& r) {
       const Vec3 nose = d3::rotate(s.q, {1, 0, 0});
       if (s.t >= coast->t + 30 && s.t <= t_turn - 1) {
         worst = std::max(worst, angle(nose, s.v));
-        worst_side = std::max(worst_side, angle(d3::rotate(s.q, {0, 0, 1}), -1.0 * s.r));
+        const Vec3 vh = s.v / norm(s.v);
+        worst_side = std::max(worst_side, angle(d3::rotate(s.q, {0, 0, 1}), -1.0 * s.r + dot(s.r, vh) * vh));
         ++n;
       }
       if (s.t >= t_turn + 15 && s.t <= reign->t) {
@@ -195,13 +198,13 @@ void check_reached(const MissionInputs& in, const MissionResult& r) {
       }
     }
     MESSAGE("coast: nose within " << worst / kDeg << " deg of the velocity and body +z within "
-                                  << worst_side / kDeg << " deg of the nadir over " << n << " samples; turn of "
+                                  << worst_side / kDeg << " deg of the Earth side over " << n << " samples; turn of "
                                   << angle(d3::rotate(before_turn->q, {1, 0, 0}), nose_ig) / kDeg
                                   << " deg; held within " << worst_hold / kDeg << " deg over " << n_hold
                                   << " samples");
     CHECK(n > 1000);
     CHECK(worst <= 0.1 * kDeg);
-    CHECK(worst_side <= 10 * kDeg);
+    CHECK(worst_side <= 5 * kDeg);
     CHECK(n_hold > 400);
     CHECK(worst_hold <= 0.01 * kDeg);
   }
