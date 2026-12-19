@@ -315,7 +315,8 @@ jobs:
           # The satellite-only mode with the same exe: six screens and four result files, written
           # to a Hangul output folder (the command line is read as UTF-8, app/paths.cpp).
           $sout = Join-Path (Get-Location).Path "mesa-shots-위성 결과"
-          $p = Start-Process $exe -ArgumentList "--auto-demo", $sout, "--mode", "satellite", "--days", "3" -WorkingDirectory $env:RUNNER_TEMP `
+          # Start-Process joins the arguments without quoting them: a folder with a space is quoted here.
+          $p = Start-Process $exe -ArgumentList "--auto-demo", ('"' + $sout + '"'), "--mode", "satellite", "--days", "3" -WorkingDirectory $env:RUNNER_TEMP `
             -Wait -PassThru -RedirectStandardOutput mesa-sat-out.txt -RedirectStandardError mesa-sat-err.txt
           Get-Content mesa-sat-out.txt, mesa-sat-err.txt
           if ($p.ExitCode -ne 0) { Write-Host "Mesa run failed: satellite-only exit code $($p.ExitCode)"; exit 1 }
