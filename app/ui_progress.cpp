@@ -22,7 +22,10 @@ constexpr const char* kAskTitle = "계산을 취소했습니다";
 std::string mission_summary(const sim::MissionInputs& in) {
   char buf[256];
   const char* rocket = in.rocket == sim::RocketId::A ? "A" : "B";
-  if (in.kind == sim::TargetKind::Circular)
+  if (in.mode == sim::MissionMode::SatelliteOnly)
+    std::snprintf(buf, sizeof buf, "위성만 계산 · 근지점 %g km · 원지점 %g km(적도 반지름 기준) · 경사각 %.1f° · 기간 %g일",
+                  in.sat.perigee_km, in.sat.apogee_km, in.sat.incl_deg, in.orbit_days);
+  else if (in.kind == sim::TargetKind::Circular)
     std::snprintf(buf, sizeof buf, "예시 로켓 %s · 탑재 %g kg · 원궤도 %g km(적도 반지름 기준) · 경사각 %.1f° · 기간 %g일", rocket,
                   in.payload_kg, in.alt_km, in.incl_deg, in.orbit_days);
   else
@@ -90,6 +93,7 @@ void draw_progress(AppState& app, float top) {
       ImGui::TableSetupColumn("info", ImGuiTableColumnFlags_WidthStretch);
 
       const bool flight_started = stage >= sim::kStageAscent && stage != sim::kStageDone;
+      if (app.inputs.mode == sim::MissionMode::Launch) {
       ImGui::TableNextRow();
       ImGui::TableNextColumn();
       ImGui::AlignTextToFramePadding();
@@ -130,6 +134,7 @@ void draw_progress(AppState& app, float top) {
       ImGui::TableNextColumn();
       ImGui::AlignTextToFramePadding();
       ImGui::TextUnformatted(info);
+      }  // launch mode: planning and ascent rows
 
       ImGui::TableNextRow();
       ImGui::TableNextColumn();

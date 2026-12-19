@@ -23,13 +23,14 @@ struct SummaryRow {
   std::string name, target, achieved, diff, verdict;  // verdict "기준 안" / "기준 밖" / ""
 };
 // a, e, i (with the differences and the criteria), perigee and apogee altitude. Empty when the
-// ascent gave no orbit state.
+// ascent gave no orbit state, and in the satellite-only mode (no target).
 std::vector<SummaryRow> element_rows(const MissionResult& r);
 
 struct ValueRow {
   std::string name, value;
 };
-// Remaining propellant, the plan's numbers and the computation times.
+// Remaining propellant, the plan's numbers and the computation times (satellite-only mode: the
+// orbit run's time only).
 std::vector<ValueRow> plan_rows(const MissionResult& r);
 
 // The switched-on disturbances of the inputs in one line ("꺼짐" when none), for the result

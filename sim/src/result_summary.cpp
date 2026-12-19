@@ -46,6 +46,13 @@ OutcomeText outcome_text(const MissionResult& r) {
     o.headline = "계산을 취소했습니다.";
     return o;
   }
+  if (r.mode == MissionMode::SatelliteOnly) {
+    o.success = true;
+    o.headline = "입력한 궤도에서 위성의 궤도를 계산했습니다.";
+    if (r.orbit.reentered) o.notes.push_back(fmt("위성은 계산 시작 후 %.1f일에 재진입했습니다.", r.orbit.end_time / kDay));
+    if (r.orbit.cancelled) o.notes.push_back("궤도 계산을 도중에 취소한 결과입니다.");
+    return o;
+  }
   switch (s.outcome) {
     case GuidanceOutcome::Reached:
       o.success = s.target_met;
@@ -88,7 +95,7 @@ OutcomeText outcome_text(const MissionResult& r) {
 
 std::vector<SummaryRow> element_rows(const MissionResult& r) {
   const InsertionSummary& s = r.insertion;
-  if (!has_orbit_state(s.outcome)) return {};
+  if (r.mode == MissionMode::SatelliteOnly || !has_orbit_state(s.outcome)) return {};
   return {
       {"반장축", km(s.target_a_km), km(s.a_km), signed_diff(s.da_m, 3, " m"), verdict(s.a_ok)},
       {"이심률", fmt("%.6f", s.target_e), fmt("%.6f", s.e), signed_diff(s.de, 6, ""), verdict(s.e_ok)},
@@ -102,6 +109,10 @@ std::vector<ValueRow> plan_rows(const MissionResult& r) {
   const InsertionSummary& s = r.insertion;
   const PlanSummary& p = r.plan;
   std::vector<ValueRow> v;
+  if (r.mode == MissionMode::SatelliteOnly) {
+    v.push_back({"계산 시간", fmt("궤도 %.1f s", r.orbit_cpu_s)});
+    return v;
+  }
   if (has_orbit_state(s.outcome)) {
     v.push_back({"남은 추진제(마지막 단)", fmt("%.1f kg", s.remaining_last_kg)});
     v.push_back({"남은 추진제(정지한 단과 그 위 단 합계)", fmt("%.1f kg", s.remaining_kg)});

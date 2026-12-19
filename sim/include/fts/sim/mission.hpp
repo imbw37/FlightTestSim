@@ -71,6 +71,7 @@ struct InsertionSummary {
 };
 
 struct MissionResult {
+  MissionMode mode = MissionMode::Launch;  // SatelliteOnly: no plan, no ascent; the orbit from t = 0
   PlanSummary plan;  // pre-launch planning (also when its failure ends the mission: error_ko)
   std::vector<AscentSample> ascent;
   std::vector<MissionEvent> events;  // sorted by time

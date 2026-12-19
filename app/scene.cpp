@@ -316,13 +316,13 @@ void handle_camera_input(SceneView& v, const ViewRect& rect) {
 }
 
 void draw_scene(SceneView& v, const SceneData& d, const sim::MissionResult& r, double t, const ViewRect& rect) {
-  if (!(rect.w >= 1 && rect.h >= 1) || r.ascent.empty()) return;
+  if (!(rect.w >= 1 && rect.h >= 1) || (r.ascent.empty() && r.orbit.snapshots.empty())) return;
   const Frame f = make_frame(r, d, t);
   if (f.phase != v.phase) {  // metres from the rocket, thousands of km from the satellite
     v.phase = f.phase;
     v.control[mode_index(SceneCamera::Follow)].dist = default_dist(SceneCamera::Follow, f);
     v.control[mode_index(SceneCamera::Earth)].dist = default_dist(SceneCamera::Earth, f);
-    reset_camera(v, SceneCamera::Site, r, d, t);  // looks at something else
+    if (!r.ascent.empty()) reset_camera(v, SceneCamera::Site, r, d, t);  // looks at something else (no site without an ascent)
   }
   ViewControl& vc = v.control[mode_index(v.mode)];
   const Limits lim = limits(v.mode, f);

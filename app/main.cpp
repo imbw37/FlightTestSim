@@ -1,9 +1,10 @@
 // FlightTestSim demo prototype: the window, the screen switching (design 8) and the auto-demo
 // mode that computes with fixed inputs, captures the screens and exits (design 10).
 //
-//   FlightTestSim [--auto-demo <out_dir>] [--rocket A|B] [--days N]
+//   FlightTestSim [--auto-demo <out_dir>] [--rocket A|B] [--mode launch|satellite] [--days N]
 //
-// --rocket and --days set the initial inputs (payload default of the rocket, orbit days).
+// --rocket, --mode and --days set the initial inputs (payload default of the rocket, the
+// satellite-only mode with its default orbit, orbit days).
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -45,6 +46,7 @@ constexpr const char* kTitle = "FlightTestSim 시연판";
 struct Options {
   std::optional<fs::path> demo_out;
   sim::RocketId rocket = sim::RocketId::A;
+  sim::MissionMode mode = sim::MissionMode::Launch;
   std::optional<double> days;
 };
 
@@ -58,6 +60,8 @@ std::optional<Options> parse_args(int argc, char** argv) {
       o.demo_out = fs::path(value);
     } else if (arg == "--rocket" && (value == "A" || value == "B")) {
       o.rocket = value == "A" ? sim::RocketId::A : sim::RocketId::B;
+    } else if (arg == "--mode" && (value == "launch" || value == "satellite")) {
+      o.mode = value == "launch" ? sim::MissionMode::Launch : sim::MissionMode::SatelliteOnly;
     } else if (arg == "--days") {
       char* end = nullptr;
       const double d = std::strtod(value.c_str(), &end);
@@ -207,13 +211,16 @@ class AutoDemo {
         if (app.save_countdown > 0) break;  // update() writes the files
         if (app.saved_dir.empty()) return fail("result save failed: " + app.save_message);
         std::uintmax_t total = 0;
+        int files = 0;
         for (const char* name : {sim::kCsvSummary, sim::kCsvEvents, sim::kCsvAscent, sim::kCsvOrbit, sim::kCsvDaily}) {
+          if (name == std::string(sim::kCsvAscent) && app.result.mode == sim::MissionMode::SatelliteOnly) continue;
+          ++files;
           std::error_code ec;
           const std::uintmax_t size = fs::file_size(app.saved_dir / name, ec);
           if (ec || size == 0) return fail(std::string("result save: missing or empty ") + name);
           total += size;
         }
-        std::printf("saved results: %s (5 files, %ju bytes)\n", sim::path_utf8(app.saved_dir).c_str(), total);
+        std::printf("saved results: %s (%d files, %ju bytes)\n", sim::path_utf8(app.saved_dir).c_str(), files, total);
         std::fflush(stdout);
         step_ = Step::Done;
         break;
@@ -260,7 +267,10 @@ class AutoDemo {
     const sim::Timeline tl = sim::make_timeline(app.result);
     step_ = step;
     frames_ = 0;
-    if (step == Step::Ascent) playback_show(app, tl.t_launch + 0.5 * (tl.t_sep - tl.t_launch), SceneCamera::Follow);
+    if (step == Step::Ascent && app.result.mode == sim::MissionMode::SatelliteOnly)
+      playback_show(app, tl.t_sep, SceneCamera::Earth);  // no ascent: the start of the orbit
+    else if (step == Step::Ascent)
+      playback_show(app, tl.t_launch + 0.5 * (tl.t_sep - tl.t_launch), SceneCamera::Follow);
     else if (step == Step::Orbit) playback_show(app, std::min(tl.t_sep + 86400.0, tl.t_end), SceneCamera::Earth);
     else playback_show(app, tl.t_sep + 0.25 * (tl.t_end - tl.t_sep), SceneCamera::Earth);
   }
@@ -287,6 +297,7 @@ int main(int argc, char** argv) {
   app.data_dir = sim::find_data_dir(exe_dir);
   app.data_searched = sim::data_dir_candidates(exe_dir);
   sim::apply_rocket_defaults(app.inputs, opt->rocket, app.inputs.kind);
+  app.inputs.mode = opt->mode;
   if (opt->days) app.inputs.orbit_days = *opt->days;
 
   std::optional<AutoDemo> demo;

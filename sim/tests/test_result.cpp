@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "fts/constants.hpp"
+#include "fts/elements.hpp"
 #include "fts/ephemeris.hpp"
 #include "fts/sim/mission.hpp"
 #include "fts/sim/result_csv.hpp"
@@ -347,6 +348,36 @@ TEST_CASE("CSV export writes and re-reads (Hangul folder)") {
     CHECK(summary.find(row) != std::string::npos);
   }
   CHECK(result_folder_name(2026, 12, 14, 9, 5, 7) == "result_20261214_090507");
+  fs::remove_all(dir.parent_path(), ec);
+}
+
+TEST_CASE("CSV export of a satellite-only result: no ascent file") {
+  MissionInputs in;
+  in.mode = MissionMode::SatelliteOnly;
+  in.sat = {450.0, 820.5, 97.4, 33.25, 271.0, 12.5};
+  MissionResult r;
+  r.mode = MissionMode::SatelliteOnly;
+  const State6 s0 = elements_to_rv({c::WGS84_A + 600e3, 0.01, 1.7, 0.5, 4.7, 0.2}, c::GM_EARTH);
+  r.orbit.snapshots = {{0.0, s0}, {600.0, s0}};
+  r.orbit.end_time = 600.0;
+  r.events = {{0.0, "궤도 계산 시작"}};
+  const fs::path dir = fs::temp_directory_path() / fs::path(u8"fts 위성만 계산 시험") / "result_20261219_120000";
+  std::error_code ec;
+  fs::remove_all(dir.parent_path(), ec);
+  REQUIRE(write_result_csv(r, in, dir) == "");
+  CHECK_FALSE(fs::exists(dir / kCsvAscent));
+  for (const char* name : {kCsvSummary, kCsvEvents, kCsvOrbit, kCsvDaily}) CHECK(fs::exists(dir / name));
+  std::ifstream f(dir / kCsvSummary, std::ios::binary);
+  const std::string summary((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  CHECK(summary.find("\"계산 모드\",\"위성만 계산\",") != std::string::npos);
+  CHECK(summary.find("\"근지점 고도(적도 반지름 기준)\",450,\"km\"") != std::string::npos);
+  CHECK(summary.find("\"원지점 고도(적도 반지름 기준)\",820.5,\"km\"") != std::string::npos);
+  CHECK(summary.find("\"평균 근점 이각\",12.5,\"°\"") != std::string::npos);
+  CHECK(summary.find("\"그리니치 기준 지방 태양시\",12,\"시\"") != std::string::npos);
+  CHECK(summary.find("로켓") == std::string::npos);  // no rocket rows
+  CHECK(summary.find("외란") == std::string::npos);
+  CHECK(summary.find("\"결과\",\"입력한 궤도에서 위성의 궤도를 계산했습니다.\"") != std::string::npos);
+  f.close();
   fs::remove_all(dir.parent_path(), ec);
 }
 

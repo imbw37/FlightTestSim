@@ -11,6 +11,15 @@ enum class LaunchSolution { North, South };
 
 // Target altitudes are orbit altitudes (altitude_ref.hpp). An elliptical target uses both the
 // perigee and the apogee altitude.
+// Design 4.1: a rocket launch, or a satellite alone in an orbit given by its elements (no rocket).
+enum class MissionMode { Launch, SatelliteOnly };
+// The satellite-only mode's orbit (the fields of fts_orbit's "satellite_only" scenario): altitudes
+// from the equatorial radius, angles in degrees. The start time is month/day/local_solar_hour of
+// MissionInputs, read as the Greenwich local solar time.
+struct SatelliteOrbitInputs {
+  double perigee_km = 500, apogee_km = 500, incl_deg = 51.6, raan_deg = 0, argp_deg = 0, mean_anomaly_deg = 0;
+};
+
 // Optional test disturbances of the 6DOF flight (decision 0006 section 2.8), all off by default.
 // The values stay when a disturbance is switched off (the screen keeps them); only switched-on
 // disturbances are flown and checked (check_disturbances). The planner does not know them.
@@ -28,6 +37,8 @@ struct DisturbanceInputs {
 };
 
 struct MissionInputs {
+  MissionMode mode = MissionMode::Launch;
+  SatelliteOrbitInputs sat;  // SatelliteOnly only
   RocketId rocket = RocketId::A;
   double payload_kg = 300;
   double site_lat_deg = 35.0, site_lon_deg = 127.0;

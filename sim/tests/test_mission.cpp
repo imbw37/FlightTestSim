@@ -10,6 +10,7 @@
 #include <functional>
 #include <limits>
 #include <map>
+#include <nlohmann/json.hpp>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -19,6 +20,9 @@
 #include "fts/ephemeris.hpp"
 #include "fts/forces.hpp"
 #include "fts/gravity.hpp"
+#include "fts/scenario_json.hpp"
+#include "fts/orbit_mission.hpp"
+#include "fts/sim/playback.hpp"
 #include "fts/sim/ascent.hpp"
 #include "fts/sim/input_check.hpp"
 #include "fts/sim/mission.hpp"
@@ -508,6 +512,86 @@ TEST_CASE("disturbance input ranges (decision 0006 section 2.8)") {
   in.dist = m;
   in.dist.misalign_az_deg = 90, in.dist.misalign_deg = 0.5;
   CHECK(validate_inputs(in) == "추력 비정렬 0.5°는 확인한 범위(0 ~ 0.40°) 밖입니다.");
+}
+
+// Satellite-only mode (design 4.1): the orbit run of fts_orbit's "satellite_only" scenario.
+MissionInputs satellite_inputs() {
+  MissionInputs in;
+  in.mode = MissionMode::SatelliteOnly;
+  in.sat = {450.0, 820.5, 97.4, 33.25, 271.0, 12.5};
+  in.month = 7, in.day = 4, in.local_solar_hour = 6.5;  // Greenwich local solar time
+  in.drag_bc = 0.031, in.srp_bc = 0.017;
+  in.solar = {75.0, 190.0, 0.25, 12.0};
+  in.orbit_days = 1.0;
+  in.payload_kg = 0, in.incl_deg = 1.0;  // launch-only inputs: not used, not checked
+  in.dist.misalign_on = true, in.dist.misalign_deg = 9;
+  return in;
+}
+
+TEST_CASE("satellite-only mission equals the orbit tool's scenario") {
+  const MissionInputs in = satellite_inputs();
+  const MissionResult r = run(in);
+  REQUIRE(r.error_ko.empty());
+  CHECK(r.mode == MissionMode::SatelliteOnly);
+  CHECK(r.ascent.empty());
+  CHECK(r.plan.flights == 0);
+
+  // the same scenario written by hand, as fts_orbit reads it (fts_orbit --example)
+  const nlohmann::json j = nlohmann::json::parse(R"({"mode":"satellite_only",
+    "start":{"month":7,"day":4,"local_solar_hour":6.5},
+    "orbit":{"perigee_alt_km":450,"apogee_alt_km":820.5,"inclination_deg":97.4,"raan_deg":33.25,"argp_deg":271,
+             "mean_anomaly_deg":12.5},
+    "satellite":{"drag_bc_m2_per_kg":0.031,"srp_bc_m2_per_kg":0.017},
+    "environment":{"f107_min":75,"f107_max":190,"solar_phase0":0.25,"ap":12},
+    "numerics":{"gravity_degree":36,"rtol":1e-13,"max_days":1}})");
+  const OrbitScenario sc = scenario_from_json(j);
+  const GravityField g = GravityField::load_gfc(kData + "/gravity/EGM2008_120.gfc", sc.gravity_degree);
+  const OrbitResult o = run_orbit(sc, g);
+  REQUIRE(r.orbit.snapshots.size() == o.snapshots.size());
+  REQUIRE(o.snapshots.size() > 100);
+  for (size_t k = 0; k < o.snapshots.size(); ++k) {
+    CAPTURE(k);
+    CHECK(r.orbit.snapshots[k].t == o.snapshots[k].t);
+    CHECK(same_bits(r.orbit.snapshots[k].s.r, o.snapshots[k].s.r));
+    CHECK(same_bits(r.orbit.snapshots[k].s.v, o.snapshots[k].s.v));
+  }
+  REQUIRE(r.orbit.daily.size() == o.daily.size());
+  CHECK(r.orbit.daily.back().mean_alt_km == o.daily.back().mean_alt_km);
+  CHECK(r.orbit.end_time == o.end_time);
+
+  // the screen: the Earth's angle and the Sun of the scenario's epoch, no ascent in the timeline
+  const Ephemeris eph(sc.epoch);
+  CHECK(r.theta0 == eph.earth_rotation_angle(0.0));
+  REQUIRE_FALSE(r.sun_dir.empty());
+  CHECK(r.sun_dir.front().first == 0.0);
+  CHECK(r.sun_dir.back().first == r.orbit.end_time);
+  const Timeline tl = make_timeline(r);
+  CHECK(tl.t_launch == 0.0);
+  CHECK(tl.t_sep == 0.0);
+  CHECK(tl.t_end == r.orbit.end_time);
+  CHECK(phase_at(tl, 0.0) == Phase::Orbit);
+  REQUIRE_FALSE(r.events.empty());
+  CHECK(r.events.front().label_ko == "궤도 계산 시작");
+  CHECK(r.events.front().t == 0.0);
+}
+
+TEST_CASE("satellite-only inputs are checked") {
+  MissionInputs in = satellite_inputs();
+  CHECK(validate_inputs(in).empty());  // launch-only inputs and disturbances are not checked
+  in.sat.perigee_km = 119.9;
+  CHECK(validate_inputs(in) == "근지점 고도는 120 km 이상이어야 합니다.");
+  in.sat.perigee_km = 500, in.sat.apogee_km = 499;
+  CHECK(validate_inputs(in) == "원지점 고도는 근지점 고도보다 낮을 수 없습니다.");
+  in.sat.apogee_km = 500, in.sat.incl_deg = 180.5;
+  CHECK(validate_inputs(in) == "경사각은 0° 이상 180° 이하여야 합니다.");
+  in.sat.incl_deg = 0, in.sat.raan_deg = std::numeric_limits<double>::infinity();
+  CHECK(validate_inputs(in) == "입력값에 숫자가 아닌 값이 있습니다.");
+  in.sat.raan_deg = -400;  // any angle
+  CHECK(validate_inputs(in).empty());
+  in.month = 2, in.day = 30;  // the common checks still apply
+  CHECK(validate_inputs(in) == "날짜가 올바르지 않습니다.");
+  in.month = 3, in.orbit_days = 0;
+  CHECK_FALSE(validate_inputs(in).empty());
 }
 
 TEST_CASE("guidance target uses both ellipse altitudes") {

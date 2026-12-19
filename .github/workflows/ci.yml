@@ -97,6 +97,17 @@ jobs:
           echo "$n result folders"
           test "$n" -eq 2
           python3 tools/check_ascent_csv.py build-app/app/results/result_*
+      - name: Auto-demo, satellite-only mode (no ascent; four result files)
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" \
+            build-app/app/FlightTestSim --auto-demo shots/S --mode satellite --days 3 | tee sat-demo.txt
+          for n in 01_setup 02_progress 03_ascent 04_orbit 05_playing 06_summary; do
+            test -s shots/S/$n.png || { echo "shots/S/$n.png missing"; exit 1; }
+          done
+          dir=$(sed -n 's/^saved results: \(.*\) (4 files, .*/\1/p' sat-demo.txt)
+          test -n "$dir" || { echo "no saved results line with 4 files"; exit 1; }
+          test ! -e "$dir/ascent.csv" || { echo "ascent.csv written in the satellite-only mode"; exit 1; }
+          ls -l "$dir"
       - name: No display (expects exit code 3, a clean refusal)
         # Without a display no OpenGL 3.3 context can be made: the app must refuse with exit
         # code 3 (app/gl_check.cpp) instead of crashing inside raylib.
@@ -284,6 +295,16 @@ jobs:
               Select-Object -First 6 | Format-List TimeCreated, ProviderName, Id, Message | Out-String -Width 400
             Write-Host ("Mesa run failed: " + ($fail -join "; "))
             exit 1
+          }
+          # The satellite-only mode with the same exe: six screens and four result files.
+          $sout = Join-Path (Get-Location).Path "mesa-shots-sat"
+          $p = Start-Process $exe -ArgumentList "--auto-demo", $sout, "--mode", "satellite", "--days", "3" -WorkingDirectory $env:RUNNER_TEMP `
+            -Wait -PassThru -RedirectStandardOutput mesa-sat-out.txt -RedirectStandardError mesa-sat-err.txt
+          Get-Content mesa-sat-out.txt, mesa-sat-err.txt
+          if ($p.ExitCode -ne 0) { Write-Host "Mesa run failed: satellite-only exit code $($p.ExitCode)"; exit 1 }
+          if (-not (Select-String -Path mesa-sat-out.txt -Pattern "(4 files," -SimpleMatch)) { Write-Host "Mesa run failed: satellite-only results"; exit 1 }
+          foreach ($n in "01_setup", "02_progress", "03_ascent", "04_orbit", "05_playing", "06_summary") {
+            if (-not (Test-Path (Join-Path $sout "$n.png"))) { Write-Host "Mesa run failed: satellite-only $n.png missing"; exit 1 }
           }
           Write-Host "Mesa run passed"
       - uses: actions/upload-artifact@v4

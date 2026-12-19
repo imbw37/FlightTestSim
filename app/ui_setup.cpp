@@ -79,6 +79,51 @@ void rocket_row(sim::MissionInputs& in) {
   number("##payload", &in.payload_kg, "%g", "kg");
 }
 
+// A further row of the group above (empty name column).
+void next_row() {
+  ImGui::TableNextRow();
+  ImGui::TableSetColumnIndex(1);
+}
+
+void date_time(sim::MissionInputs& in, const char* time_label);
+
+void mode_row(sim::MissionInputs& in) {
+  group("모드");
+  if (ImGui::RadioButton("로켓 발사", in.mode == sim::MissionMode::Launch)) in.mode = sim::MissionMode::Launch;
+  ImGui::SameLine();
+  if (ImGui::RadioButton("위성만 계산", in.mode == sim::MissionMode::SatelliteOnly))
+    in.mode = sim::MissionMode::SatelliteOnly;
+  gap();
+  ImGui::AlignTextToFramePadding();
+  ImGui::TextDisabled(in.mode == sim::MissionMode::Launch
+                          ? "로켓으로 위성을 궤도에 올린 뒤 궤도를 계산합니다."
+                          : "로켓 없이, 입력한 궤도에서 위성의 궤도만 계산합니다(명령줄 도구 fts_orbit과 같은 계산).");
+}
+
+void satellite_orbit_rows(sim::MissionInputs& in) {
+  sim::SatelliteOrbitInputs& o = in.sat;
+  group("시작");
+  date_time(in, "그리니치 기준 지방 태양시");
+  group("궤도");
+  label("근지점 고도");
+  number("##sat_per", &o.perigee_km, "%g", "km");
+  ImGui::SameLine();
+  label("원지점 고도");
+  number("##sat_apo", &o.apogee_km, "%g", "km (적도 반지름 6,378.137 km 기준, 근지점 120 km 이상)");
+  next_row();
+  label("경사각");
+  number("##sat_inc", &o.incl_deg, "%g", "°");
+  ImGui::SameLine();
+  label("승교점 적경");
+  number("##sat_raan", &o.raan_deg, "%g", "°");
+  ImGui::SameLine();
+  label("근지점 인수");
+  number("##sat_argp", &o.argp_deg, "%g", "°");
+  ImGui::SameLine();
+  label("평균 근점 이각");
+  number("##sat_ma", &o.mean_anomaly_deg, "%g", "°");
+}
+
 void launch_row(sim::MissionInputs& in) {
   group("발사");
   label("위도");
@@ -87,12 +132,17 @@ void launch_row(sim::MissionInputs& in) {
   label("경도");
   number("##lon", &in.site_lon_deg, "%g", "°");
   gap();
+  date_time(in, "지방 태양시");
+}
+
+// Date and local solar time (launch site's, or Greenwich's in the satellite-only mode).
+void date_time(sim::MissionInputs& in, const char* time_label) {
   label("날짜");
   integer("##month", &in.month, "%d", "월");
   ImGui::SameLine();
   integer("##day", &in.day, "%d", "일");
   gap();
-  label("지방 태양시");
+  label(time_label);
   // hours and minutes of local_solar_hour
   int hour = static_cast<int>(std::floor(in.local_solar_hour));
   int minute = static_cast<int>(std::lround((in.local_solar_hour - hour) * 60));
@@ -177,12 +227,6 @@ void solar_row(sim::MissionInputs& in) {
   number("##phase", &in.solar.phase0, "%g", "(0 = 극소, 0.36 = 극대)");
 }
 
-// A further row of the group above (empty name column).
-void next_row() {
-  ImGui::TableNextRow();
-  ImGui::TableSetColumnIndex(1);
-}
-
 void disturbance_rows(sim::MissionInputs& in) {
   sim::DisturbanceInputs& d = in.dist;
   group("외란");
@@ -257,13 +301,18 @@ void draw_setup(AppState& app, float top) {
     if (ImGui::BeginTable("setup", 2, ImGuiTableFlags_SizingFixedFit)) {
       ImGui::TableSetupColumn("group", ImGuiTableColumnFlags_WidthFixed);
       ImGui::TableSetupColumn("fields", ImGuiTableColumnFlags_WidthStretch);
-      rocket_row(in);
-      launch_row(in);
-      target_rows(in);
+      mode_row(in);
+      if (in.mode == sim::MissionMode::Launch) {
+        rocket_row(in);
+        launch_row(in);
+        target_rows(in);
+      } else {
+        satellite_orbit_rows(in);
+      }
       satellite_row(in);
       solar_row(in);
       duration_row(in);
-      disturbance_rows(in);
+      if (in.mode == sim::MissionMode::Launch) disturbance_rows(in);
       ImGui::EndTable();
     }
 

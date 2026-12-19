@@ -48,8 +48,12 @@ void setup(AppState& app) {
   pb.marks = sim::time_marks(app.result);
   pb.scene = make_scene_data(app.result, app.inputs);
   pb.view = SceneView{};
-  for (SceneCamera m : {SceneCamera::Follow, SceneCamera::Earth, SceneCamera::Site})
+  const bool satellite_only = app.result.mode == sim::MissionMode::SatelliteOnly;
+  if (satellite_only) pb.view.mode = SceneCamera::Earth;  // no rocket, no launch site
+  for (SceneCamera m : {SceneCamera::Follow, SceneCamera::Earth, SceneCamera::Site}) {
+    if (satellite_only && m == SceneCamera::Site) continue;
     reset_camera(pb.view, m, app.result, pb.scene, pb.clock.t());
+  }
   pb.ready = true;
 }
 
@@ -174,9 +178,12 @@ bool control_bar(PlaybackState& pb, const sim::MissionResult& r, const ImVec2& p
     speed_buttons(pb, sim::phase_at(tl, pb.clock.t()));
     ImGui::SameLine(0, ImGui::GetFontSize() * 2);
     ImGui::TextUnformatted("카메라");
+    const bool satellite_only = r.mode == sim::MissionMode::SatelliteOnly;
     for (SceneCamera m : {SceneCamera::Follow, SceneCamera::Earth, SceneCamera::Site}) {
+      if (satellite_only && m == SceneCamera::Site) continue;  // no launch site
       ImGui::SameLine();
-      if (ImGui::RadioButton(camera_name(m), pb.view.mode == m)) {  // also: back to its default view
+      const char* name = satellite_only && m == SceneCamera::Follow ? "위성 따라가기" : camera_name(m);
+      if (ImGui::RadioButton(name, pb.view.mode == m)) {  // also: back to its default view
         pb.view.mode = m;
         reset_camera(pb.view, m, r, pb.scene, pb.clock.t());
       }
