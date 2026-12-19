@@ -2,13 +2,19 @@
 // The start button is gated by validate_inputs and the data folder.
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <optional>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include "app_state.hpp"
 #include "fts/sim/app_logic.hpp"
 #include "fts/sim/input_check.hpp"
+#include "fts/sim/settings_json.hpp"
 #include "ui_common.hpp"
 
 namespace fts::app {
@@ -286,6 +292,72 @@ void duration_row(sim::MissionInputs& in) {
   }
 }
 
+// The settings files next to the program (design 4.1, plan 2026-12-19 decision 2): save under a
+// name, load from the folder's list. Loading replaces every input; a file that cannot be used
+// leaves the inputs as they are and says why.
+void settings_files(AppState& app) {
+  namespace fs = std::filesystem;
+  const fs::path dir = app.exe_dir / "settings";
+  ImGui::AlignTextToFramePadding();
+  ImGui::TextUnformatted("설정 파일");
+  ImGui::SameLine();
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
+  ImGui::InputTextWithHint("##settings_name", "이름", app.settings_name, sizeof app.settings_name);
+  ImGui::SameLine();
+  const std::string name = app.settings_name;
+  const std::string why_name = sim::check_settings_name(name);
+  const std::string why_inputs = sim::validate_inputs(app.inputs);
+  ImGui::BeginDisabled(!why_name.empty() || !why_inputs.empty() || app.exe_dir.empty());
+  if (ImGui::Button("저장")) {
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    const fs::path file = dir / sim::utf8_path(name + ".json");
+    std::ofstream out(file, std::ios::binary);
+    out << sim::settings_to_json(app.inputs) << "\n";
+    out.close();
+    app.settings_message = out ? "저장했습니다: " + sim::path_utf8(file) : "저장하지 못했습니다: " + sim::path_utf8(file);
+  }
+  ImGui::EndDisabled();
+
+  const std::vector<std::string> names = sim::list_settings(dir);
+  if (app.settings_pick >= static_cast<int>(names.size())) app.settings_pick = -1;
+  ImGui::SameLine(0, ImGui::GetFontSize() * 2);
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
+  const char* preview = app.settings_pick >= 0 ? names[app.settings_pick].c_str() : (names.empty() ? "(저장한 설정 없음)" : "고르십시오");
+  if (ImGui::BeginCombo("##settings_list", preview)) {
+    for (int k = 0; k < static_cast<int>(names.size()); ++k)
+      if (ImGui::Selectable(names[k].c_str(), k == app.settings_pick)) app.settings_pick = k;
+    ImGui::EndCombo();
+  }
+  ImGui::SameLine();
+  ImGui::BeginDisabled(app.settings_pick < 0);
+  if (ImGui::Button("불러오기")) {
+    const fs::path file = dir / sim::utf8_path(names[app.settings_pick] + ".json");
+    std::ifstream in(file, std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::string why;
+    if (!in && text.empty()) {
+      app.settings_message = "읽지 못했습니다: " + sim::path_utf8(file);
+    } else if (const std::optional<sim::MissionInputs> loaded = sim::settings_from_json(text, &why)) {
+      app.inputs = *loaded;
+      std::snprintf(app.settings_name, sizeof app.settings_name, "%s", names[app.settings_pick].c_str());
+      app.settings_message = "불러왔습니다: " + sim::path_utf8(file);
+    } else {
+      app.settings_message = why + " (" + sim::path_utf8(file) + ")";
+    }
+  }
+  ImGui::EndDisabled();
+  if (!why_name.empty() && !name.empty()) {
+    ImGui::SameLine(0, ImGui::GetFontSize() * 2);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("%s", why_name.c_str());
+  }
+  if (!app.settings_message.empty()) {
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("%s", app.settings_message.c_str());
+  }
+}
+
 std::string join(const std::vector<std::filesystem::path>& paths) {
   std::string s;
   for (const std::filesystem::path& p : paths) s += (s.empty() ? "" : ", ") + sim::path_utf8(p);
@@ -318,6 +390,8 @@ void draw_setup(AppState& app, float top) {
 
     ImGui::Spacing();
     ImGui::Separator();
+    ImGui::Spacing();
+    settings_files(app);
     ImGui::Spacing();
     const std::string why = sim::validate_inputs(in);
     if (!app.data_dir) error_text("data 폴더를 찾지 못했습니다: " + join(app.data_searched));

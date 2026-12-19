@@ -7,6 +7,7 @@ set(FTS_SIM_SOURCES
   src/mission.cpp
   src/result_summary.cpp
   src/result_csv.cpp
+  src/settings_json.cpp
   src/app_logic.cpp
   src/playback.cpp
   src/readouts.cpp)
@@ -17,6 +18,7 @@ set(FTS_SIM_TEST_SOURCES
   tests/test_app_logic.cpp
   tests/test_playback.cpp
   tests/test_readouts.cpp
+  tests/test_settings.cpp
   tests/test_ui_text.cpp)
 
 add_library(fts_sim STATIC ${FTS_SIM_SOURCES})

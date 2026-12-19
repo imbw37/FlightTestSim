@@ -87,6 +87,9 @@ struct AppState {
   bool show_result = false;     // the result summary window (ui_panels.cpp)
   std::string save_message;     // 결과 저장: "저장하는 중입니다…", then the folder or the error
   int save_countdown = 0;       // > 0: a 결과 저장 is pending; update() writes when it reaches 0
+  char settings_name[256] = {};  // the setup screen's settings file name (UTF-8)
+  int settings_pick = -1;        // the chosen file of the settings folder's list
+  std::string settings_message;  // the last save or load: the file, or why it failed
   std::filesystem::path saved_dir;  // folder of the last successful 결과 저장 (empty: none)
 };
 

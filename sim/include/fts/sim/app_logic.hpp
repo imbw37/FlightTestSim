@@ -30,6 +30,17 @@ std::optional<std::filesystem::path> find_data_dir(const std::filesystem::path& 
 // UTF-8 text of a path for messages (the screen text is UTF-8; on Windows path::string()
 // would give the ANSI code page).
 std::string path_utf8(const std::filesystem::path& p);
+// A path from UTF-8 text (the screen's text), keeping Hangul on Windows.
+std::filesystem::path utf8_path(const std::string& s);
+
+// Settings files (settings_json.hpp) in the folder next to the program: <name>.json.
+// Empty when `name` may be a file name; otherwise why not, in Korean: empty or blank, longer
+// than 200 bytes, a character Windows does not allow (\ / : * ? " < > | or a control
+// character), or a dot or a space at the end.
+std::string check_settings_name(const std::string& name);
+// The names (UTF-8, without ".json") of the settings files in `dir`, sorted; empty when there is
+// no such folder.
+std::vector<std::string> list_settings(const std::filesystem::path& dir);
 
 // False for a minimised (zero-size) window: drawing is skipped.
 bool window_drawable(int w, int h);
