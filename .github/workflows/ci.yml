@@ -89,6 +89,14 @@ jobs:
           done
           file shots/*/*.png
           sha256sum shots/*/*.png
+      - name: Saved results of the auto-demo (angle of attack up to the fairing separation only)
+        # ascent.csv of the two runs above (decision 0007, section 3.9): a value in every row
+        # before the fairing separation, an empty cell in every row after it.
+        run: |
+          n=$(ls -d build-app/app/results/result_* | wc -l)
+          echo "$n result folders"
+          test "$n" -eq 2
+          python3 tools/check_ascent_csv.py build-app/app/results/result_*
       - name: No display (expects exit code 3, a clean refusal)
         # Without a display no OpenGL 3.3 context can be made: the app must refuse with exit
         # code 3 (app/gl_check.cpp) instead of crashing inside raylib.
@@ -257,6 +265,17 @@ jobs:
           }
           if ((Test-Path "$app\data\fonts\NotoSansKR-Regular.otf") -and -not ($font -and $font.Line -match "Noto Sans KR")) {
             $fail += "the packaged Noto Sans KR was not loaded"
+          }
+          # The results this run saved: the angle of attack column of ascent.csv has a value in
+          # every row before the fairing separation and an empty cell after it (decision 0007,
+          # section 3.9; the same check as on Linux, here on the MSVC build).
+          $results = @(Get-ChildItem (Join-Path $app "results") -Directory -ErrorAction SilentlyContinue)
+          Write-Host "$($results.Count) result folder(s)"
+          if ($results.Count -lt 1) { $fail += "no saved results" }
+          else {
+            $dirs = @($results | ForEach-Object { $_.FullName })
+            python tools\check_ascent_csv.py $dirs
+            if ($LASTEXITCODE -ne 0) { $fail += "ascent.csv check failed" }
           }
           if ($fail) {
             # Windows Error Reporting names the faulting module and exception of a crash.

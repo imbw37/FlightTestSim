@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <set>
 #include <string>
 #include <system_error>
@@ -241,6 +242,10 @@ TEST_CASE("CSV export writes and re-reads (Hangul folder)") {
     s.r = {6378137.0 + k, 1.0 / 3.0, 0};
     s.alt_km = 0.001f * static_cast<float>(k);
     s.prop_kg = 1000.0f;
+    s.gimbal_deg = 0.25f;
+    // angle of attack: a value in the first three samples, none (NaN) after them, as from the
+    // fairing separation on (ascent.hpp)
+    s.alpha_deg = k < 3 ? 1.5f + static_cast<float>(k) : std::numeric_limits<float>::quiet_NaN();
     r.ascent.push_back(s);
   }
   r.orbit.snapshots = {{3136.3, {a.r_cut, a.v_cut}}, {3736.3, {a.r_cut, a.v_cut}}};
@@ -293,6 +298,30 @@ TEST_CASE("CSV export writes and re-reads (Hangul folder)") {
   REQUIRE(asc.size() == 1 + r.ascent.size());
   CHECK(asc[0].find("시각 [s]") != std::string::npos);
   CHECK(asc[2].rfind("0.10000000000000001,6378138,0.33333333333333331,0,", 0) == 0);
+  {  // the angle of attack column: the value, or an empty cell where there is none
+    auto cells = [](const std::string& line) {
+      std::vector<std::string> out(1);
+      for (char ch : line) {
+        if (ch == ',') out.emplace_back();
+        else out.back() += ch;
+      }
+      return out;
+    };
+    const std::vector<std::string> head = cells(asc[0]);
+    REQUIRE(head.size() == 20);
+    CHECK(head[16] == "받음각 [°]");
+    CHECK(head[17] == "짐벌각 [°]");
+    for (std::size_t k = 0; k < r.ascent.size(); ++k) {
+      CAPTURE(k);
+      const std::vector<std::string> row = cells(asc[1 + k]);
+      REQUIRE(row.size() == 20);
+      const std::string want = k == 0 ? "1.5000" : k == 1 ? "2.5000" : k == 2 ? "3.5000" : "";
+      CHECK(row[16] == want);
+      CHECK(row[15] == "0.0000");  // the neighbours stay in their columns
+      CHECK(row[17] == "0.2500");
+      CHECK(row[19] == "1");
+    }
+  }
   CHECK(lines(read(kCsvEvents)).size() == 1 + r.events.size());
   CHECK(lines(read(kCsvEvents)).back() == "3136.300,\"위성 분리\"");
   CHECK(lines(read(kCsvOrbit)).size() == 3);

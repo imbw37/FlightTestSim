@@ -27,6 +27,9 @@ constexpr int kPlanFlightsAfterScan = 15;    // progress estimate: Brent search 
 using Clock = std::chrono::steady_clock;
 double seconds_since(Clock::time_point t0) { return std::chrono::duration<double>(Clock::now() - t0).count(); }
 
+// AscentSample::alpha_deg where the flight computes no aerodynamic force
+constexpr float kNoAngle = std::numeric_limits<float>::quiet_NaN();
+
 int scan_points(const d4::SearchSettings& s) {
   int n = 0;
   for (double th = s.scan_lo_deg; th <= s.scan_hi_deg + 1e-9; th += s.scan_step_deg) ++n;
@@ -37,7 +40,9 @@ int scan_points(const d4::SearchSettings& s) {
 // from the separation events and the mass model's composition (payload, fairing while
 // attached, dry masses of the attached stages, full propellant of the stages above the
 // bottom one), then the final state with the cutoff position and velocity (replacing a log
-// row at the same time).
+// row at the same time). The angle of attack is given while the flight computes the
+// aerodynamic force (aero_force_computed: with the fairing attached), for the final state by
+// the flight's configuration at its end.
 std::vector<AscentSample> ascent_samples(const d3::Flight& f, const d3::World& world, const Vec3& r_end,
                                          const Vec3& v_end) {
   const d3::VehicleSpec& v = f.config().vehicle;
@@ -64,7 +69,8 @@ std::vector<AscentSample> ascent_samples(const d3::Flight& f, const d3::World& w
     a.mach = static_cast<float>(L.mach);
     a.q_kpa = static_cast<float>(L.q_inf / 1e3);
     a.accel_g = static_cast<float>(L.thrust / L.mass / c::G0);
-    a.alpha_deg = static_cast<float>(L.alpha * kRad2Deg);
+    const bool aero = aero_force_computed(L.t, v.fairing_length > 0, t_fairing);
+    a.alpha_deg = aero ? static_cast<float>(L.alpha * kRad2Deg) : kNoAngle;
     a.gimbal_deg = static_cast<float>(std::hypot(L.gp, L.gy) * kRad2Deg);
     a.prop_kg = static_cast<float>(std::max(0.0, L.mass - fixed));
     a.stage = std::min(bottom, v.n_stages() - 1);
@@ -89,7 +95,9 @@ std::vector<AscentSample> ascent_samples(const d3::Flight& f, const d3::World& w
   a.mach = static_cast<float>(atm.sound_speed > 0 ? norm(v_air) / atm.sound_speed : 0.0);
   a.q_kpa = static_cast<float>(0.5 * atm.rho * dot(v_air, v_air) / 1e3);
   a.accel_g = 0.0f;  // the engine is off
-  a.alpha_deg = static_cast<float>(std::atan2(std::hypot(vb.y, vb.z), vb.x) * kRad2Deg);
+  a.alpha_deg = f.configuration().fairing
+                    ? static_cast<float>(std::atan2(std::hypot(vb.y, vb.z), vb.x) * kRad2Deg)
+                    : kNoAngle;
   a.gimbal_deg = static_cast<float>(std::hypot(s.gp, s.gy) * kRad2Deg);
   a.prop_kg = static_cast<float>(std::max(0.0, s.prop[bottom]));
   a.stage = bottom;

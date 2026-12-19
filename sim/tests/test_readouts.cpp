@@ -127,6 +127,35 @@ TEST_CASE("ascent_readout interpolates") {
   CHECK(none.stage == 0);
 }
 
+TEST_CASE("ascent_readout: no angle of attack where the flight computes no aerodynamic force") {
+  // AscentSample::alpha_deg is NaN from the fairing separation on (ascent.hpp)
+  MissionResult r;
+  r.ascent = four_samples();
+  r.ascent[2].alpha_deg = std::numeric_limits<float>::quiet_NaN();
+  r.ascent[3].alpha_deg = std::numeric_limits<float>::quiet_NaN();
+
+  // at a sample without a value, between two of them and at the end: no value
+  CHECK(std::isnan(ascent_readout(r, 0.2).alpha_deg));
+  CHECK(std::isnan(ascent_readout(r, 0.25).alpha_deg));
+  CHECK(std::isnan(ascent_readout(r, 1e9).alpha_deg));
+  // between the last sample with a value and the first without: the earlier sample's value
+  CHECK(ascent_readout(r, 0.15).alpha_deg == doctest::Approx(0.5));
+  CHECK(ascent_readout(r, 0.1).alpha_deg == doctest::Approx(0.5));
+  // before that: interpolated as ever
+  CHECK(ascent_readout(r, 0.05).alpha_deg == doctest::Approx(0.25));
+  // the other values are not touched
+  const FlightReadout f = ascent_readout(r, 0.25);
+  CHECK(f.alt_km == doctest::Approx(25.0));
+  CHECK(f.q_kpa == doctest::Approx(5.0));
+  CHECK(f.accel_g == doctest::Approx(3.5));
+  CHECK(f.gimbal_deg == doctest::Approx(0.625));
+  CHECK(f.speed == doctest::Approx(250.0));
+  CHECK(f.mach == doctest::Approx(2.5));
+  CHECK(f.prop_kg == doctest::Approx(800.0));  // across the stage change: the earlier sample's
+  CHECK(f.stage == 0);
+  CHECK(f.t_flight == doctest::Approx(0.25));
+}
+
 TEST_CASE("find_index over daily means") {
   std::vector<DailyMean> daily;
   for (int d = 1; d <= 5; ++d) daily.push_back({d, 0, 0, 0, 0, 0, 0, 0, 0});

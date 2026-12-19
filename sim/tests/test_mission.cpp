@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <map>
 #include <string>
 #include <system_error>
@@ -154,6 +155,30 @@ void check_reached(const MissionInputs& in, const MissionResult& r) {
   CHECK_FALSE(has_event(r, "비행 종료(목표 미달)"));
   CHECK_FALSE(has_event(r, "엔진 정지 (연료 소진)"));
   CHECK_FALSE(has_event(r, "재진입"));
+
+  // angle of attack: a value while the flight computes the aerodynamic force, i.e. up to the
+  // fairing separation (d3::Flight::update_aero_models), none after it (the screen shows a
+  // dash and ascent.csv an empty cell: above the atmosphere the angle between the nose and
+  // the velocity relative to the rotating atmosphere says nothing about the attitude)
+  {
+    const auto fairing = std::find_if(r.events.begin(), r.events.end(),
+                                      [](const MissionEvent& e) { return e.label_ko == "페어링 분리"; });
+    REQUIRE(fairing != r.events.end());
+    int n_with = 0, n_without = 0, n_wrong = 0;
+    double first_wrong = -1;
+    for (const AscentSample& s : r.ascent) {
+      const bool with = s.t < fairing->t;
+      ++(with ? n_with : n_without);
+      const bool ok = with ? (s.alpha_deg >= 0 && s.alpha_deg <= 180) : std::isnan(s.alpha_deg);
+      if (!ok && n_wrong++ == 0) first_wrong = s.t;
+    }
+    CAPTURE(fairing->t);
+    CAPTURE(first_wrong);
+    CHECK(n_wrong == 0);
+    CHECK(n_with > 1000);
+    CHECK(n_without > 1000);
+    CHECK(std::isnan(r.ascent.back().alpha_deg));  // the hand-over state
+  }
 
   // coast attitude (decision 0007 section 2.6 as amended): from 30 s after the first cutoff
   // until the turn to the second burn's direction (kProductCoastAlign before the re-ignition)
@@ -378,6 +403,21 @@ TEST_CASE("product settings: decision 0006 as amended by decision 0007 (section 
     CHECK_FALSE(c.keep_integrator_restart);
     CHECK(c.ctl.wn_min == 2.0);
   }
+}
+
+TEST_CASE("angle of attack is recorded while the flight computes the aerodynamic force") {
+  // AscentSample::alpha_deg has a value where this is true, NaN elsewhere (ascent.cpp)
+  const double inf = std::numeric_limits<double>::infinity();
+  CHECK(aero_force_computed(0.0, true, inf));  // the fairing is attached
+  CHECK(aero_force_computed(199.3, true, 199.338));
+  CHECK(aero_force_computed(std::nextafter(199.338, 0.0), true, 199.338));
+  // the row at the event's time: the separation was made at the end of the frame before
+  CHECK_FALSE(aero_force_computed(199.338, true, 199.338));
+  CHECK_FALSE(aero_force_computed(199.4, true, 199.338));
+  CHECK_FALSE(aero_force_computed(1e9, true, 199.338));
+  // a vehicle without a fairing: d3::Flight never computes the aerodynamic force
+  CHECK_FALSE(aero_force_computed(0.0, false, inf));
+  CHECK_FALSE(aero_force_computed(10.0, false, 199.338));
 }
 
 TEST_CASE("guidance target uses both ellipse altitudes") {

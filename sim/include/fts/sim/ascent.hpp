@@ -19,6 +19,14 @@
 
 namespace fts::sim {
 
+// True when the d3 flight computed the aerodynamic force for the state it logged at time t:
+// the vehicle has a fairing and t is before its separation (t_fairing: the time of the
+// "fairing separation" event, +infinity while attached). d3::Flight computes the aerodynamic
+// force only with the fairing attached (Flight::update_aero_models). A log row is the state
+// at a frame start and the separation is made at a frame end, so the row at the event's time
+// is already without.
+inline bool aero_force_computed(double t, bool has_fairing, double t_fairing) { return has_fairing && t < t_fairing; }
+
 // One ascent playback sample (10 Hz from the d3 log, plus the last sample: the hand-over state).
 struct AscentSample {
   double t = 0;   // [s] since lift-off
@@ -29,7 +37,10 @@ struct AscentSample {
   float mach = 0;        // air-relative
   float q_kpa = 0;       // dynamic pressure
   float accel_g = 0;     // thrust acceleration thrust / mass / g0 (aerodynamic forces excluded)
-  float alpha_deg = 0;   // total angle of attack
+  // total angle of attack (nose against the velocity relative to the rotating atmosphere);
+  // NaN where the flight computes no aerodynamic force, i.e. from the fairing separation on
+  // (aero_force_computed): the screen shows a dash, ascent.csv an empty cell
+  float alpha_deg = 0;
   float gimbal_deg = 0;  // total gimbal deflection hypot(pitch, yaw)
   float prop_kg = 0;     // propellant left in the current (bottom) stage
   int stage = 0;         // current bottom stage, 0 = stage 1 (after separation: the next stage)

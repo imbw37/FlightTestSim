@@ -25,6 +25,9 @@ std::string num(const char* f, double x) {
   return b;
 }
 
+// A value that may be missing (NaN): an empty cell then.
+std::string num_or_empty(const char* f, double x) { return std::isnan(x) ? std::string() : num(f, x); }
+
 // A text field, quoted (commas and quotes inside are kept).
 std::string text(const std::string& s) {
   std::string q = "\"";
@@ -159,7 +162,7 @@ bool write_ascent(const std::filesystem::path& file, const MissionResult& r) {
   for (const AscentSample& a : r.ascent)
     c.row({g17(a.t), g17(a.r.x), g17(a.r.y), g17(a.r.z), g17(a.v.x), g17(a.v.y), g17(a.v.z), g17(a.q.w),
            g17(a.q.x), g17(a.q.y), g17(a.q.z), num("%.4f", a.alt_km), num("%.2f", a.speed), num("%.4f", a.mach),
-           num("%.4f", a.q_kpa), num("%.4f", a.accel_g), num("%.4f", a.alpha_deg), num("%.4f", a.gimbal_deg),
+           num("%.4f", a.q_kpa), num("%.4f", a.accel_g), num_or_empty("%.4f", a.alpha_deg), num("%.4f", a.gimbal_deg),
            num("%.3f", a.prop_kg), std::to_string(a.stage + 1)});
   return c.ok();
 }
