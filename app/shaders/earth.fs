@@ -34,8 +34,12 @@ void main() {
   float dc = dot(ds, centerS);
   float dd = dot(ds, ds);
   float disc = dc * dc - dd * surfaceC;
-  if (disc < 0.0 || dc <= 0.0) discard;
-  float t = surfaceC / (dc + sqrt(disc));  // the nearer hit, without cancellation
+  // A pixel off the Earth is discarded only after the derivatives (fwidth) below: derivatives
+  // after a discard are undefined, and some drivers (Intel) then leave dots on the limb. Off
+  // the Earth the hit is continued as the tangent point (disc clamped to 0), so a quad on the
+  // limb still sees smooth neighbours.
+  bool outside = disc < 0.0 || dc <= 0.0;
+  float t = surfaceC / (max(dc, 1e-6) + sqrt(max(disc, 0.0)));  // the nearer hit, without cancellation
   vec3 hit = t * fragPos;                  // camera-relative
 
   vec4 clip = matProjection * matView * vec4(hit, 1.0);
@@ -50,6 +54,7 @@ void main() {
   float lon = degrees(atan(e.y, e.x));
   float lonShifted = degrees(atan(-e.y, -e.x));  // the same lines, its seam on the other side
   float grid = max(gridLine(lat, fwidth(lat)), gridLine(lon, min(fwidth(lon), fwidth(lonShifted))));
+  if (outside) discard;
 
   float sunCos = dot(n, sunDir);
   float day = smoothstep(-0.06, 0.06, sunCos);  // a soft terminator

@@ -34,6 +34,12 @@ docs/decisions/0001 ~ 0007에 있습니다.
 "창을 열 수 없습니다" 알림이 뜨고 프로그램이 닫힙니다. 그래픽 드라이버를 최신으로 바꾸거나
 컴퓨터 앞에서 직접 실행해 보십시오.
 
+명령줄 실행(선택): FlightTestSim.exe --auto-demo <폴더> [--rocket A|B] [--mode launch|satellite]
+[--days N] 은 기본 입력으로 계산하고 화면 6장과 결과를 저장한 뒤 끝냅니다(자동 빌드의 확인에
+씁니다). 창 프로그램이라 명령 프롬프트가 끝나기를 기다리지 않으므로, 종료 코드를 보려면
+start /wait FlightTestSim.exe --auto-demo 결과 다음에 echo %errorlevel% 을 실행하십시오.
+0은 정상, 1은 실패, 2는 명령줄 오류, 3은 OpenGL 3.3이 없음입니다. 폴더 이름에 한글을 써도 됩니다.
+
 폴더 구성
   FlightTestSim.exe                     프로그램
   data\gravity\EGM2008_120.gfc          지구 중력 계수

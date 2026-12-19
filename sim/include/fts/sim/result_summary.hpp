@@ -33,6 +33,10 @@ struct ValueRow {
 // orbit run's time only).
 std::vector<ValueRow> plan_rows(const MissionResult& r);
 
+// " (지표 아래: 궤도가 지구와 만남)" after a negative perigee altitude, else empty (a failed
+// flight's orbit can have its perigee thousands of km below the surface).
+std::string below_surface_note(double perigee_km);
+
 // The switched-on disturbances of the inputs in one line ("꺼짐" when none), for the result
 // summary and summary.csv.
 std::string disturbance_text(const DisturbanceInputs& d);

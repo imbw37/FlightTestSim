@@ -41,6 +41,7 @@ if(MSVC)
   target_compile_options(FlightTestSim PRIVATE /W4 /utf-8)
   # A windowed program (no console window next to it); the entry point stays main(argc, argv).
   set_target_properties(FlightTestSim PROPERTIES WIN32_EXECUTABLE ON)
+  target_link_libraries(FlightTestSim PRIVATE shell32)  # CommandLineToArgvW (app/paths.cpp)
   target_link_options(FlightTestSim PRIVATE /ENTRY:mainCRTStartup)
 else()
   target_compile_options(FlightTestSim PRIVATE -Wall -Wextra)

@@ -100,7 +100,7 @@ std::vector<SummaryRow> element_rows(const MissionResult& r) {
       {"반장축", km(s.target_a_km), km(s.a_km), signed_diff(s.da_m, 3, " m"), verdict(s.a_ok)},
       {"이심률", fmt("%.6f", s.target_e), fmt("%.6f", s.e), signed_diff(s.de, 6, ""), verdict(s.e_ok)},
       {"경사각", fmt("%.4f°", s.target_incl_deg), fmt("%.4f°", s.incl_deg), signed_diff(s.di_deg, 5, "°"), verdict(s.i_ok)},
-      {"근지점 고도(적도 반지름 기준)", km(s.target_perigee_km), km(s.perigee_km), "", ""},
+      {"근지점 고도(적도 반지름 기준)", km(s.target_perigee_km), km(s.perigee_km) + below_surface_note(s.perigee_km), "", ""},
       {"원지점 고도(적도 반지름 기준)", km(s.target_apogee_km), km(s.apogee_km), "", ""},
   };
 }
@@ -140,6 +140,10 @@ std::string disturbance_text(const DisturbanceInputs& d) {
   std::string s;
   for (const std::string& p : parts) s += (s.empty() ? "" : " · ") + p;
   return s;
+}
+
+std::string below_surface_note(double perigee_km) {
+  return perigee_km < 0 ? " (지표 아래: 궤도가 지구와 만남)" : "";
 }
 
 }  // namespace fts::sim

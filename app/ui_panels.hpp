@@ -11,7 +11,9 @@
 namespace fts::app {
 
 // "T+ 523.4 s" up to the separation, "T+ 12일 03:04:05" after it.
-std::string time_text(const sim::Timeline& tl, double t);
+// "T+ 123.4 s" up to the separation, "T+ 1일 02:03:04" after it; orbit_format: the latter also
+// at the separation itself (the playback header, whose phase is the orbit from t_sep on).
+std::string time_text(const sim::Timeline& tl, double t, bool orbit_format = false);
 
 // The readouts of the phase at the playback time (ascent: FlightReadout; orbit: OrbitReadout),
 // the insertion-vs-target table from the separation on, and the event list filling the

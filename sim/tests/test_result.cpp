@@ -409,6 +409,12 @@ TEST_CASE("graph images of a result (saved with the CSV files)") {
   CHECK(graph_images(MissionResult{}).empty());
 }
 
+TEST_CASE("summary: a perigee below the surface says so") {
+  CHECK(below_surface_note(150.0).empty());
+  CHECK(below_surface_note(0.0).empty());
+  CHECK(below_surface_note(-6354.1) == " (지표 아래: 궤도가 지구와 만남)");
+}
+
 TEST_CASE("summary: the disturbances in one line") {
   DisturbanceInputs d;
   CHECK(disturbance_text(d) == "꺼짐");

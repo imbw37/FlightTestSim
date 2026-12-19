@@ -43,6 +43,7 @@ struct PlaybackState {
   // The event list's highlighted row (ui_panels.cpp) when it was last scrolled into view:
   // -1 none passed yet, -2 not drawn yet (the first frame scrolls too).
   int event_in_view = -2;
+  int event_clicked = -1;  // the event row last clicked (of events at the same time, it stays highlighted)
 };
 
 // One mission computation on one std::jthread (physics, NRLMSISE-00 included, runs only there).

@@ -33,6 +33,20 @@ std::string path_utf8(const std::filesystem::path& p);
 // A path from UTF-8 text (the screen's text), keeping Hangul on Windows.
 std::filesystem::path utf8_path(const std::string& s);
 
+// The program's command line (app/main.cpp), arguments in UTF-8 (app/paths.cpp reads them so
+// on Windows): FlightTestSim [--auto-demo <out_dir>] [--rocket A|B] [--mode launch|satellite]
+// [--days N]. ok false: a wrong argument, `usage` says what is accepted. auto_demo: --auto-demo
+// appears anywhere (a wrong command line of an auto-demo run goes to stderr, not a dialog).
+struct CommandLine {
+  bool ok = true, auto_demo = false;
+  std::optional<std::filesystem::path> demo_out;
+  RocketId rocket = RocketId::A;
+  MissionMode mode = MissionMode::Launch;
+  std::optional<double> days;
+  std::string usage;
+};
+CommandLine parse_command_line(const std::vector<std::string>& args);
+
 // Settings files (settings_json.hpp) in the folder next to the program: <name>.json.
 // Empty when `name` may be a file name; otherwise why not, in Korean: empty or blank, longer
 // than 200 bytes, a character Windows does not allow (\ / : * ? " < > | or a control

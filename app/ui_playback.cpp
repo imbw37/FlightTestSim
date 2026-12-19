@@ -129,7 +129,7 @@ void info_panel(AppState& app, const ImVec2& pos, const ImVec2& size) {
   if (ImGui::Begin("##playback_info", nullptr, kPanelFlags)) {
     ImGui::SeparatorText("재생");
     const bool ascent = sim::phase_at(tl, pb.clock.t()) == sim::Phase::Ascent;
-    ImGui::Text("%s   %s", ascent ? "상승" : "궤도", time_text(tl, pb.clock.t()).c_str());
+    ImGui::Text("%s   %s", ascent ? "상승" : "궤도", time_text(tl, pb.clock.t(), !ascent).c_str());
     outcome_lines(app);  // outcome sentences (incl. a cancelled orbit run), 결과 요약, 결과 저장
     info_details(pb, app.result, app.inputs);
   }
@@ -168,7 +168,7 @@ bool control_bar(PlaybackState& pb, const sim::MissionResult& r, const ImVec2& p
       pb.clock.paused = !pb.clock.paused;
     }
     ImGui::SameLine();
-    const std::string now = time_text(tl, pb.clock.t());
+    const std::string now = time_text(tl, pb.clock.t(), sim::phase_at(tl, pb.clock.t()) == sim::Phase::Orbit);
     const float text_w = ImGui::CalcTextSize("T+ 7305일 00:00:00").x;
     const float gap = style.ItemSpacing.x + ImGui::GetFrameHeight() * 0.3f;  // the knob overhangs the bar's end
     time_bar(pb, ImGui::GetContentRegionAvail().x - text_w - gap);
