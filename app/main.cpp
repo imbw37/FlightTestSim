@@ -220,6 +220,13 @@ class AutoDemo {
           if (ec || size == 0) return fail(std::string("result save: missing or empty ") + name);
           total += size;
         }
+        // the graph images (a blank image of the graph window compresses to a few kB)
+        for (const sim::GraphImage& g : sim::graph_images(app.result)) {
+          std::error_code ec;
+          const std::uintmax_t size = fs::file_size(app.saved_dir / g.file, ec);
+          if (ec || size < 10000) return fail(std::string("result save: missing or blank ") + g.file);
+          std::printf("saved graph image %s (%ju bytes)\n", g.file, size);
+        }
         std::printf("saved results: %s (%d files, %ju bytes)\n", sim::path_utf8(app.saved_dir).c_str(), files, total);
         std::fflush(stdout);
         step_ = Step::Done;
@@ -355,6 +362,7 @@ int main(int argc, char** argv) {
   while (!WindowShouldClose() && !(demo && demo->finished())) {
     update(app);
     if (!sim::window_drawable(GetScreenWidth(), GetScreenHeight()) || IsWindowMinimized()) {
+      drop_graph_capture(app);  // nothing is drawn: a pending 결과 저장 goes on without graph images
       PollInputEvents();  // minimised: keep the window responsive, draw nothing
       WaitTime(0.05);
       continue;
@@ -375,8 +383,9 @@ int main(int argc, char** argv) {
         draw_playback(app, top);
         break;
     }
-    draw_info_window(app);
+    if (!app.playback.graphs.capture) draw_info_window(app);  // nothing over the graphs while they are captured
     rlImGuiEnd();
+    capture_graph(app);  // before the auto-demo's capture: it sees the frame as drawn
     if (demo) demo->after_frame(app, capture);
     EndDrawing();
   }

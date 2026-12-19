@@ -18,6 +18,7 @@
 #include "fts/elements.hpp"
 #include "fts/ephemeris.hpp"
 #include "fts/sim/mission.hpp"
+#include "fts/sim/playback.hpp"
 #include "fts/sim/result_csv.hpp"
 #include "fts/sim/result_summary.hpp"
 #include "fts/sim/world_config.hpp"
@@ -379,6 +380,33 @@ TEST_CASE("CSV export of a satellite-only result: no ascent file") {
   CHECK(summary.find("\"결과\",\"입력한 궤도에서 위성의 궤도를 계산했습니다.\"") != std::string::npos);
   f.close();
   fs::remove_all(dir.parent_path(), ec);
+}
+
+TEST_CASE("graph images of a result (saved with the CSV files)") {
+  MissionResult launch;
+  launch.ascent.resize(2);
+  launch.orbit.snapshots.resize(2);
+  std::vector<GraphImage> g = graph_images(launch);
+  REQUIRE(g.size() == 2);
+  CHECK(g[0].phase == Phase::Ascent);
+  CHECK(std::string(g[0].file) == "graphs_ascent.png");
+  CHECK(g[1].phase == Phase::Orbit);
+  CHECK(std::string(g[1].file) == "graphs_orbit.png");
+
+  MissionResult crashed = launch;  // ground contact: no orbit run
+  crashed.orbit.snapshots.clear();
+  g = graph_images(crashed);
+  REQUIRE(g.size() == 1);
+  CHECK(g[0].phase == Phase::Ascent);
+
+  MissionResult sat;  // satellite-only mode: no ascent
+  sat.mode = MissionMode::SatelliteOnly;
+  sat.orbit.snapshots.resize(2);
+  g = graph_images(sat);
+  REQUIRE(g.size() == 1);
+  CHECK(g[0].phase == Phase::Orbit);
+
+  CHECK(graph_images(MissionResult{}).empty());
 }
 
 TEST_CASE("summary: the disturbances in one line") {

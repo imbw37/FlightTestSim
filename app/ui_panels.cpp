@@ -7,6 +7,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <initializer_list>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -329,9 +330,11 @@ void result_summary_window(AppState& app) {
 void graph_section(PlaybackState& pb, const sim::MissionResult& r) {
   GraphState& g = pb.graphs;
   const sim::Timeline& tl = pb.clock.timeline();
-  const double now = pb.clock.t();
-  const sim::Phase phase = sim::phase_at(tl, now);
-  if (phase != g.followed) g.shown = g.followed = phase;
+  // a capture for 결과 저장 draws without the current-time line (NaN: no line)
+  const double now = g.capture ? std::numeric_limits<double>::quiet_NaN() : pb.clock.t();
+  const sim::Phase phase = sim::phase_at(tl, pb.clock.t());
+  if (!g.capture && phase != g.followed) g.shown = g.followed = phase;
+  g.drawn = false;
 
   if (ImGui::ArrowButton("##graphs_open", g.open ? ImGuiDir_Down : ImGuiDir_Right)) g.open = !g.open;
   ImGui::SameLine();
@@ -349,6 +352,7 @@ void graph_section(PlaybackState& pb, const sim::MissionResult& r) {
 
   const ImVec2 avail = ImGui::GetContentRegionAvail();
   if (avail.x < 4 * ImGui::GetFontSize() || avail.y < 4 * ImGui::GetFontSize()) return;  // too small to read
+  g.drawn = true;
   ImPlot::PushStyleVar(ImPlotStyleVar_FitPadding, ImVec2(kPadX, kPadY));
   if (g.shown == sim::Phase::Ascent) ascent_graphs(r, tl, now, avail);
   else orbit_graphs(r, tl, now, avail);
