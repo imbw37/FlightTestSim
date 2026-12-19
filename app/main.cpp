@@ -43,37 +43,6 @@ constexpr int kWidth = 1600, kHeight = 900;  // at 100 % display scale
 constexpr float kFontPx = 18.0f;
 constexpr const char* kTitle = "FlightTestSim 시연판";
 
-struct Options {
-  std::optional<fs::path> demo_out;
-  sim::RocketId rocket = sim::RocketId::A;
-  sim::MissionMode mode = sim::MissionMode::Launch;
-  std::optional<double> days;
-};
-
-std::optional<Options> parse_args(int argc, char** argv) {
-  Options o;
-  for (int i = 1; i < argc; ++i) {
-    const std::string arg = argv[i];
-    if (i + 1 >= argc) return std::nullopt;  // every option takes a value
-    const std::string value = argv[++i];
-    if (arg == "--auto-demo") {
-      o.demo_out = fs::path(value);
-    } else if (arg == "--rocket" && (value == "A" || value == "B")) {
-      o.rocket = value == "A" ? sim::RocketId::A : sim::RocketId::B;
-    } else if (arg == "--mode" && (value == "launch" || value == "satellite")) {
-      o.mode = value == "launch" ? sim::MissionMode::Launch : sim::MissionMode::SatelliteOnly;
-    } else if (arg == "--days") {
-      char* end = nullptr;
-      const double d = std::strtod(value.c_str(), &end);
-      if (end == value.c_str() || *end != '\0' || !(d > 0 && d <= 7305)) return std::nullopt;
-      o.days = d;
-    } else {
-      return std::nullopt;
-    }
-  }
-  return o;
-}
-
 // Display scale of the monitor (1 at 100 %); the window and the font grow with it.
 float display_scale() {
   const Vector2 s = GetWindowScaleDPI();
@@ -220,6 +189,13 @@ class AutoDemo {
           if (ec || size == 0) return fail(std::string("result save: missing or empty ") + name);
           total += size;
         }
+        // the graph images (a blank image of the graph window compresses to a few kB)
+        for (const sim::GraphImage& g : sim::graph_images(app.result)) {
+          std::error_code ec;
+          const std::uintmax_t size = fs::file_size(app.saved_dir / g.file, ec);
+          if (ec || size < 10000) return fail(std::string("result save: missing or blank ") + g.file);
+          std::printf("saved graph image %s (%ju bytes)\n", g.file, size);
+        }
         std::printf("saved results: %s (%d files, %ju bytes)\n", sim::path_utf8(app.saved_dir).c_str(), files, total);
         std::fflush(stdout);
         step_ = Step::Done;
@@ -284,12 +260,14 @@ class AutoDemo {
 }  // namespace
 
 int main(int argc, char** argv) {
-  const std::optional<Options> opt = parse_args(argc, argv);
-  if (!opt) {
-    report_fatal("명령줄 인자가 잘못되었습니다.\n"
-                 "usage: FlightTestSim [--auto-demo <out_dir>] [--rocket A|B] [--days N (0 < N <= 7305)]");
+  const sim::CommandLine cmd = sim::parse_command_line(command_line_utf8(argc, argv));
+  if (!cmd.ok) {
+    // an auto-demo run (CI) has no one to close a dialog: stderr and exit code 2 only
+    if (cmd.auto_demo) std::fprintf(stderr, "FlightTestSim --auto-demo: wrong command line\n%s\n", cmd.usage.c_str());
+    else report_fatal("명령줄 인자가 잘못되었습니다.\n" + cmd.usage);
     return 2;
   }
+  const sim::CommandLine* opt = &cmd;
 
   AppState app;
   const fs::path exe_dir = executable_dir();
@@ -355,6 +333,7 @@ int main(int argc, char** argv) {
   while (!WindowShouldClose() && !(demo && demo->finished())) {
     update(app);
     if (!sim::window_drawable(GetScreenWidth(), GetScreenHeight()) || IsWindowMinimized()) {
+      drop_graph_capture(app);  // nothing is drawn: a pending 결과 저장 goes on without graph images
       PollInputEvents();  // minimised: keep the window responsive, draw nothing
       WaitTime(0.05);
       continue;
@@ -375,8 +354,9 @@ int main(int argc, char** argv) {
         draw_playback(app, top);
         break;
     }
-    draw_info_window(app);
+    if (!app.playback.graphs.capture) draw_info_window(app);  // nothing over the graphs while they are captured
     rlImGuiEnd();
+    capture_graph(app);  // before the auto-demo's capture: it sees the frame as drawn
     if (demo) demo->after_frame(app, capture);
     EndDrawing();
   }

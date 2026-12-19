@@ -44,7 +44,7 @@ char32_t decode(const std::string& s, std::size_t& i) {
 // alphanumerics as a digit separator (1'000). It does not handle raw strings (R"(...)"):
 // a literal that starts with R" is reported as U+0000 so that the test fails instead of
 // misreading it. A character literal with a digit-ending prefix (u8'x') would be misread; the
-// sources use none.
+// sources use none. A universal character name (\u00B0, \U0001F600) counts as its character.
 std::vector<Found> literal_code_points(const std::string& s, const std::string& name) {
   std::vector<Found> out;
   int line = 1;
@@ -67,7 +67,13 @@ std::vector<Found> literal_code_points(const std::string& s, const std::string& 
     } else if (c == '\'' || c == '"') {
       if (c == '"' && i > 0 && s[i - 1] == 'R') out.push_back({0, at() + " (raw string, not scanned)"});
       for (++i; i < s.size() && s[i] != c && s[i] != '\n';) {
-        if (s[i] == '\\') {
+        if (s[i] == '\\' && i + 1 < s.size() && (s[i + 1] == 'u' || s[i + 1] == 'U')) {
+          // a universal character name: \uXXXX or \UXXXXXXXX names the character itself
+          const std::size_t n = s[i + 1] == 'u' ? 4 : 8;
+          const char32_t cp = static_cast<char32_t>(std::stoul(s.substr(i + 2, n), nullptr, 16));
+          if (c == '"' && cp >= 0x80) out.push_back({cp, at()});
+          i += 2 + n;
+        } else if (s[i] == '\\') {
           i += 2;
         } else if (static_cast<unsigned char>(s[i]) >= 0x80) {
           const char32_t cp = decode(s, i);
@@ -103,6 +109,12 @@ TEST_CASE("scanner reads string literals only") {
   CHECK(f[2].cp == 0xD55C);
   CHECK(f[2].where == "t.cpp:3");
   CHECK(literal_code_points("auto r = R\"(x)\";", "r.cpp").size() == 1);
+
+  // universal character names count as the characters they name; ASCII ones and other escapes do not
+  const std::vector<Found> u = literal_code_points("auto a = \"x\\u00B0y\\U0001F600\\u0041\\n\\\\u2014\";", "u.cpp");
+  REQUIRE(u.size() == 2);
+  CHECK(u[0].cp == 0x00B0);
+  CHECK(u[1].cp == 0x1F600);  // "\\u2014" is a backslash and the letters u2014
 }
 
 TEST_CASE("screen texts use only listed symbols") {

@@ -58,4 +58,14 @@ struct OrbitReadout {
 };
 OrbitReadout orbit_readout(const MissionResult& r, double t);
 
+// The graph position [days since the orbit's start] of the daily mean of `day` (DailyMean::day,
+// from 1): the middle of the part of that day the run computed, `days` being the computed
+// period (a last day the run ended inside is shorter than a day).
+double daily_mean_x(int day, double days);
+
+// The event list's highlighted row at world time t: the latest event at or before t; when
+// several share that time and the user clicked one of them (`clicked`, an index or -1), that
+// one. -1 before the first event.
+int highlighted_event(const std::vector<MissionEvent>& events, double t, int clicked);
+
 }  // namespace fts::sim

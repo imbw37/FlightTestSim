@@ -8,10 +8,12 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "fts/sim/mission.hpp"
 #include "fts/sim/playback.hpp"
+#include "fts/sim/result_csv.hpp"  // GraphImage
 #include "scene.hpp"
 
 namespace fts::app {
@@ -24,6 +26,10 @@ struct GraphState {
   bool open = true;
   sim::Phase shown = sim::Phase::Ascent;     // altitude/speed/dynamic pressure, or the daily means
   sim::Phase followed = sim::Phase::Ascent;  // the playback phase `shown` last followed
+  // 결과 저장's graph images (capture_graph): this frame draws `shown` for a capture, without the
+  // current-time line; `drawn` is set when the plots were drawn (not when the window was too small)
+  bool capture = false, drawn = false;
+  float x = 0, y = 0, w = 0, h = 0;  // the graph window this frame [screen px]
 };
 
 // The playback screen (ui_playback.cpp), set up from AppState::result on its first frame.
@@ -37,6 +43,7 @@ struct PlaybackState {
   // The event list's highlighted row (ui_panels.cpp) when it was last scrolled into view:
   // -1 none passed yet, -2 not drawn yet (the first frame scrolls too).
   int event_in_view = -2;
+  int event_clicked = -1;  // the event row last clicked (of events at the same time, it stays highlighted)
 };
 
 // One mission computation on one std::jthread (physics, NRLMSISE-00 included, runs only there).
@@ -86,6 +93,13 @@ struct AppState {
   PlaybackState playback;       // reset with the result
   bool show_result = false;     // the result summary window (ui_panels.cpp)
   std::string save_message;     // 결과 저장: "저장하는 중입니다…", then the folder or the error
+  // the graph images of a pending 결과 저장: still to capture (one per frame), captured (file
+  // name, PNG bytes), why one was left out; the graph section's state to restore afterwards
+  std::vector<sim::GraphImage> graph_queue;
+  std::vector<std::pair<std::string, std::vector<unsigned char>>> graph_pngs;
+  std::string graph_note;
+  bool graph_was_open = true;
+  sim::Phase graph_was_shown = sim::Phase::Ascent;
   int save_countdown = 0;       // > 0: a 결과 저장 is pending; update() writes when it reaches 0
   char settings_name[256] = {};  // the setup screen's settings file name (UTF-8)
   int settings_pick = -1;        // the chosen file of the settings folder's list
@@ -102,12 +116,20 @@ void update(AppState& app);
 // The answer to the question after a cancel during the orbit run.
 void play_partial(AppState& app);
 void back_to_setup(AppState& app);
-// 결과 저장 (the button): shows "저장하는 중입니다…" and lets update() write the files two frames
-// later, so the message is on screen while a large result is written (20 years of orbit:
-// about 140 MB, several seconds).
+// 결과 저장 (the button): shows "저장하는 중입니다…", queues the graph images (sim::graph_images:
+// the next frames draw each set once and capture_graph takes it), then lets update() write the
+// files two frames after the last capture, so the message is on screen while a large result is
+// written (20 years of orbit: about 140 MB, several seconds).
 void request_save(AppState& app);
-// Writes the CSV files of the result into <exe_dir>/results/result_<local time>/ now;
-// save_message tells where (or why not), saved_dir is set on success.
+// After a frame is drawn, before EndDrawing (main.cpp): takes the graph image this frame drew
+// (the graph window's rectangle of the frame, as PNG) and moves on to the next one; restores
+// the graph section when the last is taken. A window too small for the plots gives no image
+// (graph_note says so). drop_graph_capture: none at all (the window is minimised).
+void capture_graph(AppState& app);
+void drop_graph_capture(AppState& app);
+// Writes the CSV files and the captured graph images of the result into
+// <exe_dir>/results/result_<local time>/ now; save_message tells where (or why not), saved_dir
+// is set on success.
 void save_result(AppState& app);
 
 // Screens (ui_setup.cpp, ui_progress.cpp, ui_playback.cpp). `top` is the banner height [px].

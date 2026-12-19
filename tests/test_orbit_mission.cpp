@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 
+#include <limits>
+
 #include <chrono>
 #include <atomic>
 #include <cmath>
@@ -185,6 +187,11 @@ TEST_CASE("invalid scenario throws") {
   { auto s = ok; s.sat.drag_bc = -1; CHECK_THROWS_AS(run_orbit(s, egm()), std::invalid_argument); }
   { auto s = ok; s.sat.srp_bc = -1; CHECK_THROWS_AS(run_orbit(s, egm()), std::invalid_argument); }
   { auto s = ok; s.snapshot_interval = 0; CHECK_THROWS_AS(run_orbit(s, egm()), std::invalid_argument); }
+  // the start time and the initial state must be finite (the screen's mission always passes finite ones)
+  { auto s = ok; s.t0 = std::numeric_limits<double>::quiet_NaN(); CHECK_THROWS_AS(run_orbit(s, egm()), std::invalid_argument); }
+  { auto s = ok; s.t0 = std::numeric_limits<double>::infinity(); CHECK_THROWS_AS(run_orbit(s, egm()), std::invalid_argument); }
+  { auto s = ok; s.initial.r.x = std::numeric_limits<double>::quiet_NaN(); CHECK_THROWS_AS(run_orbit(s, egm()), std::invalid_argument); }
+  { auto s = ok; s.initial.v.z = std::numeric_limits<double>::infinity(); CHECK_THROWS_AS(run_orbit(s, egm()), std::invalid_argument); }
 }
 
 TEST_CASE("t0 equals shifted epoch") {
@@ -212,10 +219,30 @@ TEST_CASE("cancel stops run_orbit") {
   OrbitScenario sc = leo(400e3, 51.6, 365);
   sc.t0 = 1000;
   std::atomic<bool> flag{false};
-  const OrbitResult r = run_orbit(sc, egm(), [&](double, double) { flag = true; }, &flag);
+  double t_cancel = -1;  // the program time of the progress report that asked to stop
+  const OrbitResult r = run_orbit(sc, egm(), [&](double, double t) {
+    if (t > sc.t0 + 0.5 * c::DAY && t_cancel < 0) t_cancel = t, flag = true;
+  }, &flag);
+  REQUIRE(t_cancel > 0);
   CHECK(r.cancelled);
-  CHECK(r.end_time < sc.t0 + 365 * c::DAY);
-  CHECK(!r.snapshots.empty());
+  CHECK_FALSE(r.reentered);
+  // stops at the next check after the request, long before the year ends
+  CHECK(r.end_time >= t_cancel);
+  CHECK(r.end_time < t_cancel + 0.5 * c::DAY);
+  REQUIRE(r.snapshots.size() > 2);
+  CHECK(r.snapshots.back().t == r.end_time);  // the state where it stopped (off the 600 s grid)
+
+  // what was computed before the stop is what an uncancelled run computes
+  OrbitScenario two_days = sc;
+  two_days.max_days = 2;
+  const OrbitResult full = run_orbit(two_days, egm());
+  REQUIRE(full.snapshots.size() >= r.snapshots.size());
+  for (size_t k = 0; k + 1 < r.snapshots.size(); ++k) {
+    CAPTURE(k);
+    CHECK(r.snapshots[k].t == full.snapshots[k].t);
+    CHECK(r.snapshots[k].s.r.x == full.snapshots[k].s.r.x);
+    CHECK(r.snapshots[k].s.v.z == full.snapshots[k].s.v.z);
+  }
 }
 
 TEST_CASE("daily-mean callback reports every daily mean") {

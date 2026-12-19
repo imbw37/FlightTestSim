@@ -97,4 +97,17 @@ OrbitReadout orbit_readout(const MissionResult& r, double t) {
   return out;
 }
 
+double daily_mean_x(int day, double days) {
+  const double start = day - 1.0;
+  return start + 0.5 * std::clamp(days - start, 0.0, 1.0);
+}
+
+int highlighted_event(const std::vector<MissionEvent>& events, double t, int clicked) {
+  const int n = static_cast<int>(events.size());
+  if (clicked >= 0 && clicked < n && events[clicked].t == t) return clicked;
+  int latest = -1;
+  for (int i = 0; i < n && events[i].t <= t; ++i) latest = i;
+  return latest;
+}
+
 }  // namespace fts::sim

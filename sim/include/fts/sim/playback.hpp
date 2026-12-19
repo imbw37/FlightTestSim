@@ -93,8 +93,10 @@ struct AscentPose {
 };
 AscentPose ascent_pose_at(const std::vector<AscentSample>& samples, double t);
 
-// Two-body propagation with universal variables (any conic, either direction of time): the
-// state dt [s] after s. An elliptic orbit is first reduced to within half a period of s.
+// Two-body propagation with universal variables: the state dt [s] after s, either direction of
+// time. An elliptic orbit is first reduced to within half a period of s. The screen uses it
+// only between orbit snapshots (|dt| up to the 600 s snapshot step, orbit_state_at); the tests
+// cover ellipses over that range and a hyperbola over +-2,000 s, not long intervals.
 State6 kepler_propagate(const State6& s, double dt, double gm);
 
 // Orbit state at t for the screen (design 8.3): kepler_propagate from the last snapshot at or

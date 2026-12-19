@@ -7,6 +7,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <initializer_list>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -86,7 +87,7 @@ void orbit_rows(const sim::MissionResult& r, double t) {
   row({sat_only ? "계산 시작 후" : "분리 후", text("%.1f일", o.days)});
   row({"평균 고도(지표 기준)", o.has_daily ? text("%.1f km (%d일째 일평균)", o.mean_alt_km, o.day) : "아직 없음"});
   row({"F10.7", o.has_daily ? text("%.1f (일평균)", o.f107) : "아직 없음"});
-  row({"근지점 고도(순간, 적도 반지름 기준)", km_text(o.perigee_km)});
+  row({"근지점 고도(순간, 적도 반지름 기준)", km_text(o.perigee_km) + sim::below_surface_note(o.perigee_km)});
   row({"원지점 고도(순간, 적도 반지름 기준)", km_text(o.apogee_km)});
   row({"경사각", deg_text(o.incl_deg)});
   row({"승교점 적경", deg_text(o.raan_deg)});
@@ -102,7 +103,8 @@ void insertion_table(const sim::InsertionSummary& s, const sim::MissionInputs& i
   const bool circular = in.kind == sim::TargetKind::Circular;
   if (!begin_rows("##insertion", {"투입", "목표"})) return;
   ImGui::TableHeadersRow();
-  row({"근지점 고도", km_text(s.perigee_km), circular ? km_text(in.alt_km) : km_text(in.perigee_km)});
+  row({"근지점 고도", km_text(s.perigee_km) + sim::below_surface_note(s.perigee_km),
+       circular ? km_text(in.alt_km) : km_text(in.perigee_km)});
   row({"원지점 고도", km_text(s.apogee_km), km_text(circular ? in.alt_km : in.apogee_km)});
   row({"경사각", deg_text(s.incl_deg), deg_text(in.incl_deg)});
   ImGui::EndTable();
@@ -122,19 +124,21 @@ void event_list(PlaybackState& pb, const sim::MissionResult& r, float height) {
   const sim::Timeline& tl = pb.clock.timeline();
   const double now = pb.clock.t();
   const std::vector<sim::MissionEvent>& ev = r.events;
-  int selected = -1;
+  // of events at the same time, the one the user clicked (else the latest)
+  const int selected = sim::highlighted_event(ev, now, pb.event_clicked);
   ImGui::BeginChild("##events", {0, height}, ImGuiChildFlags_Borders);
   if (ImGui::BeginTable("##event_rows", 2, ImGuiTableFlags_SizingFixedFit)) {
     for (std::size_t i = 0; i < ev.size(); ++i) {
       const bool passed = ev[i].t <= now;
-      const bool latest = passed && (i + 1 == ev.size() || ev[i + 1].t > now);
-      if (latest) selected = static_cast<int>(i);
+      const bool latest = static_cast<int>(i) == selected;
       ImGui::PushID(static_cast<int>(i));
       if (!passed) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
       ImGui::TableNextRow();
       ImGui::TableNextColumn();
-      if (ImGui::Selectable(time_text(tl, ev[i].t).c_str(), latest, ImGuiSelectableFlags_SpanAllColumns))
+      if (ImGui::Selectable(time_text(tl, ev[i].t).c_str(), latest, ImGuiSelectableFlags_SpanAllColumns)) {
         pb.clock.seek(ev[i].t);
+        pb.event_clicked = static_cast<int>(i);
+      }
       if (latest && selected != pb.event_in_view) ImGui::SetScrollHereY(0.5f);  // clamped at the ends
       ImGui::TableNextColumn();
       ImGui::TextUnformatted(ev[i].label_ko.c_str());
@@ -172,13 +176,14 @@ struct DailySeries {
   const DailyMean* daily;
   int n, step;
   double DailyMean::*field;
+  double days;  // the computed period [days]
 };
 
-// A daily mean at the middle of its day, in days since the separation.
+// A daily mean at the middle of the computed part of its day, in days since the orbit's start.
 ImPlotPoint daily_point(int idx, void* data) {
   const DailySeries& s = *static_cast<const DailySeries*>(data);
   const DailyMean& d = s.daily[std::min(idx * s.step, s.n - 1)];
-  return {d.day - 0.5, d.*s.field};
+  return {sim::daily_mean_x(d.day, s.days), d.*s.field};
 }
 
 // The playback time as a vertical line 2 px wide on every graph. Its centre is snapped to a
@@ -237,7 +242,7 @@ void orbit_graphs(const sim::MissionResult& r, const sim::Timeline& tl, double n
     ImPlot::SetupAxes(r.mode == sim::MissionMode::SatelliteOnly ? "계산 시작 후 일수" : "분리 후 일수", nullptr,
                       ImPlotAxisFlags_None, ImPlotAxisFlags_AutoFit);
     ImPlot::SetupAxisLimits(ImAxis_X1, -kPadX * days, (1 + kPadX) * days, ImPlotCond_Always);
-    DailySeries s{daily.data(), n, step, g.field};
+    DailySeries s{daily.data(), n, step, g.field, (tl.t_end - tl.t_sep) / c::DAY};
     ImPlot::PlotLineG("##value", daily_point, &s, thin_count(n, step), spec);
     if (sim::phase_at(tl, now) == sim::Phase::Orbit) now_line((now - tl.t_sep) / c::DAY);
     ImPlot::EndPlot();
@@ -247,8 +252,8 @@ void orbit_graphs(const sim::MissionResult& r, const sim::Timeline& tl, double n
 
 }  // namespace
 
-std::string time_text(const sim::Timeline& tl, double t) {
-  if (t <= tl.t_sep) return text("T+ %.1f s", t - tl.t_launch);
+std::string time_text(const sim::Timeline& tl, double t, bool orbit_format) {
+  if (t <= tl.t_sep && !orbit_format) return text("T+ %.1f s", t - tl.t_launch);
   const long long s = static_cast<long long>(std::floor(std::max(0.0, t - tl.t_launch)));
   return text("T+ %lld일 %02lld:%02lld:%02lld", s / 86400, s / 3600 % 24, s / 60 % 60, s % 60);
 }
@@ -329,9 +334,11 @@ void result_summary_window(AppState& app) {
 void graph_section(PlaybackState& pb, const sim::MissionResult& r) {
   GraphState& g = pb.graphs;
   const sim::Timeline& tl = pb.clock.timeline();
-  const double now = pb.clock.t();
-  const sim::Phase phase = sim::phase_at(tl, now);
-  if (phase != g.followed) g.shown = g.followed = phase;
+  // a capture for 결과 저장 draws without the current-time line (NaN: no line)
+  const double now = g.capture ? std::numeric_limits<double>::quiet_NaN() : pb.clock.t();
+  const sim::Phase phase = sim::phase_at(tl, pb.clock.t());
+  if (!g.capture && phase != g.followed) g.shown = g.followed = phase;
+  g.drawn = false;
 
   if (ImGui::ArrowButton("##graphs_open", g.open ? ImGuiDir_Down : ImGuiDir_Right)) g.open = !g.open;
   ImGui::SameLine();
@@ -349,6 +356,7 @@ void graph_section(PlaybackState& pb, const sim::MissionResult& r) {
 
   const ImVec2 avail = ImGui::GetContentRegionAvail();
   if (avail.x < 4 * ImGui::GetFontSize() || avail.y < 4 * ImGui::GetFontSize()) return;  // too small to read
+  g.drawn = true;
   ImPlot::PushStyleVar(ImPlotStyleVar_FitPadding, ImVec2(kPadX, kPadY));
   if (g.shown == sim::Phase::Ascent) ascent_graphs(r, tl, now, avail);
   else orbit_graphs(r, tl, now, avail);

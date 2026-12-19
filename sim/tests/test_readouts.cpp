@@ -262,3 +262,21 @@ TEST_CASE("reentry reported") {
     CHECK(std::isfinite(f.apogee_km));
   }
 }
+
+TEST_CASE("daily mean at the middle of the part of its day that was computed") {
+  CHECK(daily_mean_x(1, 3.0) == 0.5);
+  CHECK(daily_mean_x(3, 3.0) == 2.5);
+  CHECK(daily_mean_x(3, 2.25) == 2.125);  // the last day holds a quarter of a day
+  CHECK(daily_mean_x(1, 0.1) == doctest::Approx(0.05));
+  CHECK(daily_mean_x(2, 7305.0) == 1.5);
+}
+
+TEST_CASE("event list: the clicked one of events at the same time stays highlighted") {
+  const std::vector<MissionEvent> ev = {{0.0, "이륙"}, {409.8, "엔진 정지"}, {409.8, "관성 비행"}, {3134.3, "재점화"}};
+  CHECK(highlighted_event(ev, -1.0, -1) == -1);  // none passed yet
+  CHECK(highlighted_event(ev, 100.0, -1) == 0);
+  CHECK(highlighted_event(ev, 409.8, -1) == 2);   // the latest passed
+  CHECK(highlighted_event(ev, 409.8, 1) == 1);    // clicked: that one, at its time
+  CHECK(highlighted_event(ev, 409.9, 1) == 2);    // the time moved on: the latest again
+  CHECK(highlighted_event(ev, 5000.0, 7) == 3);   // an index out of range is ignored
+}

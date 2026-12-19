@@ -22,6 +22,9 @@ void validate(const OrbitScenario& sc) {
   if (!(sc.sat.srp_bc >= 0)) throw std::invalid_argument("srp_bc는 0 이상이어야 합니다");
   if (!(sc.snapshot_interval > 0 && std::isfinite(sc.snapshot_interval)))
     throw std::invalid_argument("snapshot_interval은 0보다 커야 합니다");
+  if (!std::isfinite(sc.t0)) throw std::invalid_argument("t0(시작 시각)은 유한한 값이어야 합니다");
+  if (!std::isfinite(sc.initial.r.x + sc.initial.r.y + sc.initial.r.z + sc.initial.v.x + sc.initial.v.y + sc.initial.v.z))
+    throw std::invalid_argument("initial(처음 상태)은 유한한 값이어야 합니다");
 }
 
 // Time-weighted accumulator for one day of osculating quantities.

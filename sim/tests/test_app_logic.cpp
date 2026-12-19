@@ -268,3 +268,34 @@ TEST_CASE("inclination message shows the same range") {
   // the values as entered (the fields show "%g"), the range as on the setup screen
   CHECK(check_mission_inputs(in) == "경사각 35°는 위도 35.04°에서 갈 수 없습니다 (갈 수 있는 범위: 35.1° ~ 144.9°).");
 }
+
+TEST_CASE("command line of the program (UTF-8 arguments)") {
+  CommandLine c = parse_command_line({"FlightTestSim.exe"});
+  CHECK(c.ok);
+  CHECK_FALSE(c.demo_out.has_value());
+  CHECK(c.rocket == RocketId::A);
+  CHECK(c.mode == MissionMode::Launch);
+  CHECK_FALSE(c.days.has_value());
+
+  c = parse_command_line({"x", "--auto-demo", "결과 폴더/시연", "--rocket", "B", "--mode", "satellite", "--days", "3.5"});
+  CHECK(c.ok);
+  REQUIRE(c.demo_out.has_value());
+  CHECK(path_utf8(*c.demo_out) == "결과 폴더/시연");  // Hangul kept (a narrow path would lose it on Windows)
+  CHECK(c.rocket == RocketId::B);
+  CHECK(c.mode == MissionMode::SatelliteOnly);
+  REQUIRE(c.days.has_value());
+  CHECK(*c.days == 3.5);
+
+  for (const std::vector<std::string>& bad :
+       {std::vector<std::string>{"x", "--rocket", "C"}, {"x", "--days", "0"}, {"x", "--days", "7306"},
+        {"x", "--days", "3d"}, {"x", "--mode", "orbit"}, {"x", "--auto-demo"}, {"x", "--color", "red"}}) {
+    CAPTURE(bad.back());
+    c = parse_command_line(bad);
+    CHECK_FALSE(c.ok);
+    CHECK(c.usage.find("usage: FlightTestSim") != std::string::npos);
+  }
+  // a bad command line of an auto-demo run (CI) is reported on stderr, not in a dialog
+  CHECK(parse_command_line({"x", "--auto-demo", "out", "--rocket", "C"}).auto_demo);
+  CHECK_FALSE(parse_command_line({"x", "--rocket", "C"}).auto_demo);
+  CHECK(parse_command_line({"x", "--auto-demo"}).auto_demo);
+}

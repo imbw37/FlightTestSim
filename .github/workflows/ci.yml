@@ -108,6 +108,13 @@ jobs:
           test -n "$dir" || { echo "no saved results line with 4 files"; exit 1; }
           test ! -e "$dir/ascent.csv" || { echo "ascent.csv written in the satellite-only mode"; exit 1; }
           ls -l "$dir"
+      - name: Wrong command line of an auto-demo run (expects exit code 2 and the usage, no dialog)
+        run: |
+          set +e
+          timeout 60 build-app/app/FlightTestSim --auto-demo bad-args --rocket C 2> bad-args.txt
+          code=$?
+          cat bad-args.txt
+          test "$code" -eq 2 && grep -q "usage: FlightTestSim" bad-args.txt
       - name: No display (expects exit code 3, a clean refusal)
         # Without a display no OpenGL 3.3 context can be made: the app must refuse with exit
         # code 3 (app/gl_check.cpp) instead of crashing inside raylib.
@@ -164,7 +171,7 @@ jobs:
             Write-Host "font.zip SHA256 $got"
             if ($got -ne $sha256) { throw "SHA256 mismatch" }
             Expand-Archive font.zip -DestinationPath font
-            Get-ChildItem font -Recurse | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 300
+            Get-ChildItem font -Recurse | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 300 | Write-Host
             $otf = Get-ChildItem font -Recurse -Filter NotoSansKR-Regular.otf | Select-Object -First 1
             if (-not $otf) { throw "NotoSansKR-Regular.otf not in the archive" }
             New-Item -ItemType Directory -Force fontdir | Out-Null
@@ -207,6 +214,15 @@ jobs:
           name: FlightTestSim-demo-windows
           path: dist/
           if-no-files-found: error
+      - name: Wrong command line of an auto-demo run (exit code 2, no dialog that would hang the job)
+        timeout-minutes: 3
+        run: |
+          $p = Start-Process dist\FlightTestSim-demo\FlightTestSim.exe -ArgumentList "--auto-demo", "bad-args", "--rocket", "C" `
+            -PassThru -RedirectStandardError bad-args-err.txt
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "the exe did not exit within 60 s (a dialog?)" }
+          Get-Content bad-args-err.txt
+          if ($p.ExitCode -ne 2) { throw "exit code $($p.ExitCode), expected 2" }
+          if (-not (Select-String -Path bad-args-err.txt -Pattern "usage: FlightTestSim" -SimpleMatch)) { throw "no usage on stderr" }
       - name: Run the auto-demo (exit 0 = screenshots, exit 3 = no OpenGL 3.3 on the runner)
         # The runner usually has no OpenGL 3.3 driver; then the app must refuse cleanly with
         # exit code 3. Anything else (e.g. 0xC0000005, a crash) fails the job. A windowed
@@ -296,9 +312,11 @@ jobs:
             Write-Host ("Mesa run failed: " + ($fail -join "; "))
             exit 1
           }
-          # The satellite-only mode with the same exe: six screens and four result files.
-          $sout = Join-Path (Get-Location).Path "mesa-shots-sat"
-          $p = Start-Process $exe -ArgumentList "--auto-demo", $sout, "--mode", "satellite", "--days", "3" -WorkingDirectory $env:RUNNER_TEMP `
+          # The satellite-only mode with the same exe: six screens and four result files, written
+          # to a Hangul output folder (the command line is read as UTF-8, app/paths.cpp).
+          $sout = Join-Path (Get-Location).Path "mesa-shots-위성 결과"
+          # Start-Process joins the arguments without quoting them: a folder with a space is quoted here.
+          $p = Start-Process $exe -ArgumentList "--auto-demo", ('"' + $sout + '"'), "--mode", "satellite", "--days", "3" -WorkingDirectory $env:RUNNER_TEMP `
             -Wait -PassThru -RedirectStandardOutput mesa-sat-out.txt -RedirectStandardError mesa-sat-err.txt
           Get-Content mesa-sat-out.txt, mesa-sat-err.txt
           if ($p.ExitCode -ne 0) { Write-Host "Mesa run failed: satellite-only exit code $($p.ExitCode)"; exit 1 }

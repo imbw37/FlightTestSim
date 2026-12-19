@@ -231,6 +231,13 @@ std::string write_result_csv(const MissionResult& r, const MissionInputs& in, co
   return ok ? std::string() : "결과 파일을 쓰지 못했습니다: " + path_utf8(dir);
 }
 
+std::vector<GraphImage> graph_images(const MissionResult& r) {
+  std::vector<GraphImage> g;
+  if (!r.ascent.empty()) g.push_back({Phase::Ascent, kPngGraphsAscent});
+  if (!r.orbit.snapshots.empty()) g.push_back({Phase::Orbit, kPngGraphsOrbit});
+  return g;
+}
+
 std::string result_folder_name(int year, int month, int day, int hour, int minute, int second) {
   char b[64];
   std::snprintf(b, sizeof b, "result_%04d%02d%02d_%02d%02d%02d", year, month, day, hour, minute, second);

@@ -3,6 +3,8 @@
 #include <cstdio>
 #include <string>
 #include <system_error>
+#include <utility>
+#include <vector>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -12,6 +14,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <shellapi.h>  // CommandLineToArgvW
 #endif
 
 namespace fts::app {
@@ -35,6 +38,26 @@ std::filesystem::path executable_dir() {
   const std::filesystem::path exe = std::filesystem::read_symlink("/proc/self/exe", ec);
   return ec ? std::filesystem::path{} : exe.parent_path();
 #endif
+}
+
+std::vector<std::string> command_line_utf8(int argc, char** argv) {
+  std::vector<std::string> out;
+#ifdef _WIN32
+  (void)argc, (void)argv;
+  int n = 0;
+  LPWSTR* wide = CommandLineToArgvW(GetCommandLineW(), &n);
+  if (!wide) return out;
+  for (int i = 0; i < n; ++i) {
+    const int len = WideCharToMultiByte(CP_UTF8, 0, wide[i], -1, nullptr, 0, nullptr, nullptr);
+    std::string s(static_cast<size_t>(len > 0 ? len - 1 : 0), '\0');
+    if (len > 1) WideCharToMultiByte(CP_UTF8, 0, wide[i], -1, s.data(), len, nullptr, nullptr);
+    out.push_back(std::move(s));
+  }
+  LocalFree(wide);
+#else
+  for (int i = 0; i < argc; ++i) out.emplace_back(argv[i]);
+#endif
+  return out;
 }
 
 void report_fatal(const std::string& text) {

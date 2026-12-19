@@ -129,7 +129,7 @@ void info_panel(AppState& app, const ImVec2& pos, const ImVec2& size) {
   if (ImGui::Begin("##playback_info", nullptr, kPanelFlags)) {
     ImGui::SeparatorText("재생");
     const bool ascent = sim::phase_at(tl, pb.clock.t()) == sim::Phase::Ascent;
-    ImGui::Text("%s   %s", ascent ? "상승" : "궤도", time_text(tl, pb.clock.t()).c_str());
+    ImGui::Text("%s   %s", ascent ? "상승" : "궤도", time_text(tl, pb.clock.t(), !ascent).c_str());
     outcome_lines(app);  // outcome sentences (incl. a cancelled orbit run), 결과 요약, 결과 저장
     info_details(pb, app.result, app.inputs);
   }
@@ -147,6 +147,7 @@ float graph_height(bool open, float body_h) {
 void graph_window(PlaybackState& pb, const sim::MissionResult& r, const ImVec2& pos, const ImVec2& size) {
   ImGui::SetNextWindowPos(pos);
   ImGui::SetNextWindowSize(size);
+  pb.graphs.x = pos.x, pb.graphs.y = pos.y, pb.graphs.w = size.x, pb.graphs.h = size.y;
   if (ImGui::Begin("##playback_graphs", nullptr, kPanelFlags | ImGuiWindowFlags_NoScrollbar)) graph_section(pb, r);
   ImGui::End();
 }
@@ -167,7 +168,7 @@ bool control_bar(PlaybackState& pb, const sim::MissionResult& r, const ImVec2& p
       pb.clock.paused = !pb.clock.paused;
     }
     ImGui::SameLine();
-    const std::string now = time_text(tl, pb.clock.t());
+    const std::string now = time_text(tl, pb.clock.t(), sim::phase_at(tl, pb.clock.t()) == sim::Phase::Orbit);
     const float text_w = ImGui::CalcTextSize("T+ 7305일 00:00:00").x;
     const float gap = style.ItemSpacing.x + ImGui::GetFrameHeight() * 0.3f;  // the knob overhangs the bar's end
     time_bar(pb, ImGui::GetContentRegionAvail().x - text_w - gap);
@@ -215,13 +216,18 @@ void draw_playback(AppState& app, float top) {
   const float bar_h = 2 * ImGui::GetFrameHeight() + style.ItemSpacing.y + 2 * style.WindowPadding.y;
   const float panel_w = std::min(width * 0.4f, std::max(width * 0.22f, ImGui::GetFontSize() * 16));
   const float body_h = std::max(0.0f, height - top - bar_h);
+  if (!app.graph_queue.empty()) {  // 결과 저장: this frame draws the next graph image
+    pb.graphs.capture = true;
+    pb.graphs.open = true;
+    pb.graphs.shown = app.graph_queue.front().phase;
+  }
   const float view_h = body_h - graph_height(pb.graphs.open, body_h);
   const ViewRect view{0, top, std::max(0.0f, width - panel_w), view_h};
 
   handle_camera_input(pb.view, view);
   draw_scene(pb.view, pb.scene, app.result, pb.clock.t(), view);
   info_panel(app, {view.w, top}, {width - view.w, body_h});
-  result_summary_window(app);
+  if (!pb.graphs.capture) result_summary_window(app);  // nothing over the graphs while they are captured
   graph_window(pb, app.result, {0, top + view_h}, {view.w, body_h - view_h});
   const bool back = control_bar(pb, app.result, {0, top + body_h}, {width, height - top - body_h});
   if (back) back_to_setup(app);  // last: it clears the result and this state

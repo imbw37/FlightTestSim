@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <string_view>
 #include <system_error>
 #include <vector>
@@ -119,6 +120,40 @@ std::vector<std::string> list_settings(const fs::path& dir) {
   }
   std::sort(names.begin(), names.end());
   return names;
+}
+
+CommandLine parse_command_line(const std::vector<std::string>& args) {
+  CommandLine c;
+  c.usage = "usage: FlightTestSim [--auto-demo <out_dir>] [--rocket A|B] [--mode launch|satellite] "
+            "[--days N (0 < N <= 7305)]";
+  c.auto_demo = std::find(args.begin(), args.end(), "--auto-demo") != args.end();
+  for (std::size_t i = 1; i < args.size(); i += 2) {
+    const std::string& arg = args[i];
+    if (i + 1 >= args.size()) {  // every option takes a value
+      c.ok = false;
+      return c;
+    }
+    const std::string& value = args[i + 1];
+    if (arg == "--auto-demo") {
+      c.demo_out = utf8_path(value);
+    } else if (arg == "--rocket" && (value == "A" || value == "B")) {
+      c.rocket = value == "A" ? RocketId::A : RocketId::B;
+    } else if (arg == "--mode" && (value == "launch" || value == "satellite")) {
+      c.mode = value == "launch" ? MissionMode::Launch : MissionMode::SatelliteOnly;
+    } else if (arg == "--days") {
+      char* end = nullptr;
+      const double d = std::strtod(value.c_str(), &end);
+      if (end == value.c_str() || *end != '\0' || !(d > 0 && d <= 7305)) {
+        c.ok = false;
+        return c;
+      }
+      c.days = d;
+    } else {
+      c.ok = false;
+      return c;
+    }
+  }
+  return c;
 }
 
 }  // namespace fts::sim

@@ -34,9 +34,9 @@ constexpr Duration kDurations[] = {
 
 float field_width() { return ImGui::GetFontSize() * 6.0f; }
 
-// A number field followed by its unit; true when edited. Formats are "%g": ImGui keeps the
+// A number field followed by its unit; true when edited. Formats are "%.10g": ImGui keeps the
 // typed value and the format only rounds what is shown, so a shorter format would hide digits
-// the run uses (0.0225 shown as 0.022).
+// the run uses (0.0225 shown as 0.022; plain "%g" showed six digits, 23.98333333 as 23.9833).
 bool number(const char* id, double* value, const char* format, const char* unit) {
   ImGui::SetNextItemWidth(field_width());
   const bool changed = ImGui::InputDouble(id, value, 0.0, 0.0, format);
@@ -82,7 +82,7 @@ void rocket_row(sim::MissionInputs& in) {
     sim::apply_rocket_defaults(in, sim::RocketId::B, in.kind);
   gap();
   label("탑재 질량");
-  number("##payload", &in.payload_kg, "%g", "kg");
+  number("##payload", &in.payload_kg, "%.10g", "kg");
 }
 
 // A further row of the group above (empty name column).
@@ -112,31 +112,31 @@ void satellite_orbit_rows(sim::MissionInputs& in) {
   date_time(in, "그리니치 기준 지방 태양시");
   group("궤도");
   label("근지점 고도");
-  number("##sat_per", &o.perigee_km, "%g", "km");
+  number("##sat_per", &o.perigee_km, "%.10g", "km");
   ImGui::SameLine();
   label("원지점 고도");
-  number("##sat_apo", &o.apogee_km, "%g", "km (적도 반지름 6,378.137 km 기준, 근지점 120 km 이상)");
+  number("##sat_apo", &o.apogee_km, "%.10g", "km (적도 반지름 6,378.137 km 기준, 근지점 120 km 이상)");
   next_row();
   label("경사각");
-  number("##sat_inc", &o.incl_deg, "%g", "°");
+  number("##sat_inc", &o.incl_deg, "%.10g", "°");
   ImGui::SameLine();
   label("승교점 적경");
-  number("##sat_raan", &o.raan_deg, "%g", "°");
+  number("##sat_raan", &o.raan_deg, "%.10g", "°");
   ImGui::SameLine();
   label("근지점 인수");
-  number("##sat_argp", &o.argp_deg, "%g", "°");
+  number("##sat_argp", &o.argp_deg, "%.10g", "°");
   ImGui::SameLine();
   label("평균 근점 이각");
-  number("##sat_ma", &o.mean_anomaly_deg, "%g", "°");
+  number("##sat_ma", &o.mean_anomaly_deg, "%.10g", "°");
 }
 
 void launch_row(sim::MissionInputs& in) {
   group("발사");
   label("위도");
-  number("##lat", &in.site_lat_deg, "%g", "°");
+  number("##lat", &in.site_lat_deg, "%.10g", "°");
   gap();
   label("경도");
-  number("##lon", &in.site_lon_deg, "%g", "°");
+  number("##lon", &in.site_lon_deg, "%.10g", "°");
   gap();
   date_time(in, "지방 태양시");
 }
@@ -172,13 +172,13 @@ void target_rows(sim::MissionInputs& in) {
   gap();
   if (in.kind == sim::TargetKind::Circular) {
     label("고도");
-    number("##alt", &in.alt_km, "%g", "km");
+    number("##alt", &in.alt_km, "%.10g", "km");
   } else {
     label("근지점");
-    number("##perigee", &in.perigee_km, "%g", "km");
+    number("##perigee", &in.perigee_km, "%.10g", "km");
     gap();
     label("원지점");
-    number("##apogee", &in.apogee_km, "%g", "km");
+    number("##apogee", &in.apogee_km, "%.10g", "km");
   }
 
   ImGui::TableNextRow();
@@ -189,7 +189,7 @@ void target_rows(sim::MissionInputs& in) {
   ImGui::TableNextRow();
   ImGui::TableSetColumnIndex(1);
   label("경사각");
-  number("##incl", &in.incl_deg, "%g", "°");
+  number("##incl", &in.incl_deg, "%.10g", "°");
   if (std::fabs(in.site_lat_deg) < 90) {  // rounded inwards: a value read off the line is accepted
     gap();
     ImGui::AlignTextToFramePadding();
@@ -212,25 +212,25 @@ void target_rows(sim::MissionInputs& in) {
 void satellite_row(sim::MissionInputs& in) {
   group("위성");
   label("항력계수×면적÷질량");
-  number("##drag", &in.drag_bc, "%g", "m²/kg");
+  number("##drag", &in.drag_bc, "%.10g", "m²/kg");
   gap();
   label("복사압 계수×면적÷질량");
-  number("##srp", &in.srp_bc, "%g", "m²/kg");
+  number("##srp", &in.srp_bc, "%.10g", "m²/kg");
 }
 
 void solar_row(sim::MissionInputs& in) {
   group("태양");
   label("F10.7 최저");
-  number("##fmin", &in.solar.f_min, "%g", "");
+  number("##fmin", &in.solar.f_min, "%.10g", "");
   ImGui::SameLine();
   label("최고");
-  number("##fmax", &in.solar.f_max, "%g", "");
+  number("##fmax", &in.solar.f_max, "%.10g", "");
   gap();
   label("Ap");
-  number("##ap", &in.solar.ap, "%g", "");
+  number("##ap", &in.solar.ap, "%.10g", "");
   gap();
   label("주기 시작 위치");
-  number("##phase", &in.solar.phase0, "%g", "(0 = 극소, 0.36 = 극대)");
+  number("##phase", &in.solar.phase0, "%.10g", "(0 = 극소, 0.36 = 극대)");
 }
 
 void disturbance_rows(sim::MissionInputs& in) {
@@ -242,20 +242,20 @@ void disturbance_rows(sim::MissionInputs& in) {
   ImGui::Checkbox("추력 비정렬", &d.misalign_on);
   ImGui::BeginDisabled(!d.misalign_on);
   ImGui::SameLine();
-  number("##misalign", &d.misalign_deg, "%g", "°");
+  number("##misalign", &d.misalign_deg, "%.10g", "°");
   ImGui::SameLine();
   label("방위");
-  number("##misalign_az", &d.misalign_az_deg, "%g", "° (비정렬 각 0 ~ 0.40°)");
+  number("##misalign_az", &d.misalign_az_deg, "%.10g", "° (비정렬 각 0 ~ 0.40°)");
   ImGui::EndDisabled();
   next_row();
   ImGui::Checkbox("분리 각속도", &d.sep_rate_on);
   ImGui::BeginDisabled(!d.sep_rate_on);
   ImGui::SameLine();
   label("피치");
-  number("##sep_p", &d.sep_pitch_dps, "%g", "°/s");
+  number("##sep_p", &d.sep_pitch_dps, "%.10g", "°/s");
   ImGui::SameLine();
   label("요");
-  number("##sep_y", &d.sep_yaw_dps, "%g", "°/s (축마다 -2 ~ 2°/s)");
+  number("##sep_y", &d.sep_yaw_dps, "%.10g", "°/s (축마다 -2 ~ 2°/s)");
   ImGui::EndDisabled();
   next_row();
   label("돌풍:");
@@ -267,13 +267,13 @@ void disturbance_rows(sim::MissionInputs& in) {
   ImGui::BeginDisabled(d.gust == sim::GustModel::None);
   gap();
   label(d.gust == sim::GustModel::Classical ? "두께" : "반폭");
-  number("##gust_size", &d.gust_size_m, "%g", d.gust == sim::GustModel::Classical ? "m (60 ~ 300)" : "m (150, 300)");
+  number("##gust_size", &d.gust_size_m, "%.10g", d.gust == sim::GustModel::Classical ? "m (60 ~ 300)" : "m (150, 300)");
   ImGui::SameLine();
   label("바닥 고도");
-  number("##gust_base", &d.gust_base_km, "%g", "km (2 ~ 14)");
+  number("##gust_base", &d.gust_base_km, "%.10g", "km (2 ~ 14)");
   ImGui::SameLine();
   label("방향");
-  number("##gust_dir", &d.gust_dir_deg, "%g", "° (발사 방향 기준, 90 = 옆바람)");
+  number("##gust_dir", &d.gust_dir_deg, "%.10g", "° (발사 방향 기준, 90 = 옆바람)");
   ImGui::EndDisabled();
 }
 
