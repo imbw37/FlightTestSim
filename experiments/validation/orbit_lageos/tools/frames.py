@@ -114,3 +114,24 @@ def sun_moon_rigorous(t, t0):
         p = get_body(body, t).transform_to(GCRS(obstime=t)).cartesian.xyz.to_value(u.m).T
         out.append(p @ m.T)
     return out
+
+
+def lagrange_velocity(r, k, half=6, step=120.0):
+    """Velocity at epoch k from the positions alone: derivative of the Lagrange polynomial
+    through epochs k-half .. k+half (equally spaced by step). Needs half <= k < len(r) - half."""
+    if k < half or k + half >= len(r):
+        raise ValueError("not enough epochs around k")
+    tt = np.arange(-half, half + 1) * step
+    w = np.zeros(len(tt))
+    for j in range(len(tt)):
+        acc = 0.0
+        for m in range(len(tt)):
+            if m == j:
+                continue
+            p = 1.0 / (tt[j] - tt[m])
+            for q in range(len(tt)):
+                if q not in (j, m):
+                    p *= (0.0 - tt[q]) / (tt[j] - tt[q])
+            acc += p
+        w[j] = acc
+    return w @ r[k - half:k + half + 1]

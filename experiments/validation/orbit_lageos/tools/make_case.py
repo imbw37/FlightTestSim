@@ -22,8 +22,18 @@ def main():
     p.add_argument("--srp", type=int, default=1)
     p.add_argument("--degree", type=int, default=36)
     p.add_argument("--days", type=float, default=7.0)
+    p.add_argument("--start-index", type=int, default=0, help="start at this SP3 epoch (diagnostic runs)")
+    p.add_argument("--velocity-from-positions", action="store_true",
+                   help="start velocity from the SP3 positions (12th-order Lagrange derivative) instead of the SP3 velocity")
     a = p.parse_args()
     t, r, v = frames.read_sp3(a.sp3)
+    k = a.start_index
+    if a.velocity_from_positions:
+        if k < 6:
+            raise SystemExit("--velocity-from-positions needs --start-index >= 6")
+        v = v.copy()
+        v[k] = frames.lagrange_velocity(r, k)
+    t, r, v = t[k:], r[k:], v[k:]
     t0 = t[0]
     ri, vi = frames.itrs_to_rigorous(t[:1], r[:1], v[:1], t0)
     case = {

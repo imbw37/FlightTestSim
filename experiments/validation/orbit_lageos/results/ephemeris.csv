@@ -1,0 +1,3 @@
+body,max_angle_deg,mean_angle_deg,max_distance_err_pct,angle_at_t0_deg
+sun,0.1792,0.0884,1.382,0.0018
+moon,1.2622,0.8034,0.362,1.2622
