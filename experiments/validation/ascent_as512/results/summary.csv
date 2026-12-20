@@ -1,0 +1,4 @@
+segment,altitude_m_maxabs,altitude_m_rms,space_fixed_speed_mps_maxabs,space_fixed_speed_mps_rms,space_fixed_fpa_deg_maxabs,space_fixed_fpa_deg_rms,surface_range_m_maxabs,surface_range_m_rms,sf_heading_deg_maxabs,sf_heading_deg_rms
+1단 (0~160 s),3570,1712,144.2,66.22,0.9704,0.5344,7721,3668,1.477,0.8014
+2단 (180~560 s),4145,3217,494.7,298.5,0.4544,0.282,1.077e+05,5.64e+04,1.435,0.7115
+3단 (580~700 s),1881,949,214.1,211.1,0.2295,0.1546,1.363e+05,1.241e+05,0.1096,0.09409

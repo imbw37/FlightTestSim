@@ -1,0 +1,38 @@
+{
+  "prog_S-II": {
+    "from_s": 167.0699999999993,
+    "to_s": 560.3299999999556,
+    "speed_gain_mps": 4081.596782989996,
+    "gravity_loss_mps": 310.5586910107555,
+    "thrust_along_velocity_mps": 4392.155474000751,
+    "ideal_mps": 4631.112842629676,
+    "steering_and_other_mps": 238.95736862892488
+  },
+  "prog_S-IVB": {
+    "from_s": 566.1999999999556,
+    "to_s": 734.929031712712,
+    "speed_gain_mps": 1011.2229214065947,
+    "gravity_loss_mps": 0.7106166406750074,
+    "thrust_along_velocity_mps": 1011.9335380472696,
+    "ideal_mps": 1024.1598548950922,
+    "steering_and_other_mps": 12.226316847822508
+  },
+  "real_S-II": {
+    "from_s": 162.9,
+    "to_s": 560.6,
+    "speed_gain_mps": 4238.6,
+    "gravity_loss_mps": 312.41353354548744,
+    "thrust_along_velocity_mps": 4551.013533545488,
+    "ideal_mps": 4641.84565278378,
+    "steering_and_other_mps": 90.83211923829197
+  },
+  "real_S-IVB": {
+    "from_s": 560.6,
+    "to_s": 702.65,
+    "speed_gain_mps": 809.5,
+    "gravity_loss_mps": -1.6755715894899117,
+    "thrust_along_velocity_mps": 807.8244284105101,
+    "ideal_mps": 811.1794537180258,
+    "steering_and_other_mps": 3.3550253075157093
+  }
+}

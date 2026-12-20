@@ -1,0 +1,99 @@
+{
+  "apogee_bias_m": 0.0,
+  "best": {
+    "events": {
+      "alt_fairing_m": 107384.69458142109,
+      "alt_sep1_m": 62929.886659017764,
+      "q_max_pa": 32920.555792197876,
+      "t_cut1": 734.689031712712,
+      "t_end": 734.689031712712,
+      "t_fairing": 217.12025303564798,
+      "t_hold_end": 23.796045730308993,
+      "t_ign2": 166.8299999999993,
+      "t_ign3": 565.9599999999556,
+      "t_kick_end": 18.777126637126713,
+      "t_q_max": 83.4960457303062,
+      "t_sep1": 160.95999999999927,
+      "t_sep2": 560.0899999999556,
+      "t_vertical": 17.87801725619441
+    },
+    "fail": "",
+    "mass_end_kg": 134109.6883431981,
+    "ok": true,
+    "r_end": [
+      -1943618.6459273838,
+      5644747.726425693,
+      2682001.021824193
+    ],
+    "remaining_kg": 71475.68834319811,
+    "v_end": [
+      -7387.328617432758,
+      -1634.3793788809014,
+      -1913.8105933167571
+    ]
+  },
+  "cpu_s": 10.775380854,
+  "diagnostic_wider_scan": false,
+  "fail": "",
+  "flights": 16,
+  "ok": true,
+  "psi_deg": 92.3394184926593,
+  "psi_north_deg": 87.6605815073407,
+  "psi_south_deg": 92.3394184926593,
+  "replay_identical": true,
+  "scan": [
+    {
+      "fail": "ground",
+      "ok": false,
+      "remaining": 108580.0,
+      "theta_deg": 1.5
+    },
+    {
+      "fail": "ground",
+      "ok": false,
+      "remaining": 108580.0,
+      "theta_deg": 2.0
+    },
+    {
+      "fail": "ground",
+      "ok": false,
+      "remaining": 108580.0,
+      "theta_deg": 2.5
+    },
+    {
+      "fail": "ground",
+      "ok": false,
+      "remaining": 108580.0,
+      "theta_deg": 3.0
+    },
+    {
+      "fail": "ground",
+      "ok": false,
+      "remaining": 108580.0,
+      "theta_deg": 3.5
+    },
+    {
+      "fail": "",
+      "ok": true,
+      "remaining": 69635.18366092737,
+      "theta_deg": 1.0
+    },
+    {
+      "fail": "ground",
+      "ok": false,
+      "remaining": 108580.0,
+      "theta_deg": 4.0
+    },
+    {
+      "fail": "",
+      "ok": true,
+      "remaining": 51913.75693162311,
+      "theta_deg": 0.5
+    }
+  ],
+  "scan_hi_deg": 6.0,
+  "scan_lo_deg": 0.5,
+  "south": true,
+  "theta_k_deg": 0.8991093809323006,
+  "wall_s": 10.775384323
+}
