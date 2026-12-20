@@ -19,7 +19,8 @@ set(FTS_SIM_TEST_SOURCES
   tests/test_playback.cpp
   tests/test_readouts.cpp
   tests/test_settings.cpp
-  tests/test_ui_text.cpp)
+  tests/test_ui_text.cpp
+  tests/test_planner_states.cpp)
 
 add_library(fts_sim STATIC ${FTS_SIM_SOURCES})
 target_include_directories(fts_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
