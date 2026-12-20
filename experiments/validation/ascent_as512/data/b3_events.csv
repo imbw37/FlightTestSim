@@ -1,0 +1,11 @@
+event,range_time_s,gc_dist_km,earth_fixed_speed_mps,earth_fixed_fpa_deg,sf_heading_deg,space_fixed_fpa_deg,space_fixed_speed_mps,surface_range_m,altitude_m,pdf_page,note
+mach_1,67.500,6381.288,328.2,61.26,90.29,26.91,635.8,2343,7992,137,
+max_dynamic_pressure,82.500,6386.355,491.1,52.63,91.04,28.89,807.9,5687,13060,137,sf fpa first digits unclear; neighbours 28.86 and 28.91
+sic_ceco,139.300,6420.319,1721.1,28.60,91.36,23.20,2091.8,51476,47019,139,
+sic_oeco,161.200,6439.791,2364.5,23.92,91.72,20.43,2746.9,91016,66489,139,altitude printed digit unclear; 66489 from neighbours 66296 (161 s) and 67252 (162 s) and FER 66.5 km
+sic_sii_separation,162.900,6441.412,2370.9,23.59,91.74,20.15,2754.2,94660,68109,139,
+sii_ceco,461.210,6546.579,5201.3,-0.06,97.65,-0.06,5620.4,1095002,173013,143,
+sii_oeco,559.660,6546.397,6571.2,0.27,100.39,0.25,6990.1,1657559,172573,144,
+sii_sivb_separation,560.600,6546.424,6573.8,0.26,100.42,0.24,6992.8,1663567,172597,144,
+sivb_first_cutoff,702.650,6544.949,7383.8,0.00,104.72,0.00,7802.3,2625166,170536,146,
+parking_orbit_insertion,712.650,6544.952,7385.6,0.00,105.02,0.00,7804.1,2697093,170489,146,

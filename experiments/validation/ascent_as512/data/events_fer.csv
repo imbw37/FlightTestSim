@@ -1,0 +1,13 @@
+event,range_time_s,altitude_km,space_fixed_speed_mps,space_fixed_fpa_deg,heading_deg,surface_range_km,earth_fixed_speed_mps,other,source,note
+first_motion,0.24,,,,,,,total non-gravitational acceleration 10.60 m/s^2,FER Table 4-1 (PDF p.60),
+mach_1,67.5,8.0,,,,,,,FER Table 4-1 (PDF p.60),
+max_dynamic_pressure,82.5,13.1,,,,,,dynamic pressure 3.36 N/cm^2 = 33.6 kPa,FER Table 4-1 (PDF p.60),
+sic_ceco,139.30,47.0,2091.8,23.199,91.355,51.5,,,FER Table 4-2 (PDF p.61),speed digits partly unreadable; 6862.9 ft/s x 0.3048 = 2091.8 and nominal 2085.3 + 6.5
+sic_oeco,161.20,66.5,2746.9,20.429,91.718,91.0,,max S-IC acceleration 37.95 m/s^2 (Table 4-1),FER Table 4-2 (PDF p.61),fpa and heading partly unreadable; nominal + ACT-NOM (20.473-0.044; 91.892-0.174)
+sic_max_earth_fixed_speed,162.60,,,,,,2374.4,,FER Table 4-1 (PDF p.60),
+sic_sii_separation,162.9,68.1,2754.2,20.151,91.741,94.7,,,FER Table 4-3 (PDF p.62),
+sii_ceco,461.21,173.0,5620.4,-0.058,97.647,1095.0,,,FER Table 4-2 (PDF p.61),
+sii_oeco,559.66,172.6,6990.1,0.254,100.395,1657.6,,,FER Table 4-2 (PDF p.61),
+sii_sivb_separation,560.6,172.6,6992.8,,,,,,FER Table 4-3 (PDF p.62),
+sivb_first_cutoff,702.69,170.5,7802.3,0.001,104.718,2625.2,,max S-IVB first-burn acceleration 6.54 m/s^2 (Table 4-1); cross range 67.4 km,FER Table 4-2 (PDF p.61),fpa printed value unclear; nominal -0.002 + ACT-NOM 0.003
+parking_orbit_insertion,712.66,170.5,7804.1,0.003,105.021,,7385.6,inclination 28.526 deg; descending node 86.978 deg; eccentricity 0.0000; apogee 167.2 km; perigee 166.6 km,FER Table 4-4 (PDF p.63) and Table 4-1,insertion = S-IVB cutoff + 10 s by definition
