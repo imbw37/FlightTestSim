@@ -32,6 +32,7 @@ add_subdirectory(tests)
 # the experiment programs of plan 2 only with FTS_BUILD_EXPERIMENTS.
 if(FTS_BUILD_EXPERIMENTS)
   add_subdirectory(experiments/rocket)
+  add_subdirectory(experiments/validation)
 endif()
 if(FTS_BUILD_APP)
   add_subdirectory(sim)
