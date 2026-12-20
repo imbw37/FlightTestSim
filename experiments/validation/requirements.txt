@@ -1,0 +1,8 @@
+# Python tools of the real-data validation (installed and checked 2026-12-20, Python 3.13)
+astropy==8.0.3
+astropy-iers-data==0.2026.12.14.0.39.43
+pyerfa==2.0.1.5
+numpy==2.5.5
+matplotlib==3.11.2
+spaceweather==0.4.2
+pytest==9.0.2
