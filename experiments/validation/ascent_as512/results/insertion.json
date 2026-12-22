@@ -1,0 +1,53 @@
+{
+  "cutoff_range_time_s": {
+    "prog": 734.929031712712,
+    "real": 702.65
+  },
+  "perigee_km_above_fischer_a": {
+    "prog": 166.59647095192875,
+    "real": 166.6
+  },
+  "apogee_km_above_fischer_a": {
+    "prog": 167.2035100016333,
+    "real": 167.2
+  },
+  "inclination_deg": {
+    "prog": 28.526269298485893,
+    "real": 28.526
+  },
+  "eccentricity": {
+    "prog": 4.637379138637008e-05,
+    "real": 0.0
+  },
+  "space_fixed_speed_mps": {
+    "prog": 7804.261081994026,
+    "real": 7802.3
+  },
+  "altitude_m": {
+    "prog": 170205.0285430448,
+    "real": 170536
+  },
+  "surface_range_m": {
+    "prog": 2716999.9485773346,
+    "real": 2625166
+  },
+  "sf_heading_deg": {
+    "prog": 105.59482783222796,
+    "real": 104.72
+  },
+  "mass_at_cutoff_kg": {
+    "prog": 134109.6883431981,
+    "real": 140930.0
+  },
+  "max_q_pa": {
+    "prog": 32920.555792197876,
+    "real": 33600.0
+  },
+  "launch_azimuth_deg": {
+    "prog_earth_fixed": 92.3394184926593,
+    "real_flight_azimuth": 91.503
+  },
+  "kick_angle_deg": {
+    "prog": 0.8991093809323006
+  }
+}

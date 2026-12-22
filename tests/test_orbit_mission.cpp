@@ -268,3 +268,21 @@ TEST_CASE("daily-mean callback reports every daily mean") {
     }
   }
 }
+
+TEST_CASE("force switches default on and change the orbit when off") {
+  const OrbitScenario base = geo(3);
+  CHECK(base.third_body);
+  CHECK(base.srp);
+  const auto a = run_orbit(base, egm());
+  const auto b = run_orbit(base, egm());
+  REQUIRE(a.snapshots.size() == b.snapshots.size());
+  CHECK(std::memcmp(&a.snapshots.back().s, &b.snapshots.back().s, sizeof(State6)) == 0);
+  OrbitScenario no3 = base;
+  no3.third_body = false;
+  OrbitScenario nosrp = base;
+  nosrp.srp = false;
+  const auto c3 = run_orbit(no3, egm());
+  const auto cs = run_orbit(nosrp, egm());
+  CHECK(norm(c3.snapshots.back().s.r - a.snapshots.back().s.r) > 1e3);
+  CHECK(norm(cs.snapshots.back().s.r - a.snapshots.back().s.r) > 1.0);
+}

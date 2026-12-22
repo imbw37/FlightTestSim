@@ -37,6 +37,9 @@ struct PlanConfig {
   double table_dt = 0.1;
   bool record_table = true;
   bool continue_after_depletion = true;  // S3: the last stage burns on (negative propellant)
+  // Validation (experiments/validation): record the state at the start and at the end of every
+  // step in PlanFlight::states. Off: nothing is recorded and the flight is unchanged.
+  bool record_states = false;
 };
 
 // Optional start from a given state (verification tests V3, V4): PEG from the first step.
@@ -50,6 +53,13 @@ struct PlanStart {
 
 struct Losses {  // from lift-off to the first cutoff, Earth-fixed (air-relative speed) [m/s]
   double ideal = 0, pressure = 0, drag = 0, gravity = 0, steering = 0;
+};
+
+struct StateSample {  // PlanConfig::record_states
+  double t;
+  Vec3 r, v;    // ECI [m], [m/s]
+  double mass;  // [kg]
+  int stage;    // 0-based stage in use (after its separation: the next one)
 };
 
 struct TableSample {
@@ -80,6 +90,7 @@ struct PlanFlight {
   Losses losses;
   GuidanceStats gs;
   std::vector<TableSample> table;
+  std::vector<StateSample> states;  // PlanConfig::record_states
   int steps = 0;
   double cpu = 0;
 };

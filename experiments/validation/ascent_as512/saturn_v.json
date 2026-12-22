@@ -1,0 +1,63 @@
+{
+  "vehicle": {
+    "name": "Saturn V AS-512",
+    "diameter_m": 10.0584,
+    "fairing_length_m": 24.749759999999995,
+    "fairing_mass_kg": 8037.0,
+    "payload_mass_kg": 48609.0,
+    "stages": [
+      {
+        "name": "S-IC",
+        "length_m": 42.062400000000004,
+        "dry_mass_kg": 166575.0,
+        "prop_mass_kg": 2076017.0,
+        "thrust_vac_N": 38564182.591948316,
+        "isp_vac_s": 304.89514768040056,
+        "isp_sl_s": 266.14593158723926,
+        "engine_section_m": 5.8
+      },
+      {
+        "name": "S-II",
+        "length_m": 24.8412,
+        "dry_mass_kg": 46203.0,
+        "prop_mass_kg": 449797.0,
+        "thrust_vac_N": 4728877.429235316,
+        "isp_vac_s": 421.6,
+        "isp_sl_s": 0.0,
+        "engine_section_m": 3.4
+      },
+      {
+        "name": "S-IVB+IU",
+        "length_m": 18.98904,
+        "dry_mass_kg": 14025.0,
+        "prop_mass_kg": 108580.0,
+        "thrust_vac_N": 922347.3211816055,
+        "isp_vac_s": 427.7,
+        "isp_sl_s": 0.0,
+        "engine_section_m": 3.4
+      }
+    ]
+  },
+  "site": {
+    "lat_deg": 28.608422,
+    "lon_deg": -80.604133,
+    "height_m": 26.21455999999999
+  },
+  "date": {
+    "month": 12,
+    "day": 7,
+    "local_solar_hour": 0.17639113333333256
+  },
+  "solar": {
+    "f107": 105.5,
+    "ap": 10.0
+  },
+  "target": {
+    "h_p_km": 166.629,
+    "h_a_km": 167.22899999999998,
+    "inc_deg": 28.526
+  },
+  "stage_coast_s": 5.870000000000047,
+  "azimuth_ref_deg": 91.503,
+  "range_time_offset_s": 0.24
+}

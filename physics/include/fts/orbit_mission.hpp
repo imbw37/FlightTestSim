@@ -27,6 +27,9 @@ struct OrbitScenario {
   double max_days = 7305;
   double snapshot_interval = 600;
   double reentry_altitude = 120e3;  // geodetic [m]
+  // Force terms (validation sensitivity runs). Both on reproduce the product's orbit.
+  bool third_body = true;  // Sun and Moon
+  bool srp = true;         // solar radiation pressure
 };
 
 struct Snapshot {

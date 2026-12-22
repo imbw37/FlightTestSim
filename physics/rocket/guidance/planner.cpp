@@ -260,6 +260,7 @@ PlanFlight Sim::run(const PlanStart* start) {
   bool prev_prog_dir_valid = false;
   Vec3 last_prog_dir;
   const double h_lo_radius = kRref + c_.guidance.target.h_lo();
+  if (c_.record_states) out.states.push_back({t, y.r, y.v, mass(y), stage_});
   while (true) {
     // guidance at the step start
     const bool guid_relevant = stage_ >= c_.guidance.peg_start_stage || g_.peg_active();
@@ -481,6 +482,7 @@ PlanFlight Sim::run(const PlanStart* start) {
         out.t_kick_end = t;
       }
     }
+    if (c_.record_states) out.states.push_back({t, y.r, y.v, mass(y), stage_});
     // checks
     if (env_.has_atmosphere() && (fairing_ || stage_ == 0)) {
       const AtmosphereState a = env_.atmosphere(t, y.r);
@@ -518,6 +520,8 @@ PlanFlight Sim::run(const PlanStart* start) {
     out.remaining = 0;
     for (int k = cut; k <= last; ++k) out.remaining += y.prop[k];
   }
+  if (c_.record_states && (out.states.empty() || out.states.back().t != t))
+    out.states.push_back({t, y.r, y.v, mass(y), stage_});
   out.t_end = t;
   out.r_end = y.r;
   out.v_end = y.v;

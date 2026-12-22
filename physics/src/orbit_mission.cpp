@@ -58,7 +58,7 @@ OrbitResult run_orbit(const OrbitScenario& sc, const GravityField& gravity,
 
   const Ephemeris eph(sc.epoch);
   const Atmosphere atm(eph, sc.solar);
-  const OrbitForceModel model{&gravity, sc.gravity_degree, &eph, &atm, sc.sat};
+  const OrbitForceModel model{&gravity, sc.gravity_degree, &eph, &atm, sc.sat, sc.third_body, sc.srp};
 
   OrbitResult res;
   double y[6] = {sc.initial.r.x, sc.initial.r.y, sc.initial.r.z,

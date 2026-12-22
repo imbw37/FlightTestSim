@@ -15,3 +15,7 @@ experiments/atmosphere/msistest
 .superpowers/
 build/
 build-app/
+
+# Python caches (validation tools)
+__pycache__/
+*.pyc
